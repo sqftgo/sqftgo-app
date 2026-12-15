@@ -33,6 +33,7 @@ import type {
 import { isApiMode } from "@/lib/api/config";
 import { clearTokens, getTokens, setTokens } from "@/lib/api/auth-token";
 import { ApiError, onSessionEvent } from "@/lib/api/client";
+import { userFacingError } from "@/lib/errors";
 import {
   apiForgotPassword,
   apiGoogleSignIn,

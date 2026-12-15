@@ -1,0 +1,8 @@
+appId: com.sqftgo.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "SqftGo"
+    timeout: 30000
+- assertVisible: "Discover verified properties"
+- assertVisible: "Continue"

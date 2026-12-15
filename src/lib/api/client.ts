@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/lib/api/config";
 import { clearTokens, getTokens, setTokens } from "@/lib/api/auth-token";
+import { userFacingError } from "@/lib/errors";
 
 export class ApiError extends Error {
   status: number;
