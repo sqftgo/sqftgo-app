@@ -1,7 +1,6 @@
-import { useFocusEffect } from "@react-navigation/native";
 import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/ds/Button";
@@ -50,18 +49,13 @@ export default function ProfileScreen() {
     userName,
     profile,
     inquiries,
-    visits,
     dealerAccess,
     userRole,
     directoryProfiles,
     platformSettings,
     myListingsCount,
-    refreshVisits,
-    refreshInquiries,
     serviceAccess,
   } = useApp();
-
-  const [countsRefreshing, setCountsRefreshing] = useState(false);
 
   const go = (href: string) => router.push(href as Href);
 
@@ -99,30 +93,7 @@ export default function ProfileScreen() {
     />
   );
 
-  // Refresh buyer activity when the tab is focused so counts stay accurate.
-  useFocusEffect(
-    useCallback(() => {
-      if (!isLoggedIn || canAccessDealerDashboard) return;
-      let active = true;
-      setCountsRefreshing(true);
-      void Promise.all([refreshVisits(), refreshInquiries()]).finally(() => {
-        if (active) setCountsRefreshing(false);
-      });
-      return () => {
-        active = false;
-      };
-    }, [isLoggedIn, canAccessDealerDashboard, refreshVisits, refreshInquiries]),
-  );
-
   const email = userEmail.toLowerCase();
-  const myInquiries = useMemo(
-    () => inquiries.filter((i) => i.buyerEmail.toLowerCase() === email).length,
-    [inquiries, email],
-  );
-  const myVisits = useMemo(
-    () => visits.filter((v) => v.buyerEmail.toLowerCase() === email).length,
-    [visits, email],
-  );
   const openLeads = useMemo(
     () =>
       inquiries.filter(
@@ -280,11 +251,6 @@ export default function ProfileScreen() {
     );
   }
 
-  const stats = [
-    { label: "Inquiries", value: myInquiries, href: "/my-inquiries" },
-    { label: "Visits", value: myVisits, href: "/my-visits" },
-  ];
-
   return (
     <Screen
       title="Profile"
@@ -292,25 +258,6 @@ export default function ProfileScreen() {
       actions={[{ icon: Settings, label: "Settings", onPress: () => go("/settings") }]}
     >
       {identity}
-
-      <View style={styles.stats}>
-        {stats.map((s, i) => (
-          <Pressable
-            key={s.label}
-            onPress={() => go(s.href)}
-            accessibilityRole="button"
-            accessibilityLabel={`${s.label}, ${s.value}`}
-            style={({ pressed }) => [
-              styles.stat,
-              i > 0 && styles.statDivider,
-              pressed && { backgroundColor: colors.surfaceSubtle },
-            ]}
-          >
-            <Text style={styles.statValue}>{countsRefreshing && s.label !== "Saved" ? "…" : s.value}</Text>
-            <Text style={styles.statLabel}>{s.label}</Text>
-          </Pressable>
-        ))}
-      </View>
 
       {dealerAccess === "pending" && userRole !== "broker" ? (
         <Pressable onPress={() => go("/dealer-pending")} style={styles.notice} accessibilityRole="button">
@@ -324,29 +271,16 @@ export default function ProfileScreen() {
         </Pressable>
       ) : null}
 
-      <ListSection title="Activity" footer="Track visits, messages and anything you’ve listed.">
-        <ListRow
-          icon={Calendar}
-          title="My visits"
-          value={myVisits > 0 ? String(myVisits) : undefined}
-          onPress={() => go("/my-visits")}
-        />
-        <ListRow
-          icon={MessageSquare}
-          title="My inquiries"
-          value={myInquiries > 0 ? String(myInquiries) : undefined}
-          onPress={() => go("/my-inquiries")}
-        />
-        <ListRow icon={Briefcase} title="Service bookings" onPress={() => go("/my-service-bookings")} />
-        {platformSettings.allowUserListings ? (
+      {platformSettings.allowUserListings ? (
+        <ListSection title="Your property">
           <ListRow
             icon={Home}
             title="My listings"
             value={`${myListingsCount}/${platformSettings.maxListingsPerUser}`}
             onPress={() => go("/my-listings")}
           />
-        ) : null}
-      </ListSection>
+        </ListSection>
+      ) : null}
 
       {discoverSection}
 
@@ -427,19 +361,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginTop: 2,
   },
-  stats: {
-    flexDirection: "row",
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden",
-  },
-  stat: { flex: 1, alignItems: "center", paddingVertical: spacing.md + 2, gap: 2 },
-  statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
-  statValue: { ...type.title, color: colors.ink, fontVariant: ["tabular-nums"] },
-  statLabel: { ...type.caption, color: colors.inkMuted },
   notice: {
     flexDirection: "row",
     gap: spacing.md,

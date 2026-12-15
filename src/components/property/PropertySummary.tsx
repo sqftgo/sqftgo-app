@@ -46,6 +46,27 @@ export function PropertySummary({ property }: { property: Property }) {
 
   return (
     <View style={{ gap: spacing.sm, paddingBottom: spacing.xl }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: spacing.xs }}>
+        <Text selectable style={{ ...type.hero, color: colors.accent }}>
+          {formatIndianCurrency(property.price)}
+        </Text>
+        {rental ? <Text style={{ ...type.label, color: colors.inkMuted }}>/ month</Text> : null}
+        {pricePerSqft ? (
+          <Text style={{ ...type.caption, color: colors.inkMuted }}>
+            ₹{pricePerSqft.toLocaleString("en-IN")} per sq.ft
+          </Text>
+        ) : null}
+      </View>
+
+      <Text style={{ ...type.title, color: colors.ink }}>{property.title}</Text>
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+        <MapPin size={15} color={colors.inkMuted} />
+        <Text style={{ ...type.body, color: colors.inkSecondary, flex: 1 }} numberOfLines={2}>
+          {place}
+        </Text>
+      </View>
+
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
         <Badge
           label={purposeLabel(property.purpose)}
@@ -71,39 +92,6 @@ export function PropertySummary({ property }: { property: Property }) {
             background={colors.accentSoft}
           />
         ) : null}
-      </View>
-
-      <View style={{ gap: 2 }}>
-        <View style={{ flexDirection: "row", alignItems: "baseline", gap: spacing.xs }}>
-          <Text
-            selectable
-            style={{ ...type.hero, fontSize: 28, lineHeight: 34, color: colors.ink }}
-          >
-            {formatIndianCurrency(property.price)}
-          </Text>
-          {rental ? (
-            <Text style={{ ...type.label, color: colors.inkMuted }}>/ month</Text>
-          ) : null}
-        </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" }}>
-          <Text style={{ ...type.caption, color: colors.inkMuted }}>
-            {rental ? "Rent" : "Guide price"}
-          </Text>
-          {pricePerSqft ? (
-            <Text style={{ ...type.caption, color: colors.inkMuted }}>
-              · ₹{pricePerSqft.toLocaleString("en-IN")} per sq.ft
-            </Text>
-          ) : null}
-        </View>
-      </View>
-
-      <Text style={{ ...type.title, fontSize: 19, color: colors.ink }}>{property.title}</Text>
-
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-        <MapPin size={15} color={colors.inkMuted} />
-        <Text style={{ ...type.body, color: colors.inkSecondary, flex: 1 }} numberOfLines={2}>
-          {place}
-        </Text>
       </View>
     </View>
   );

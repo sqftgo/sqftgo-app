@@ -20,7 +20,7 @@ import CitySelectionModal from "@/components/ui/CitySelectionModal";
 import { usePropertySearch } from "@/hooks/use-property-search";
 import { RemovableFilterChip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ExploreNavbar } from "@/components/ui/explore-navbar";
+import { ExploreNavbar, ResultSummary } from "@/components/ui/explore-navbar";
 import { FilterSheet } from "@/components/ui/filter-sheet";
 import { PropertyCard } from "@/components/ui/property-card";
 import { useApp } from "@/context/AppContext";
@@ -38,7 +38,7 @@ import {
   type PurposeFilter,
 } from "@/lib/filters";
 import { useListingFilters } from "@/hooks/useListingFilters";
-import { colors, spacing, type } from "@/theme/tokens";
+import { colors, layout, spacing, type } from "@/theme/tokens";
 
 const PURPOSE_LABELS: Record<Exclude<PurposeFilter, "all">, string> = {
   buy: "Buy",
@@ -100,15 +100,11 @@ function QuickFilters({
   };
 
   return (
-    <View style={{ gap: spacing.sm }}>
-      <Text style={{ ...type.label, color: colors.inkSecondary, paddingHorizontal: 2 }}>
-        Looking to
-      </Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg }}
-        style={{ marginHorizontal: -spacing.lg }}
+        contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: layout.gutter }}
+        style={{ marginHorizontal: -layout.gutter, flexGrow: 0 }}
       >
         {QUICK_INTENTS.map((item) => (
           <Chip
@@ -138,7 +134,6 @@ function QuickFilters({
             })
           : null}
       </ScrollView>
-    </View>
   );
 }
 
@@ -364,6 +359,18 @@ export default function ExploreScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={{ paddingHorizontal: layout.gutter, paddingTop: spacing.xs, paddingBottom: spacing.md, gap: spacing.md }}>
+        <ExploreNavbar
+          city={selectedCity}
+          query={filters.query}
+          onQueryChange={(query) => setFilters((prev) => ({ ...prev, query }))}
+          onPressCity={openCityPicker}
+          onPressFilters={openFilters}
+          activeFilterCount={activeCount}
+        />
+        <QuickFilters filters={filters} onChange={setFilters} />
+      </View>
+
       <FlatList
         data={results}
         keyExtractor={(item) => item.id}
@@ -394,22 +401,16 @@ export default function ExploreScreen() {
           flexGrow: 1,
         }}
         ListHeaderComponent={
-          <View style={{ gap: spacing.md, marginBottom: spacing.sm }}>
-            <ExploreNavbar
+          <View style={{ gap: spacing.md }}>
+            {activeCount > 0 ? <ActiveFilterChips filters={filters} onChange={setFilters} /> : null}
+            <ResultSummary
               city={selectedCity}
-              query={filters.query}
-              onQueryChange={(query) => setFilters((prev) => ({ ...prev, query }))}
-              onPressCity={openCityPicker}
-              onPressFilters={openFilters}
-              activeFilterCount={activeCount}
               resultCount={resultCount}
               hasMore={!clientOnly && search.hasMore}
+              activeFilterCount={activeCount}
               sortLabel={SORT_LABELS[filters.sort]}
+              onPressSort={openFilters}
             />
-            <QuickFilters filters={filters} onChange={setFilters} />
-            {activeCount > 0 ? (
-              <ActiveFilterChips filters={filters} onChange={setFilters} />
-            ) : null}
           </View>
         }
         ListEmptyComponent={
