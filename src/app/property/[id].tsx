@@ -24,6 +24,7 @@ import { VisitSheet } from "@/components/property/VisitSheet";
 import { CheckCircle2, ChevronLeft, Bath, Bed, Maximize2, Sparkles, Eye } from "@/components/ui/icons";
 import { PropertyCard } from "@/components/ui/property-card";
 import { useApp } from "@/context/AppContext";
+import { useShortlist } from "@/context/ShortlistContext";
 import { apiGetProperty } from "@/lib/api/services/properties";
 import { NON_RESIDENTIAL_TYPES } from "@/lib/filters";
 import { ownsProperty } from "@/lib/ownership";
@@ -60,6 +61,7 @@ export default function PropertyDetailsScreen() {
     userEmail,
     isApiMode,
   } = useApp();
+  const { isShortlisted, toggleShortlist } = useShortlist();
 
   const local = properties.find((p) => p.id === id);
   const remote = useQuery({
@@ -333,6 +335,8 @@ export default function PropertyDetailsScreen() {
         title={property.title}
         onBack={back}
         onShare={share}
+        shortlisted={isShortlisted(property.id)}
+        onToggleShortlist={() => toggleShortlist(property.id)}
       />
 
       {isOwner ? (

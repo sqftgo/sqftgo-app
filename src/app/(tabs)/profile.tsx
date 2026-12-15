@@ -112,6 +112,7 @@ export default function ProfileScreen() {
 
   const discoverSection = (
     <ListSection title="Discover">
+      <ListRow icon={Heart} title="Your shortlist" subtitle="Saved listings" onPress={() => go("/shortlist")} />
       <ListRow icon={Building2} title="New projects" onPress={() => go("/projects")} />
       <ListRow icon={Compass} title="Cities" subtitle="Markets, localities and homes" onPress={() => go("/destinations")} />
       <ListRow icon={Users} title="Dealers & agents" onPress={() => go("/brokers")} />
