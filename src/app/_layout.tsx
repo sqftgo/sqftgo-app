@@ -24,6 +24,7 @@ import { AuthErrorScreen } from "@/components/ui/auth-error";
 import { AuthLoadingScreen } from "@/components/ui/auth-loading";
 import { MaintenanceScreen } from "@/components/ui/maintenance-screen";
 import { AppProvider, useApp } from "@/context/AppContext";
+import { ShortlistProvider } from "@/context/ShortlistContext";
 import { queryClient } from "@/lib/query-client";
 import { colors } from "@/theme/tokens";
 
@@ -172,6 +173,7 @@ function RootLayoutNav() {
             <Stack.Screen name="my-visits" />
             <Stack.Screen name="my-inquiries" />
             <Stack.Screen name="my-listings" />
+            <Stack.Screen name="shortlist" />
             <Stack.Screen name="my-service-bookings" />
             <Stack.Screen name="dealer-projects" />
             <Stack.Screen name="post-project" options={{ presentation: "fullScreenModal" }} />
@@ -206,7 +208,9 @@ export default function RootLayout() {
           <AppAlertProvider>
             <ToastProvider>
               <AppProvider>
-                <RootLayoutNav />
+                <ShortlistProvider>
+                  <RootLayoutNav />
+                </ShortlistProvider>
               </AppProvider>
             </ToastProvider>
           </AppAlertProvider>
