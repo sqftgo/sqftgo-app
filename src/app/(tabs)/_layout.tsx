@@ -2,12 +2,13 @@ import { Tabs } from "expo-router";
 import React from "react";
 
 import { AppTabBar, type TabDef } from "@/components/navigation/AppTabBar";
-import { Briefcase, Home, Search, User } from "@/components/ui/icons";
+import { Briefcase, Calendar, Home, Search, User } from "@/components/ui/icons";
 import { colors } from "@/theme/tokens";
 
 const BUYER_TABS: TabDef[] = [
   { name: "index", label: "Home", Icon: Home },
   { name: "explore", label: "Explore", Icon: Search },
+  { name: "activity", label: "Activity", Icon: Calendar },
   { name: "services", label: "Services", Icon: Briefcase },
   { name: "profile", label: "Profile", Icon: User },
 ];

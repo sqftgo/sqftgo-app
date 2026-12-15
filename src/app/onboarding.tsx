@@ -1,5 +1,4 @@
 import {
-  Briefcase,
   Building2,
   Calendar,
   Check,
@@ -12,7 +11,6 @@ import {
   Search,
   ShieldCheck,
   TrendingUp,
-  User,
   X,
   Zap,
 } from "@/components/ui/icons";
@@ -32,12 +30,11 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ds/Button";
+import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { useApp } from "@/context/AppContext";
 import { useCities } from "@/hooks/use-cities";
 import { colors, fonts, radius, shadow, spacing, touchTarget, type } from "@/theme/tokens";
 
-const UserIcon = User as any;
-const BriefcaseIcon = Briefcase as any;
 const CheckCircle2Icon = CheckCircle2 as any;
 const ChevronLeftIcon = ChevronLeft as any;
 const ShieldCheckIcon = ShieldCheck as any;
@@ -88,7 +85,7 @@ export default function OnboardingScreen() {
     preferredRole,
     setOnboardingStep,
   } = useApp();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { cities } = useCities();
 
@@ -103,6 +100,8 @@ export default function OnboardingScreen() {
   const [cityQuery, setCityQuery] = useState("");
 
   const scrollRef = useRef<ScrollView>(null);
+  // Set when a button here opens auth, so the redirect below doesn't override its mode.
+  const openingAuth = useRef(false);
 
   const filteredCities = useMemo(() => {
     const q = cityQuery.trim().toLowerCase();
@@ -117,6 +116,9 @@ export default function OnboardingScreen() {
     return match?.image ?? cities[0]?.image ?? "";
   }, [cities, chosenCity]);
 
+  // Three city tiles per row inside the slide padding.
+  const cityTileWidth = Math.floor((width - spacing.xl * 2 - spacing.sm * 2) / 3);
+
   const activeIntentLabel =
     INTENT_OPTIONS[selectedRole].find((item) => item.id === activeIntent)?.label ?? "";
 
@@ -126,7 +128,7 @@ export default function OnboardingScreen() {
       router.replace((userRole === "broker" ? "/(dealer)" : "/(tabs)") as Href);
       return;
     }
-    if (hasCompletedOnboarding) {
+    if (hasCompletedOnboarding && !openingAuth.current) {
       router.replace({ pathname: "/auth", params: { mode: "sign-in" } } as unknown as Href);
     }
   }, [isHydrating, isLoggedIn, hasCompletedOnboarding, userRole, router]);
@@ -200,6 +202,7 @@ export default function OnboardingScreen() {
       setPreferredPurpose("all");
     }
     setSelectedCity(chosenCity);
+    openingAuth.current = true;
     setHasCompletedOnboarding(true);
     router.push({ pathname: "/auth", params: { mode } } as unknown as Href);
   };
@@ -212,51 +215,52 @@ export default function OnboardingScreen() {
     <SafeAreaView style={styles.safeArea}>
       {/* Top Header Bar: Wordmark logo + Segmented progress bar & step text (Rule 1, Rule 2 & Rule 4) */}
       <View style={styles.topHeader}>
-        {currentSlide > 0 ? (
-          <Pressable
-            onPress={handlePrev}
-            style={styles.headerIconBtn}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Previous step"
-          >
-            <ChevronLeftIcon size={18} color={colors.ink} />
-          </Pressable>
-        ) : (
-          <Text style={styles.brandWordmark}>SqftGo</Text>
-        )}
-
-        {/* Multi-segment step progress bar (Rule 4: ONLY segmented bar & step text at top) */}
-        <View style={styles.progressContainer}>
-          <View style={styles.progressBarTrack}>
-            {[0, 1, 2, 3].map((step) => (
-              <View
-                key={step}
-                style={[
-                  styles.progressSegment,
-                  currentSlide >= step && styles.progressSegmentActive,
-                ]}
-              />
-            ))}
-          </View>
-          <Text style={styles.stepBadgeText}>Step {currentSlide + 1} of 4</Text>
+        <View style={styles.headerSide}>
+          {currentSlide > 0 ? (
+            <Pressable
+              onPress={handlePrev}
+              style={styles.headerIconBtn}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Previous step"
+            >
+              <ChevronLeftIcon size={18} color={colors.ink} />
+            </Pressable>
+          ) : (
+            <Text style={styles.brandWordmark}>SqftGo</Text>
+          )}
         </View>
 
-        {currentSlide < 3 ? (
-          <Pressable onPress={handleSkip} style={styles.skipBtn} hitSlop={8} accessibilityRole="button">
-            <Text style={styles.skipText}>Skip</Text>
-          </Pressable>
-        ) : (
-          <Pressable
-            onPress={() => goToAuth("sign-in")}
-            style={styles.skipBtn}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Sign in"
-          >
-            <Text style={styles.skipText}>Sign in</Text>
-          </Pressable>
-        )}
+        <View
+          style={styles.progressBarTrack}
+          accessibilityRole="progressbar"
+          accessibilityLabel={`Step ${currentSlide + 1} of 4`}
+        >
+          {[0, 1, 2, 3].map((step) => (
+            <View
+              key={step}
+              style={[styles.progressSegment, currentSlide >= step && styles.progressSegmentActive]}
+            />
+          ))}
+        </View>
+
+        <View style={[styles.headerSide, styles.headerSideEnd]}>
+          {currentSlide < 3 ? (
+            <Pressable onPress={handleSkip} style={styles.skipBtn} hitSlop={8} accessibilityRole="button">
+              <Text style={styles.skipText}>Skip</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={() => goToAuth("sign-in")}
+              style={styles.skipBtn}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Sign in"
+            >
+              <Text style={styles.skipText}>Sign in</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
       {/* Main Slide Carousel */}
@@ -272,43 +276,44 @@ export default function OnboardingScreen() {
         style={styles.scrollStyle}
       >
         {/* SLIDE 1: Verified Property Catalog Showcase */}
-        <View style={[styles.slideContainer, { width }]}>
-          <View style={styles.slideContentCentered}>
-            <View style={[styles.heroImageBox, { height: Math.min(height * 0.35, 260) }]}>
+        <View style={[styles.slideContainer, styles.introSlide, { width }]}>
+          <ScrollView
+            style={styles.roleSlideScroll}
+            contentContainerStyle={styles.introSlideContent}
+            showsVerticalScrollIndicator={false}
+            nestedScrollEnabled
+          >
+            <View style={styles.introHero}>
               <Image
                 source={require("../../assets/images/OnBoarding1.jpg")}
-                style={styles.slideImg}
+                style={StyleSheet.absoluteFill}
                 contentFit="cover"
               />
-              <View style={styles.imageOverlayGradient} />
-              <View style={styles.heroBadgePill}>
-                <ShieldCheckIcon size={14} color={colors.primary} />
-                <Text style={styles.heroBadgeText}>Verified listings</Text>
-              </View>
             </View>
 
-            <View style={styles.stepHeaderBox}>
-              <Text style={styles.slideTitle}>Discover verified properties</Text>
-              <Text selectable style={styles.slideSubtitle}>
-                Browse curated residential homes, apartments, plots, and investments with transparent pricing.
+            <View style={styles.introPanel}>
+              <Text style={styles.introTitle}>Discover verified properties</Text>
+              <Text selectable style={styles.introSubtitle}>
+                Homes, plots and investments with transparent pricing.
               </Text>
+              <View style={styles.featureRow}>
+                {(
+                  [
+                    { label: "Verified listings", Icon: ShieldCheckIcon },
+                    { label: "Direct dealers", Icon: PhoneCallIcon },
+                    { label: "Clear pricing", Icon: CheckCircle2Icon },
+                  ] as const
+                ).map(({ label, Icon }) => (
+                  <View key={label} style={styles.feature}>
+                    <View style={styles.featureIcon}>
+                      <Icon size={20} color={colors.onPrimary} />
+                    </View>
+                    <Text style={styles.featureText}>{label}</Text>
+                  </View>
+                ))}
+              </View>
             </View>
-
-            <View style={styles.featureChipsRow}>
-              <View style={styles.featureChip}>
-                <CheckCircle2Icon size={14} color={colors.success} />
-                <Text style={styles.featureChipText}>100% Verified Listings</Text>
-              </View>
-              <View style={styles.featureChip}>
-                <CheckCircle2Icon size={14} color={colors.success} />
-                <Text style={styles.featureChipText}>Direct Dealer Connect</Text>
-              </View>
-              <View style={styles.featureChip}>
-                <CheckCircle2Icon size={14} color={colors.success} />
-                <Text style={styles.featureChipText}>Transparent Pricing</Text>
-              </View>
-            </View>
-          </View>
+          </ScrollView>
         </View>
 
         {/* SLIDE 2: City selection with full-catalog search */}
@@ -378,7 +383,7 @@ export default function OnboardingScreen() {
                       accessibilityRole="button"
                       accessibilityState={{ selected: isSelected }}
                       accessibilityLabel={city.name}
-                      style={[styles.cityCard, isSelected && styles.cityCardSelected]}
+                      style={[styles.cityCard, { width: cityTileWidth }, isSelected && styles.cityCardSelected]}
                     >
                       <Image source={{ uri: city.image }} style={styles.cityImg} contentFit="cover" />
                       <View style={styles.cityOverlay} />
@@ -408,61 +413,18 @@ export default function OnboardingScreen() {
             <View style={styles.stepHeaderBox}>
               <Text style={styles.slideTitle}>How will you use SqftGo?</Text>
               <Text selectable style={styles.slideSubtitle}>
-                Choose a role for {chosenCity}. You can fine-tune your goal next — same options as
-                when you create your account.
+                Pick your role and main goal in {chosenCity}.
               </Text>
             </View>
 
-            <Text style={styles.sectionLabel}>I am a</Text>
-            <View style={styles.roleCardsRow}>
-              {(
-                [
-                  {
-                    role: "user" as const,
-                    title: "Customer",
-                    desc: "Buy, rent, save homes, and book visits",
-                    Icon: UserIcon,
-                  },
-                  {
-                    role: "broker" as const,
-                    title: "Dealer",
-                    desc: "List properties, manage leads, and close deals",
-                    Icon: BriefcaseIcon,
-                  },
-                ] as const
-              ).map(({ role, title, desc, Icon }) => {
-                const active = selectedRole === role;
-                return (
-                  <Pressable
-                    key={role}
-                    onPress={() => handleSelectRole(role)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    style={[styles.roleCard, active && styles.roleCardActive]}
-                  >
-                    <View style={styles.roleCardTopRow}>
-                      <View
-                        style={[
-                          styles.roleIconBox,
-                          active ? styles.roleIconBoxActive : styles.roleIconBoxInactive,
-                        ]}
-                      >
-                        <Icon size={18} color={active ? colors.onAccent : colors.inkSecondary} />
-                      </View>
-                      <View
-                        style={[styles.roleRadioIndicator, active && styles.roleRadioIndicatorActive]}
-                      >
-                        {active ? <CheckIcon size={10} color={colors.onAccent} /> : null}
-                      </View>
-                    </View>
-                    <Text style={[styles.roleCardTitle, active && styles.roleCardTitleActive]}>
-                      {title}
-                    </Text>
-                    <Text style={styles.roleCardDesc}>{desc}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <SegmentedControl
+              segments={[
+                { value: "user", label: "Customer" },
+                { value: "broker", label: "Dealer" },
+              ]}
+              value={selectedRole}
+              onChange={handleSelectRole}
+            />
 
             <Text style={[styles.sectionLabel, styles.sectionLabelSpaced]}>Primary goal</Text>
             <View style={styles.intentList}>
@@ -519,20 +481,17 @@ export default function OnboardingScreen() {
           <ScrollView
             style={styles.roleSlideScroll}
             contentContainerStyle={styles.summarySlideContent}
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             nestedScrollEnabled
           >
             <View
-              style={[
-                styles.heroImageBox,
-                styles.summaryHeroBox,
-                { height: Math.min(height * 0.28, 210) },
-              ]}
+              style={styles.summaryHeroBox}
             >
               {chosenCityImage ? (
                 <Image
                   source={{ uri: chosenCityImage }}
-                  style={styles.slideImg}
+                  style={StyleSheet.absoluteFill}
                   contentFit="cover"
                   transition={200}
                 />
@@ -655,9 +614,18 @@ const styles = StyleSheet.create({
   topHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+  },
+  headerSide: {
+    width: 72,
+    height: touchTarget,
+    justifyContent: "center",
+    alignItems: "flex-start",
+  },
+  headerSideEnd: {
+    alignItems: "flex-end",
   },
   brandWordmark: {
     fontFamily: fonts.logo,
@@ -674,17 +642,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerIconPlaceholder: {
-    width: touchTarget,
-  },
-  progressContainer: {
-    alignItems: "center",
-    gap: 4,
-  },
   progressBarTrack: {
+    flex: 1,
     flexDirection: "row",
     gap: 4,
-    width: 120,
     height: 4,
   },
   progressSegment: {
@@ -696,21 +657,12 @@ const styles = StyleSheet.create({
   progressSegmentActive: {
     backgroundColor: colors.primary,
   },
-  stepBadgeText: {
-    ...type.micro,
-    color: colors.inkMuted,
-  },
   skipBtn: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.sm,
   },
   skipText: {
-    ...type.caption,
-    fontWeight: "500",
+    ...type.label,
     color: colors.inkSecondary,
   },
   scrollStyle: {
@@ -720,88 +672,75 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: spacing.xl,
   },
-  slideContentCentered: {
+  introSlide: {
+    paddingHorizontal: 0,
+  },
+  introSlideContent: {
+    flexGrow: 1,
+  },
+  introHero: {
     flex: 1,
-    justifyContent: "center",
-    paddingVertical: spacing.md,
-  },
-  heroImageBox: {
-    position: "relative",
-    width: "100%",
-    borderRadius: radius.lg,
-    overflow: "hidden",
+    minHeight: 220,
     backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  slideImg: {
-    width: "100%",
-    height: "100%",
+  introPanel: {
+    marginTop: -radius.xl,
+    padding: spacing.xxl,
+    gap: spacing.sm,
+    backgroundColor: colors.primary,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+  },
+  introTitle: {
+    ...type.hero,
+    color: colors.onPrimary,
+  },
+  introSubtitle: {
+    ...type.body,
+    color: colors.onPrimaryMuted,
+  },
+  featureRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  feature: {
+    flex: 1,
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  featureIcon: {
+    width: touchTarget,
+    height: touchTarget,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.14)",
+  },
+  featureText: {
+    ...type.caption,
+    color: colors.onPrimary,
+    textAlign: "center",
   },
   imageOverlayGradient: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(17, 24, 39, 0.18)",
-  },
-  heroBadgePill: {
-    position: "absolute",
-    top: spacing.sm,
-    right: spacing.sm,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    backgroundColor: "rgba(255, 255, 255, 0.95)",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   heroBadgeText: {
     ...type.caption,
     fontFamily: fonts.sansMedium,
     color: colors.ink,
   },
-  textContainer: {
-    marginTop: spacing.lg,
-    alignItems: "center",
-  },
   slideTitle: {
-    ...type.title,
+    ...type.hero,
     color: colors.ink,
-    textAlign: "center",
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
   slideSubtitle: {
     ...type.body,
     color: colors.inkMuted,
-    textAlign: "center",
-    maxWidth: 320,
-  },
-  featureChipsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: spacing.xs + 2,
-    marginTop: spacing.lg,
-  },
-  featureChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  featureChipText: {
-    ...type.caption,
-    fontFamily: fonts.sansMedium,
-    color: colors.inkSecondary,
   },
   stepHeaderBox: {
-    alignItems: "center",
     marginBottom: spacing.lg,
   },
   citySlideContent: {
@@ -841,7 +780,6 @@ const styles = StyleSheet.create({
   citiesGridContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
     gap: spacing.sm,
     // Keep last row fully clear of the fixed Continue bar
     paddingBottom: touchTarget + spacing.xxl,
@@ -890,7 +828,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSoft,
   },
   summaryHeroBox: {
-    marginBottom: spacing.xs,
+    flex: 1,
+    minHeight: 180,
+    borderRadius: radius.xl,
+    overflow: "hidden",
+    backgroundColor: colors.primary,
   },
   summaryCityPill: {
     position: "absolute",
@@ -957,13 +899,13 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   cityCard: {
-    width: "48%",
-    height: 86,
+    height: 104,
     borderRadius: radius.md,
     overflow: "hidden",
     position: "relative",
     borderWidth: 1.5,
     borderColor: colors.border,
+    backgroundColor: colors.primary,
   },
   cityCardSelected: {
     borderColor: colors.accent,
@@ -1024,46 +966,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: colors.inkSecondary,
   },
-  roleCardsRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    width: "100%",
-  },
-  roleCard: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    position: "relative",
-    gap: spacing.xs,
-  },
-  roleCardActive: {
-    backgroundColor: colors.accentSoft,
-    borderColor: colors.accent,
-  },
-  roleCardTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 4,
-  },
-  roleIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  roleIconBoxActive: {
-    backgroundColor: colors.accent,
-  },
-  roleIconBoxInactive: {
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
   roleRadioIndicator: {
     width: 18,
     height: 18,
@@ -1076,20 +978,6 @@ const styles = StyleSheet.create({
   roleRadioIndicatorActive: {
     backgroundColor: colors.accent,
     borderColor: colors.accent,
-  },
-  roleCardTitle: {
-    ...type.emphasis,
-    fontSize: 14,
-    color: colors.ink,
-  },
-  roleCardTitleActive: {
-    color: colors.accent,
-  },
-  roleCardDesc: {
-    ...type.caption,
-    fontSize: 11,
-    color: colors.inkMuted,
-    lineHeight: 15,
   },
   intentIconCircle: {
     width: 36,
@@ -1125,7 +1013,7 @@ const styles = StyleSheet.create({
   summaryCard: {
     width: "100%",
     backgroundColor: colors.surface,
-    borderRadius: radius.sm,
+    borderRadius: radius.lg,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,

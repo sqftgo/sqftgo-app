@@ -85,6 +85,16 @@ export const radius = {
   full: 999,
 } as const;
 
+/** Screen-level spacing shared by every redesigned screen. */
+export const layout = {
+  /** Horizontal screen padding */
+  gutter: spacing.lg,
+  /** Vertical space between screen sections */
+  sectionGap: spacing.xxl,
+  /** Space between a section heading and its content, and between cards */
+  itemGap: spacing.md,
+} as const;
+
 export const shadow = {
   card: "0 1px 2px rgba(28, 37, 48, 0.06)",
   raised: "0 8px 24px rgba(28, 37, 48, 0.12)",

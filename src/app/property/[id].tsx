@@ -21,13 +21,11 @@ import { PropertyTopBar } from "@/components/property/PropertyTopBar";
 import { ReraSection } from "@/components/property/ReraSection";
 import { StickyCta } from "@/components/property/StickyCta";
 import { VisitSheet } from "@/components/property/VisitSheet";
-import { WhyThisListing } from "@/components/property/WhyThisListing";
 import { CheckCircle2, ChevronLeft, Bath, Bed, Maximize2, Sparkles, Eye } from "@/components/ui/icons";
 import { PropertyCard } from "@/components/ui/property-card";
 import { useApp } from "@/context/AppContext";
 import { apiGetProperty } from "@/lib/api/services/properties";
 import { NON_RESIDENTIAL_TYPES } from "@/lib/filters";
-import { formatSize, purposeLabel } from "@/lib/format";
 import { ownsProperty } from "@/lib/ownership";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
@@ -160,38 +158,24 @@ export default function PropertyDetailsScreen() {
     property.size > 0
       ? { icon: Maximize2, value: property.size.toLocaleString("en-IN"), label: "Sq.ft" }
       : null,
-    property.furnished ? { icon: Sparkles, value: property.furnished, label: "Furnishing" } : null,
+    property.furnished
+      ? {
+          icon: Sparkles,
+          // Short forms so the value fits a quarter-width column.
+          value: { "Semi-Furnished": "Semi", Furnished: "Full", Unfurnished: "None" }[property.furnished] ?? property.furnished,
+          label: "Furnishing",
+        }
+      : null,
   ].filter((f): f is KeyFact => f !== null);
 
-  const pricePerSqft =
-    !rental && property.size > 0 ? Math.round(property.price / property.size) : null;
-
-  const overview = [
+  // Only what the summary and key facts above don't already show.
+  const details = [
     property.type ? { label: "Property type", value: property.type } : null,
-    { label: "Listed for", value: purposeLabel(property.purpose) },
-    !nonResidential && property.bhk ? { label: "Configuration", value: `${property.bhk} BHK` } : null,
-    !nonResidential && property.bathrooms
-      ? {
-          label: "Bathrooms",
-          value: String(property.bathrooms),
-        }
-      : null,
-    property.size > 0 ? { label: "Area", value: formatSize(property.size) } : null,
-    pricePerSqft
-      ? { label: "Price / sq.ft", value: `₹${pricePerSqft.toLocaleString("en-IN")}` }
-      : null,
-    property.furnished ? { label: "Furnishing", value: property.furnished } : null,
     property.yearBuilt ? { label: "Year built", value: String(property.yearBuilt) } : null,
     property.parking
-      ? {
-          label: "Parking",
-          value: property.parking === 1 ? "1 spot" : `${property.parking} spots`,
-        }
+      ? { label: "Parking", value: property.parking === 1 ? "1 spot" : `${property.parking} spots` }
       : null,
-    property.city ? { label: "City", value: property.city } : null,
-    property.state ? { label: "State", value: property.state } : null,
-    property.locality ? { label: "Locality", value: property.locality } : null,
-    property.featured ? { label: "Highlight", value: "Featured listing" } : null,
+    property.inquiryCount > 0 ? { label: "Buyer inquiries", value: String(property.inquiryCount) } : null,
     property.status && property.status !== "Active"
       ? { label: "Listing status", value: property.status }
       : null,
@@ -234,6 +218,14 @@ export default function PropertyDetailsScreen() {
             </View>
           ) : null}
 
+          {isOwner && property.status === "Rejected" && property.rejectionReason ? (
+            <PropertySection title="Rejection reason">
+              <Text style={styles.desc} selectable>
+                {property.rejectionReason}
+              </Text>
+            </PropertySection>
+          ) : null}
+
           <PropertySummary property={property} />
 
           {facts.length > 0 ? <KeyFacts facts={facts} /> : null}
@@ -262,26 +254,6 @@ export default function PropertyDetailsScreen() {
             />
           ) : null}
 
-          {overview.length > 0 ? (
-            <PropertySection title="Overview">
-              <OverviewList items={overview} />
-            </PropertySection>
-          ) : null}
-
-          <PriceBreakdownSection
-            breakdown={property.priceBreakdown}
-            purpose={property.purpose}
-            listedPrice={property.price}
-          />
-
-          {isOwner && property.status === "Rejected" && property.rejectionReason ? (
-            <PropertySection title="Rejection reason">
-              <Text style={styles.desc} selectable>
-                {property.rejectionReason}
-              </Text>
-            </PropertySection>
-          ) : null}
-
           {property.description ? (
             <PropertySection title="About this property">
               <Text style={styles.desc} numberOfLines={descExpanded ? undefined : 3} selectable>
@@ -306,6 +278,18 @@ export default function PropertyDetailsScreen() {
             </PropertySection>
           ) : null}
 
+          {details.length > 0 ? (
+            <PropertySection title="Details">
+              <OverviewList items={details} />
+            </PropertySection>
+          ) : null}
+
+          <PriceBreakdownSection
+            breakdown={property.priceBreakdown}
+            purpose={property.purpose}
+            listedPrice={property.price}
+          />
+
           {property.videoUrl ? (
             <PropertySection title="Video tour">
               <Button
@@ -319,16 +303,6 @@ export default function PropertyDetailsScreen() {
           ) : null}
 
           <LocationSection property={property} />
-
-          <WhyThisListing
-            property={property}
-            isOwner={isOwner}
-            isActive={isActive}
-            onBookVisit={() =>
-              requireAuth("Sign in to book a site visit with the dealer.", () => setVisitOpen(true))
-            }
-            onContact={() => setContactOpen(true)}
-          />
 
           <ReraSection
             reraApproved={property.reraApproved}

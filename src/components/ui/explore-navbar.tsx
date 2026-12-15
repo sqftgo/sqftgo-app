@@ -12,17 +12,9 @@ interface ExploreNavbarProps {
   onPressCity: () => void;
   onPressFilters: () => void;
   activeFilterCount: number;
-  /** Undefined while the first page loads; null when the search failed. */
-  resultCount?: number | null;
-  /** True when more pages may still load. */
-  hasMore?: boolean;
-  sortLabel: string;
 }
 
-/**
- * Explore top bar — city context → search → filters → result meta.
- * Keeps the main browse flow readable: where, what, how many.
- */
+/** Pinned Explore header: city, then search and filters. */
 export function ExploreNavbar({
   city,
   query,
@@ -30,97 +22,32 @@ export function ExploreNavbar({
   onPressCity,
   onPressFilters,
   activeFilterCount,
-  resultCount,
-  hasMore,
-  sortLabel,
 }: ExploreNavbarProps) {
-  const resultLabel =
-    resultCount === null
-      ? "Couldn't load results"
-      : resultCount === undefined
-        ? "Searching listings…"
-        : resultCount === 0
-          ? `No matches in ${city}`
-          : hasMore
-            ? `${resultCount}+ listings in ${city}`
-            : resultCount === 1
-              ? `1 listing in ${city}`
-              : `${resultCount} listings in ${city}`;
-
   return (
-    <View
-      style={{
-        paddingTop: spacing.xs,
-        paddingBottom: spacing.xs,
-        gap: spacing.md,
-        backgroundColor: colors.bg,
-      }}
-    >
+    <View style={{ gap: spacing.sm }}>
       <Pressable
         onPress={onPressCity}
-        hitSlop={6}
+        hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={`Change city, currently ${city}`}
         style={({ pressed }) => ({
           alignSelf: "flex-start",
           flexDirection: "row",
           alignItems: "center",
-          gap: spacing.sm,
-          paddingVertical: 2,
-          paddingHorizontal: 2,
-          borderRadius: radius.sm,
+          gap: spacing.xs,
           opacity: pressed ? 0.75 : 1,
         })}
       >
-        <View
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: radius.sm,
-            borderCurve: "continuous",
-            backgroundColor: colors.accentSoft,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <MapPin size={16} color={colors.accent} strokeWidth={2.2} />
-        </View>
-        <View style={{ gap: 1 }}>
-          <Text
-            style={{
-              ...type.micro,
-              color: colors.inkMuted,
-              textTransform: "uppercase",
-              letterSpacing: 0.8,
-              fontWeight: "600",
-            }}
-          >
-            Browse properties in
-          </Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <Text
-              style={{
-                ...type.title,
-                color: colors.ink,
-                fontSize: 22,
-                fontWeight: "700",
-                letterSpacing: -0.4,
-              }}
-            >
-              {city}
-            </Text>
-            <ChevronDown size={15} color={colors.inkMuted} style={{ marginTop: 2 }} />
-          </View>
-        </View>
+        <MapPin size={18} color={colors.accent} strokeWidth={2.2} />
+        <Text style={{ ...type.title, color: colors.ink }} numberOfLines={1}>
+          {city}
+        </Text>
+        <ChevronDown size={16} color={colors.inkMuted} />
       </Pressable>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <View style={{ flex: 1 }}>
-          <SearchBar
-            value={query}
-            onChangeText={onQueryChange}
-            placeholder={`Search locality or keyword in ${city}`}
-          />
+          <SearchBar value={query} onChangeText={onQueryChange} placeholder="Search locality or keyword" />
         </View>
         <Pressable
           onPress={onPressFilters}
@@ -171,32 +98,57 @@ export function ExploreNavbar({
           ) : null}
         </Pressable>
       </View>
+    </View>
+  );
+}
 
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: spacing.md,
-        }}
+interface ResultSummaryProps {
+  city: string;
+  /** Undefined while the first page loads; null when the search failed. */
+  resultCount?: number | null;
+  /** True when more pages may still load. */
+  hasMore?: boolean;
+  activeFilterCount: number;
+  sortLabel: string;
+  onPressSort: () => void;
+}
+
+/** "12 listings in Udaipur" with the current sort, above the results. */
+export function ResultSummary({
+  city,
+  resultCount,
+  hasMore,
+  activeFilterCount,
+  sortLabel,
+  onPressSort,
+}: ResultSummaryProps) {
+  const resultLabel =
+    resultCount === null
+      ? "Couldn't load results"
+      : resultCount === undefined
+        ? "Searching listings…"
+        : resultCount === 0
+          ? `No matches in ${city}`
+          : hasMore
+            ? `${resultCount}+ listings in ${city}`
+            : resultCount === 1
+              ? `1 listing in ${city}`
+              : `${resultCount} listings in ${city}`;
+
+  return (
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md }}>
+      <Text style={{ ...type.caption, color: colors.inkMuted, flex: 1 }} numberOfLines={1}>
+        {resultLabel}
+        {activeFilterCount > 0 ? ` · ${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"}` : ""}
+      </Text>
+      <Pressable
+        onPress={onPressSort}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`Sort: ${sortLabel}. Open filters to change.`}
       >
-        <Text style={{ ...type.caption, color: colors.inkMuted, flex: 1 }} numberOfLines={1}>
-          {resultLabel}
-          {activeFilterCount > 0
-            ? ` · ${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"}`
-            : ""}
-        </Text>
-        <Pressable
-          onPress={onPressFilters}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={`Sort: ${sortLabel}. Open filters to change.`}
-        >
-          <Text style={{ ...type.caption, color: colors.inkSecondary, fontWeight: "600" }}>
-            {sortLabel}
-          </Text>
-        </Pressable>
-      </View>
+        <Text style={{ ...type.caption, color: colors.inkSecondary, fontWeight: "600" }}>{sortLabel}</Text>
+      </Pressable>
     </View>
   );
 }
