@@ -1,17 +1,13 @@
 import {
   Building2,
   Calendar,
-  Check,
-  CheckCircle2,
   ChevronLeft,
   Heart,
   Home,
   MapPin,
   PhoneCall,
-  Search,
   ShieldCheck,
   TrendingUp,
-  X,
   Zap,
 } from "@/components/ui/icons";
 import * as Haptics from "expo-haptics";
@@ -23,30 +19,30 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ds/Button";
+import { CityTile } from "@/components/ds/CityTile";
+import { GoalCard } from "@/components/ds/GoalCard";
+import { ProgressDots } from "@/components/ds/ProgressDots";
+import { SearchField } from "@/components/ds/SearchField";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
+import { figmaCityImage, figmaOnboarding } from "@/constants/figma-assets";
 import { useApp } from "@/context/AppContext";
 import { useCities } from "@/hooks/use-cities";
 import { colors, fonts, radius, shadow, spacing, touchTarget, type } from "@/theme/tokens";
 
-const CheckCircle2Icon = CheckCircle2 as any;
 const ChevronLeftIcon = ChevronLeft as any;
 const ShieldCheckIcon = ShieldCheck as any;
 const TrendingUpIcon = TrendingUp as any;
 const Building2Icon = Building2 as any;
 const HomeIcon = Home as any;
-const CheckIcon = Check as any;
 const ZapIcon = Zap as any;
 const PhoneCallIcon = PhoneCall as any;
-const SearchIcon = Search as any;
 const MapPinIcon = MapPin as any;
-const XIcon = X as any;
 const HeartIcon = Heart as any;
 const CalendarIcon = Calendar as any;
 
@@ -211,57 +207,58 @@ export default function OnboardingScreen() {
     goToAuth("sign-up");
   };
 
+  const showChrome = currentSlide > 0;
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      {/* Top Header Bar: Wordmark logo + Segmented progress bar & step text (Rule 1, Rule 2 & Rule 4) */}
-      <View style={styles.topHeader}>
-        <View style={styles.headerSide}>
-          {currentSlide > 0 ? (
-            <Pressable
-              onPress={handlePrev}
-              style={styles.headerIconBtn}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Previous step"
-            >
-              <ChevronLeftIcon size={18} color={colors.ink} />
-            </Pressable>
-          ) : (
-            <Text style={styles.brandWordmark}>SqftGo</Text>
-          )}
-        </View>
+    <View style={styles.safeArea}>
+      {showChrome ? (
+        <SafeAreaView edges={["top"]} style={styles.chromeTop}>
+          <View style={styles.topHeader}>
+            <View style={styles.headerSide}>
+              <Pressable
+                onPress={handlePrev}
+                style={styles.headerIconBtn}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Previous step"
+              >
+                <ChevronLeftIcon size={18} color={colors.ink} />
+              </Pressable>
+            </View>
 
-        <View
-          style={styles.progressBarTrack}
-          accessibilityRole="progressbar"
-          accessibilityLabel={`Step ${currentSlide + 1} of 4`}
-        >
-          {[0, 1, 2, 3].map((step) => (
             <View
-              key={step}
-              style={[styles.progressSegment, currentSlide >= step && styles.progressSegmentActive]}
-            />
-          ))}
-        </View>
-
-        <View style={[styles.headerSide, styles.headerSideEnd]}>
-          {currentSlide < 3 ? (
-            <Pressable onPress={handleSkip} style={styles.skipBtn} hitSlop={8} accessibilityRole="button">
-              <Text style={styles.skipText}>Skip</Text>
-            </Pressable>
-          ) : (
-            <Pressable
-              onPress={() => goToAuth("sign-in")}
-              style={styles.skipBtn}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Sign in"
+              style={styles.progressBarTrack}
+              accessibilityRole="progressbar"
+              accessibilityLabel={`Step ${currentSlide + 1} of 4`}
             >
-              <Text style={styles.skipText}>Sign in</Text>
-            </Pressable>
-          )}
-        </View>
-      </View>
+              {[0, 1, 2, 3].map((step) => (
+                <View
+                  key={step}
+                  style={[styles.progressSegment, currentSlide >= step && styles.progressSegmentActive]}
+                />
+              ))}
+            </View>
+
+            <View style={[styles.headerSide, styles.headerSideEnd]}>
+              {currentSlide < 3 ? (
+                <Pressable onPress={handleSkip} style={styles.skipBtn} hitSlop={8} accessibilityRole="button">
+                  <Text style={styles.skipText}>Skip</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => goToAuth("sign-in")}
+                  style={styles.skipBtn}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign in"
+                >
+                  <Text style={styles.skipText}>Sign in</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        </SafeAreaView>
+      ) : null}
 
       {/* Main Slide Carousel */}
       <ScrollView
@@ -275,45 +272,36 @@ export default function OnboardingScreen() {
         keyboardDismissMode="on-drag"
         style={styles.scrollStyle}
       >
-        {/* SLIDE 1: Verified Property Catalog Showcase */}
-        <View style={[styles.slideContainer, styles.introSlide, { width }]}>
-          <ScrollView
-            style={styles.roleSlideScroll}
-            contentContainerStyle={styles.introSlideContent}
-            showsVerticalScrollIndicator={false}
-            nestedScrollEnabled
-          >
-            <View style={styles.introHero}>
-              <Image
-                source={require("../../assets/images/OnBoarding1.jpg")}
-                style={StyleSheet.absoluteFill}
-                contentFit="cover"
-              />
-            </View>
+        {/* SLIDE 1: Full-bleed intro (Figma Onboarding 1) */}
+        <View style={[styles.introBleed, { width }]}>
+          <Image source={figmaOnboarding.hero} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <View style={styles.introTopShade} />
+          <View style={styles.introBottomShade} />
 
-            <View style={styles.introPanel}>
-              <Text style={styles.introTitle}>Discover verified properties</Text>
-              <Text selectable style={styles.introSubtitle}>
-                Homes, plots and investments with transparent pricing.
-              </Text>
-              <View style={styles.featureRow}>
-                {(
-                  [
-                    { label: "Verified listings", Icon: ShieldCheckIcon },
-                    { label: "Direct dealers", Icon: PhoneCallIcon },
-                    { label: "Clear pricing", Icon: CheckCircle2Icon },
-                  ] as const
-                ).map(({ label, Icon }) => (
-                  <View key={label} style={styles.feature}>
-                    <View style={styles.featureIcon}>
-                      <Icon size={20} color={colors.onPrimary} />
-                    </View>
-                    <Text style={styles.featureText}>{label}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          </ScrollView>
+          <SafeAreaView edges={["top"]} style={styles.introTopBar}>
+            <Text style={styles.introBrand}>SqftGo</Text>
+            <Pressable onPress={handleSkip} hitSlop={8} accessibilityRole="button" style={styles.introSkip}>
+              <Text style={styles.introSkipText}>Skip</Text>
+            </Pressable>
+          </SafeAreaView>
+
+          <View style={[styles.introMessage, { paddingBottom: Math.max(insets.bottom, spacing.xl) }]}>
+            <ProgressDots total={4} index={0} />
+            <Text style={styles.introTitle}>Discover verified properties</Text>
+            <Text style={styles.introSubtitle}>
+              Homes, plots and investments with transparent pricing.
+            </Text>
+            <Button label="Continue" onPress={handleNext} fullWidth />
+            <Pressable
+              onPress={() => goToAuth("sign-in")}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={styles.signInRow}
+            >
+              <Text style={styles.introSignInPrompt}>Already have an account?</Text>
+              <Text style={styles.introSignInLink}>Sign in</Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* SLIDE 2: City selection with full-catalog search */}
@@ -326,31 +314,14 @@ export default function OnboardingScreen() {
               </Text>
             </View>
 
-            <View style={styles.citySearchBar}>
-              <SearchIcon size={16} color={colors.inkMuted} />
-              <TextInput
-                style={styles.citySearchInput}
-                placeholder="Search your city..."
-                placeholderTextColor={colors.placeholder}
-                value={cityQuery}
-                onChangeText={setCityQuery}
-                autoCorrect={false}
-                autoCapitalize="words"
-                returnKeyType="search"
-                accessibilityLabel="Search cities"
-              />
-              {cityQuery.length > 0 ? (
-                <Pressable
-                  onPress={() => setCityQuery("")}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Clear city search"
-                  style={styles.citySearchClear}
-                >
-                  <XIcon size={14} color={colors.inkMuted} />
-                </Pressable>
-              ) : null}
-            </View>
+            <SearchField
+              value={cityQuery}
+              onChangeText={setCityQuery}
+              placeholder="Search your city..."
+              autoCorrect={false}
+              autoCapitalize="words"
+              accessibilityLabel="Search cities"
+            />
 
             {citySearchMiss ? (
               <View style={styles.cityEmptyState}>
@@ -376,24 +347,17 @@ export default function OnboardingScreen() {
               >
                 {filteredCities.map((city) => {
                   const isSelected = chosenCity.toLowerCase() === city.name.toLowerCase();
+                  const local = figmaCityImage(city.name);
                   return (
-                    <Pressable
+                    <CityTile
                       key={city.name}
+                      name={city.name}
+                      image={local ?? city.image}
+                      selected={isSelected}
                       onPress={() => handleSelectCity(city.name)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isSelected }}
-                      accessibilityLabel={city.name}
-                      style={[styles.cityCard, { width: cityTileWidth }, isSelected && styles.cityCardSelected]}
-                    >
-                      <Image source={{ uri: city.image }} style={styles.cityImg} contentFit="cover" />
-                      <View style={styles.cityOverlay} />
-                      <Text style={styles.cityNameText}>{city.name}</Text>
-                      {isSelected ? (
-                        <View style={styles.cityCheckBadge}>
-                          <CheckIcon size={12} color={colors.onAccent} />
-                        </View>
-                      ) : null}
-                    </Pressable>
+                      width={cityTileWidth}
+                      height={Math.round(cityTileWidth * 0.86)}
+                    />
                   );
                 })}
               </ScrollView>
@@ -428,50 +392,19 @@ export default function OnboardingScreen() {
 
             <Text style={[styles.sectionLabel, styles.sectionLabelSpaced]}>Primary goal</Text>
             <View style={styles.intentList}>
-              {INTENT_OPTIONS[selectedRole].map((item) => {
-                const IconComp = item.icon;
-                const isSelected = activeIntent === item.id;
-                return (
-                  <Pressable
-                    key={item.id}
-                    onPress={() => {
-                      triggerHaptic();
-                      setActiveIntent(item.id);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                    style={[styles.intentRow, isSelected && styles.intentRowSelected]}
-                  >
-                    <View
-                      style={[
-                        styles.intentIconCircle,
-                        isSelected && styles.intentIconCircleSelected,
-                      ]}
-                    >
-                      <IconComp
-                        size={16}
-                        color={isSelected ? colors.accent : colors.inkSecondary}
-                      />
-                    </View>
-                    <View style={styles.intentCardTextWrapper}>
-                      <Text
-                        style={[styles.intentCardTitle, isSelected && styles.intentCardTitleSelected]}
-                      >
-                        {item.label}
-                      </Text>
-                      <Text style={styles.intentCardDesc}>{item.desc}</Text>
-                    </View>
-                    <View
-                      style={[
-                        styles.roleRadioIndicator,
-                        isSelected && styles.roleRadioIndicatorActive,
-                      ]}
-                    >
-                      {isSelected ? <CheckIcon size={10} color={colors.onAccent} /> : null}
-                    </View>
-                  </Pressable>
-                );
-              })}
+              {INTENT_OPTIONS[selectedRole].map((item) => (
+                <GoalCard
+                  key={item.id}
+                  title={item.label}
+                  description={item.desc}
+                  icon={item.icon}
+                  selected={activeIntent === item.id}
+                  onPress={() => {
+                    triggerHaptic();
+                    setActiveIntent(item.id);
+                  }}
+                />
+              ))}
             </View>
           </ScrollView>
         </View>
@@ -488,9 +421,13 @@ export default function OnboardingScreen() {
             <View
               style={styles.summaryHeroBox}
             >
-              {chosenCityImage ? (
+              {figmaCityImage(chosenCity) || chosenCityImage ? (
                 <Image
-                  source={{ uri: chosenCityImage }}
+                  source={
+                    figmaCityImage(chosenCity)
+                      ? figmaCityImage(chosenCity)
+                      : { uri: chosenCityImage }
+                  }
                   style={StyleSheet.absoluteFill}
                   contentFit="cover"
                   transition={200}
@@ -565,50 +502,55 @@ export default function OnboardingScreen() {
         </View>
       </ScrollView>
 
-      {/* Bottom Fixed Action Bar (Rule 3 & Rule 4: No dot indicators, flat button with minimal 0 2px 4px shadow) */}
-      <View
-        style={[
-          styles.bottomControlBar,
-          { paddingBottom: Math.max(insets.bottom, spacing.md) },
-        ]}
-      >
-        {currentSlide === 3 ? (
-          <View style={styles.bottomActions}>
+      {/* Bottom Fixed Action Bar — hidden on full-bleed intro */}
+      {showChrome ? (
+        <View
+          style={[
+            styles.bottomControlBar,
+            { paddingBottom: Math.max(insets.bottom, spacing.md) },
+          ]}
+        >
+          {currentSlide === 3 ? (
+            <View style={styles.bottomActions}>
+              <Button
+                label={
+                  selectedRole === "broker"
+                    ? "Create dealer account"
+                    : `Continue with ${chosenCity}`
+                }
+                onPress={handleFinish}
+                fullWidth
+              />
+              <Pressable
+                onPress={() => goToAuth("sign-in")}
+                hitSlop={8}
+                accessibilityRole="button"
+                style={styles.signInRow}
+              >
+                <Text style={styles.signInPrompt}>Already have an account?</Text>
+                <Text style={styles.signInLink}>Sign in</Text>
+              </Pressable>
+            </View>
+          ) : (
             <Button
-              label={
-                selectedRole === "broker"
-                  ? "Create dealer account"
-                  : `Continue with ${chosenCity}`
-              }
-              onPress={handleFinish}
+              label={currentSlide === 1 ? `Continue with ${chosenCity}` : "Continue"}
+              onPress={handleNext}
               fullWidth
+              disabled={currentSlide === 1 && citySearchMiss}
             />
-            <Pressable
-              onPress={() => goToAuth("sign-in")}
-              hitSlop={8}
-              accessibilityRole="button"
-              style={styles.signInRow}
-            >
-              <Text style={styles.signInPrompt}>Already have an account?</Text>
-              <Text style={styles.signInLink}>Sign in</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <Button
-            label={currentSlide === 1 ? `Continue with ${chosenCity}` : "Continue"}
-            onPress={handleNext}
-            fullWidth
-            disabled={currentSlide === 1 && citySearchMiss}
-          />
-        )}
-      </View>
-    </SafeAreaView>
+          )}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    backgroundColor: colors.bg,
+  },
+  chromeTop: {
     backgroundColor: colors.bg,
   },
   topHeader: {
@@ -626,11 +568,6 @@ const styles = StyleSheet.create({
   },
   headerSideEnd: {
     alignItems: "flex-end",
-  },
-  brandWordmark: {
-    fontFamily: fonts.logo,
-    fontSize: 22,
-    color: colors.primary,
   },
   headerIconBtn: {
     width: touchTarget,
@@ -672,55 +609,76 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: spacing.xl,
   },
-  introSlide: {
-    paddingHorizontal: 0,
-  },
-  introSlideContent: {
-    flexGrow: 1,
-  },
-  introHero: {
+  introBleed: {
     flex: 1,
-    minHeight: 220,
-    backgroundColor: colors.surfaceSubtle,
+    backgroundColor: colors.ink,
   },
-  introPanel: {
-    marginTop: -radius.xl,
-    padding: spacing.xxl,
-    gap: spacing.sm,
-    backgroundColor: colors.primary,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
+  introTopShade: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 220,
+    backgroundColor: "rgba(28, 37, 48, 0.35)",
+  },
+  introBottomShade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: "55%",
+    backgroundColor: "rgba(28, 37, 48, 0.62)",
+  },
+  introTopBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.xxl,
+    paddingTop: spacing.sm,
+  },
+  introBrand: {
+    fontFamily: fonts.logo,
+    fontSize: 22,
+    color: colors.onPrimary,
+  },
+  introSkip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: "rgba(255,255,255,0.16)",
+  },
+  introSkipText: {
+    ...type.label,
+    color: colors.onPrimary,
+  },
+  introMessage: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: spacing.xxl,
+    gap: spacing.md,
   },
   introTitle: {
-    ...type.hero,
+    ...type.display,
+    fontSize: 32,
+    lineHeight: 38,
     color: colors.onPrimary,
   },
   introSubtitle: {
     ...type.body,
     color: colors.onPrimaryMuted,
+    marginBottom: spacing.sm,
   },
-  featureRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  feature: {
-    flex: 1,
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  featureIcon: {
-    width: touchTarget,
-    height: touchTarget,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.14)",
-  },
-  featureText: {
+  introSignInPrompt: {
     ...type.caption,
+    color: colors.onPrimaryMuted,
+  },
+  introSignInLink: {
+    ...type.caption,
+    fontFamily: fonts.sansSemiBold,
+    fontWeight: "600",
     color: colors.onPrimary,
-    textAlign: "center",
   },
   imageOverlayGradient: {
     ...StyleSheet.absoluteFillObject,

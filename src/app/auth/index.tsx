@@ -20,6 +20,7 @@ import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { TextField } from "@/components/ds/TextField";
 import { appAlert } from "@/components/ui/app-alert";
 import { ChevronLeft, Globe, MapPin } from "@/components/ui/icons";
+import { figmaAuth, figmaCityImage } from "@/constants/figma-assets";
 import { useApp } from "@/context/AppContext";
 import { useCities } from "@/hooks/use-cities";
 import { userFacingError } from "@/lib/errors";
@@ -33,7 +34,6 @@ type SignInChannel = "email" | "mobile";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_LENGTH = 6;
-const HERO_FALLBACK = require("../../../assets/images/OnBoarding1.jpg");
 
 function modeFromParam(raw?: string): Mode {
   return raw === "sign-up" ? "sign-up" : "sign-in";
@@ -95,9 +95,12 @@ export default function AuthScreen() {
   const useMobileSignIn = !isSignUp && signInChannel === "mobile" && loginType !== "provider";
 
   const heroSource = useMemo(() => {
-    const match = cities.find((c) => c.name.toLowerCase() === selectedCity?.trim().toLowerCase());
+    const cityName = selectedCity?.trim() ?? "";
+    const local = cityName ? figmaCityImage(cityName) : undefined;
+    if (local) return local;
+    const match = cities.find((c) => c.name.toLowerCase() === cityName.toLowerCase());
     if (match?.image) return { uri: match.image };
-    return HERO_FALLBACK;
+    return figmaAuth.cityscape;
   }, [cities, selectedCity]);
 
   const cityId = useMemo(() => {

@@ -3,17 +3,17 @@ import * as Haptics from "expo-haptics";
 import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useRequireAuth } from "@/components/ds/AuthGate";
 import { ErrorState } from "@/components/ds/ErrorState";
-import { CategoryStrip, type CategoryShortcut } from "@/components/ui/category-strip";
+import { DestinationCard } from "@/components/destinations/destination-card";
+import { HomeHero } from "@/components/home/HomeHero";
+import { HomePropertyPick } from "@/components/home/HomePropertyPick";
 import CitySelectionModal from "@/components/ui/CitySelectionModal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ExpertCard } from "@/components/ui/expert-card";
 import {
-  Bell,
-  Building2,
+  ArrowRight,
   Community,
   Home as HomeIcon,
   KeyRound,
@@ -22,18 +22,12 @@ import {
   Plus,
   Shop,
 } from "@/components/ui/icons";
-import { NotificationsSheet, useNotifications } from "@/components/ui/notifications-sheet";
 import { ProjectCard } from "@/components/ui/project-card";
-import { PropertyCard } from "@/components/ui/property-card";
-import { ScreenNavbar } from "@/components/ui/screen-navbar";
-import { SearchEntry } from "@/components/ui/search-entry";
-import { DestinationCard } from "@/components/destinations/destination-card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useApp } from "@/context/AppContext";
 import { DESTINATIONS } from "@/data/destinations";
 import { apiListProjects } from "@/lib/api/services/projects";
 import type { PurposeFilter } from "@/lib/filters";
-import { displayNameFromEmail, greetingForHour } from "@/lib/format";
 import { isDealerCategory } from "@/lib/is-dealer-category";
 import { colors, layout, radius, shadow, spacing, type } from "@/theme/tokens";
 
@@ -52,9 +46,6 @@ export default function HomeScreen() {
   const {
     properties,
     selectedCity,
-    userEmail,
-    userName,
-    profile,
     directoryProfiles,
     canPostListing,
     isApiMode,
@@ -62,25 +53,17 @@ export default function HomeScreen() {
     reloadCatalog,
   } = useApp();
   const [refreshing, setRefreshing] = useState(false);
+  const [activeCategory, setActiveCategory] = useState("buy");
   const requireAuth = useRequireAuth();
 
   const [cityModalVisible, setCityModalVisible] = useState(false);
-  const [notificationsVisible, setNotificationsVisible] = useState(false);
-  const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
-
-  const firstName = useMemo(() => {
-    const raw = (userName || profile?.name || "").trim();
-    if (raw && !/^user$/i.test(raw)) return raw.split(/\s+/)[0];
-    const fromEmail = displayNameFromEmail(userEmail).split(/\s+/)[0];
-    return fromEmail && !/^user$/i.test(fromEmail) ? fromEmail : "there";
-  }, [userName, profile?.name, userEmail]);
 
   const allIndia = isAllIndia(selectedCity);
 
   const topPicks = useMemo(() => {
     const active = properties.filter((p) => p.status === "Active" && matchesCity(p.city, selectedCity));
     const featured = active.filter((p) => p.featured);
-    return (featured.length > 0 ? featured : active).slice(0, 4);
+    return (featured.length > 0 ? featured : active).slice(0, 6);
   }, [properties, selectedCity]);
 
   const cityExperts = useMemo(
@@ -117,17 +100,26 @@ export default function HomeScreen() {
     router.push({ pathname: "/(tabs)/explore", params });
   };
 
-  const openCategory = (purpose?: BrowseIntent, typeParam?: string) => {
+  const selectCategory = (id: string) => {
     if (process.env.EXPO_OS === "ios") Haptics.selectionAsync();
-    goToExplore(purpose, typeParam);
+    setActiveCategory(id);
   };
 
-  const categories: CategoryShortcut[] = [
-    { id: "buy", label: "Buy", icon: HomeIcon, tint: colors.primary, accessibilityLabel: "Browse homes for sale", onPress: () => openCategory("buy") },
-    { id: "rent", label: "Rent", icon: KeyRound, tint: colors.accent, accessibilityLabel: "Browse rentals", onPress: () => openCategory("rent") },
-    { id: "plot", label: "Plots", icon: Community, tint: colors.success, accessibilityLabel: "Browse industrial plots", onPress: () => openCategory("plot") },
-    { id: "commercial", label: "Shops", icon: Shop, tint: colors.info, accessibilityLabel: "Browse shops and offices", onPress: () => openCategory("commercial") },
-    { id: "farm", label: "Farm", icon: Leaf, tint: colors.success, accessibilityLabel: "Browse agricultural land", onPress: () => openCategory(undefined, "Agricultural Land") },
+  const findFromHero = () => {
+    if (activeCategory === "buy") goToExplore("buy");
+    else if (activeCategory === "rent") goToExplore("rent");
+    else if (activeCategory === "plot") goToExplore("plot");
+    else if (activeCategory === "commercial") goToExplore("commercial");
+    else if (activeCategory === "farm") goToExplore(undefined, "Agricultural Land");
+    else goToExplore();
+  };
+
+  const categories = [
+    { id: "buy", label: "Buy", icon: HomeIcon, onPress: () => selectCategory("buy") },
+    { id: "rent", label: "Rent", icon: KeyRound, onPress: () => selectCategory("rent") },
+    { id: "plot", label: "Plots", icon: Community, onPress: () => selectCategory("plot") },
+    { id: "commercial", label: "Shops", icon: Shop, onPress: () => selectCategory("commercial") },
+    { id: "farm", label: "Farm", icon: Leaf, onPress: () => selectCategory("farm") },
   ];
 
   const listProperty = () =>
@@ -136,27 +128,23 @@ export default function HomeScreen() {
     );
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.root}>
+    <View style={styles.root}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
         refreshControl={isApiMode ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
       >
-        <View style={[styles.pad, styles.top]}>
-          <ScreenNavbar
-            eyebrow={`${greetingForHour(new Date().getHours())}, ${firstName}`}
-            title={selectedCity}
-            onPressTitle={() => setCityModalVisible(true)}
-            actions={[
-              { icon: Bell, label: "Notifications", badge: unreadCount > 0, onPress: () => setNotificationsVisible(true) },
-            ]}
-          />
-          <SearchEntry label="Search locality or keyword" onPress={() => goToExplore()} />
-          <CategoryStrip items={categories} />
-        </View>
+        <HomeHero
+          city={selectedCity}
+          categories={categories}
+          selectedCategoryId={activeCategory}
+          onPressCity={() => setCityModalVisible(true)}
+          onPressSearch={() => goToExplore()}
+          onFindProperties={findFromHero}
+        />
 
-        <View style={{ gap: spacing.md }}>
+        <View style={styles.section}>
           <View style={styles.pad}>
             <SectionHeader
               title={allIndia ? "Top picks" : `Top picks in ${selectedCity}`}
@@ -165,11 +153,14 @@ export default function HomeScreen() {
             />
           </View>
           {topPicks.length > 0 ? (
-            <View style={[styles.pad, { gap: layout.itemGap }]}>
-              {topPicks.map((item) => (
-                <PropertyCard key={item.id} property={item} />
-              ))}
-            </View>
+            <FlatList
+              horizontal
+              data={topPicks}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => <HomePropertyPick property={item} />}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.rail}
+            />
           ) : catalogLoadFailed ? (
             <View style={styles.pad} accessibilityLiveRegion="polite">
               <ErrorState
@@ -193,23 +184,7 @@ export default function HomeScreen() {
           )}
         </View>
 
-        {newProjects.length > 0 ? (
-          <View style={{ gap: spacing.md }}>
-            <View style={styles.pad}>
-              <SectionHeader title="New projects" actionLabel="See all" onAction={() => router.push("/projects" as Href)} />
-            </View>
-            <FlatList
-              horizontal
-              data={newProjects}
-              keyExtractor={(item) => item.id}
-              renderItem={({ item }) => <ProjectCard project={item} variant="compact" />}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md }}
-            />
-          </View>
-        ) : null}
-
-        <View style={{ gap: spacing.md }}>
+        <View style={styles.section}>
           <View style={styles.pad}>
             <SectionHeader
               title="Cities on SqftGo"
@@ -235,12 +210,32 @@ export default function HomeScreen() {
               );
             }}
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.md }}
+            contentContainerStyle={styles.rail}
           />
         </View>
 
+        {newProjects.length > 0 ? (
+          <View style={styles.section}>
+            <View style={styles.pad}>
+              <SectionHeader
+                title="Projects from our partners"
+                actionLabel="See all"
+                onAction={() => router.push("/projects" as Href)}
+              />
+            </View>
+            <FlatList
+              horizontal
+              data={newProjects}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => <ProjectCard project={item} variant="compact" />}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.rail}
+            />
+          </View>
+        ) : null}
+
         {cityExperts.length > 0 ? (
-          <View style={[styles.pad, { gap: spacing.md }]}>
+          <View style={[styles.pad, styles.section]}>
             <SectionHeader title="Trusted dealers" actionLabel="View all" onAction={() => router.push("/brokers" as Href)} />
             <View style={{ gap: spacing.md }}>
               {cityExperts.map((expert) => (
@@ -266,21 +261,13 @@ export default function HomeScreen() {
                 Reach buyers and tenants in {allIndia ? "your city" : selectedCity}
               </Text>
             </View>
-            <Building2 size={24} color={colors.onPrimaryMuted} />
+            <ArrowRight size={20} color={colors.onPrimaryMuted} />
           </Pressable>
         </View>
       </ScrollView>
 
       <CitySelectionModal visible={cityModalVisible} onClose={() => setCityModalVisible(false)} />
-      <NotificationsSheet
-        visible={notificationsVisible}
-        onClose={() => setNotificationsVisible(false)}
-        notifications={notifications}
-        unreadCount={unreadCount}
-        onMarkRead={markRead}
-        onMarkAllRead={markAllRead}
-      />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -288,7 +275,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   scroll: { paddingBottom: spacing.xxl + spacing.lg, gap: layout.sectionGap },
   pad: { paddingHorizontal: layout.gutter },
-  top: { gap: spacing.lg, paddingTop: spacing.xs },
+  section: { gap: spacing.md },
+  rail: { paddingHorizontal: spacing.lg, gap: spacing.md },
   sellCard: {
     flexDirection: "row",
     alignItems: "center",
