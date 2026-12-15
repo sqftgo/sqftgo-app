@@ -1,9 +1,10 @@
-import { Bed, Home, MapPin, Maximize2, ShieldCheck } from "@/components/ui/icons";
+import { Bed, Heart, Home, MapPin, Maximize2, ShieldCheck } from "@/components/ui/icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React, { memo, useCallback, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useShortlist } from "@/context/ShortlistContext";
 import type { Property } from "@/data/types";
 import { formatIndianPrice, formatSize, purposeLabel } from "@/lib/format";
 import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
@@ -12,9 +13,36 @@ interface PropertyCardProps {
   property: Property;
   /** `overlay` = Figma Card/Property v2 (Explore). `compact` = rail. `full` = legacy body layout. */
   variant?: "full" | "compact" | "overlay";
+  /** Hide the shortlist heart (e.g. owner dashboards). */
+  hideShortlist?: boolean;
 }
 
-function PropertyCardBase({ property, variant = "full" }: PropertyCardProps) {
+function ShortlistHeart({ propertyId }: { propertyId: string }) {
+  const { isShortlisted, toggleShortlist } = useShortlist();
+  const saved = isShortlisted(propertyId);
+  return (
+    <Pressable
+      onPress={(e) => {
+        // Prevent opening the listing when tapping the heart.
+        e?.stopPropagation?.();
+        toggleShortlist(propertyId);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={saved ? "Remove from shortlist" : "Save to shortlist"}
+      hitSlop={8}
+      style={styles.heartBtn}
+    >
+      <Heart
+        size={16}
+        color={colors.accent}
+        fill={saved ? colors.accent : "transparent"}
+        strokeWidth={2}
+      />
+    </Pressable>
+  );
+}
+
+function PropertyCardBase({ property, variant = "full", hideShortlist }: PropertyCardProps) {
   const router = useRouter();
   const compact = variant === "compact";
   const overlay = variant === "overlay";
@@ -70,6 +98,7 @@ function PropertyCardBase({ property, variant = "full" }: PropertyCardProps) {
               </View>
             ) : null}
           </View>
+          {!hideShortlist ? <ShortlistHeart propertyId={property.id} /> : null}
 
           <View style={styles.overlayCopy}>
             <Text style={styles.overlayPrice}>
@@ -150,6 +179,7 @@ function PropertyCardBase({ property, variant = "full" }: PropertyCardProps) {
             </View>
           ) : null}
         </View>
+        {!hideShortlist ? <ShortlistHeart propertyId={property.id} /> : null}
       </View>
 
       <View style={{ padding: compact ? spacing.md : spacing.lg, gap: 5 }}>
@@ -225,6 +255,19 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   mediaCompact: { height: 144 },
+  heartBtn: {
+    position: "absolute",
+    top: spacing.md,
+    right: spacing.md,
+    zIndex: 2,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    boxShadow: shadow.card,
+  },
   mediaFallback: {
     backgroundColor: colors.surfaceSubtle,
     alignItems: "center",
@@ -234,6 +277,7 @@ const styles = StyleSheet.create({
     height: 240,
     backgroundColor: colors.surfaceSubtle,
     justifyContent: "flex-end",
+    position: "relative",
   },
   overlayScrim: {
     ...StyleSheet.absoluteFillObject,
