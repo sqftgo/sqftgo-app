@@ -1,0 +1,14 @@
+appId: com.sqftgo.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "SqftGo"
+    timeout: 30000
+- tapOn: "Skip"
+- extendedWaitUntil:
+    visible: "Trusted workspace"
+    timeout: 15000
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 15000
