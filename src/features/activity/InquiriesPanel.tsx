@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { EmptyState } from "@/components/ui/empty-state";
-import { ChevronRight, Home, MapPin, MessageSquare } from "@/components/ui/icons";
+import { Calendar, ChevronRight, Home, MessageSquare } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
@@ -14,7 +14,7 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-/** Inquiries the buyer sent, used by the Activity tab and the My inquiries screen. */
+/** Buyer inquiries — Figma Card/Inquiry layout. */
 export function InquiriesPanel() {
   const router = useRouter();
   const { inquiries, properties, userEmail, refreshInquiries } = useApp();
@@ -48,14 +48,16 @@ export function InquiriesPanel() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         ListHeaderComponent={
           mine.length > 0 ? (
-            <Text style={styles.intro}>
-              Messages you sent as a buyer. Dealers reply by phone, email or WhatsApp. Inquiries on your own listings
-              are in{" "}
-              <Text style={styles.link} onPress={() => router.push("/my-listings" as Href)}>
-                My listings
+            <View style={styles.banner}>
+              <Text style={styles.intro}>
+                Messages you sent as a buyer. Dealers reply by phone, email or WhatsApp. Inquiries on your own listings
+                are in{" "}
+                <Text style={styles.link} onPress={() => router.push("/my-listings" as Href)}>
+                  My listings
+                </Text>
+                .
               </Text>
-              .
-            </Text>
+            </View>
           ) : null
         }
         ListEmptyComponent={
@@ -75,7 +77,7 @@ export function InquiriesPanel() {
               onPress={() => router.push({ pathname: "/property/[id]", params: { id: item.propertyId } })}
               accessibilityRole="button"
               accessibilityLabel={`Inquiry about ${p?.title ?? item.propertyTitle}`}
-              style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
+              style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
             >
               <View style={styles.head}>
                 <View style={styles.thumb}>
@@ -85,26 +87,28 @@ export function InquiriesPanel() {
                     <Home size={20} color={colors.inkMuted} />
                   )}
                 </View>
-                <View style={{ flex: 1, gap: spacing.xxs }}>
+                <View style={styles.headCopy}>
                   <Text style={styles.title} numberOfLines={2}>
                     {p?.title ?? item.propertyTitle ?? "Property listing"}
                   </Text>
                   {place ? (
-                    <View style={styles.placeRow}>
-                      <MapPin size={12} color={colors.inkMuted} />
-                      <Text style={styles.meta} numberOfLines={1}>
-                        {place}
-                      </Text>
-                    </View>
+                    <Text style={styles.meta} numberOfLines={1}>
+                      {place}
+                    </Text>
                   ) : null}
-                  <Text style={styles.meta}>{formatDate(item.createdAt)}</Text>
                 </View>
                 <ChevronRight size={18} color={colors.inkMuted} />
               </View>
+
               <View style={styles.quote}>
                 <Text style={styles.body} numberOfLines={4}>
                   {item.message}
                 </Text>
+              </View>
+
+              <View style={styles.footer}>
+                <Calendar size={14} color={colors.inkMuted} />
+                <Text style={styles.footerDate}>{formatDate(item.createdAt)}</Text>
               </View>
             </Pressable>
           );
@@ -116,9 +120,21 @@ export function InquiriesPanel() {
 
 const styles = StyleSheet.create({
   panel: { flex: 1 },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing["4xl"], gap: spacing.md, flexGrow: 1 },
-  intro: { ...type.caption, color: colors.inkMuted, marginBottom: spacing.xs },
-  link: { color: colors.accent, fontFamily: "Inter_600SemiBold" },
+  list: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing["4xl"],
+    gap: spacing.md,
+    flexGrow: 1,
+  },
+  banner: {
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    padding: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  intro: { ...type.caption, color: colors.inkMuted },
+  link: { color: colors.accent, fontFamily: "Inter_600SemiBold", fontWeight: "600" },
   card: {
     padding: spacing.md,
     gap: spacing.md,
@@ -139,9 +155,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
+  headCopy: { flex: 1, gap: 2, minWidth: 0 },
   title: { ...type.emphasis, color: colors.ink },
-  placeRow: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
-  meta: { ...type.caption, color: colors.inkMuted, flexShrink: 1 },
-  quote: { backgroundColor: colors.surfaceSubtle, borderRadius: radius.md, padding: spacing.md },
+  meta: { ...type.caption, color: colors.inkMuted },
+  quote: {
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    padding: spacing.md,
+  },
   body: { ...type.body, color: colors.inkSecondary },
+  footer: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  footerDate: { ...type.caption, color: colors.inkMuted },
 });

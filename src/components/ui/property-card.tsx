@@ -2,7 +2,7 @@ import { Bed, Home, MapPin, Maximize2, ShieldCheck } from "@/components/ui/icons
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React, { memo, useCallback, useMemo } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { Property } from "@/data/types";
 import { formatIndianPrice, formatSize, purposeLabel } from "@/lib/format";
@@ -10,12 +10,14 @@ import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
 
 interface PropertyCardProps {
   property: Property;
-  variant?: "full" | "compact";
+  /** `overlay` = Figma Card/Property v2 (Explore). `compact` = rail. `full` = legacy body layout. */
+  variant?: "full" | "compact" | "overlay";
 }
 
 function PropertyCardBase({ property, variant = "full" }: PropertyCardProps) {
   const router = useRouter();
   const compact = variant === "compact";
+  const overlay = variant === "overlay";
 
   const handleOpen = useCallback(() => {
     router.push({ pathname: "/property/[id]", params: { id: property.id } });
@@ -27,188 +29,174 @@ function PropertyCardBase({ property, variant = "full" }: PropertyCardProps) {
   const showPerMonth = property.purpose === "rent" || property.purpose === "lease";
   const cover = property.images?.[0];
 
+  if (overlay) {
+    return (
+      <Pressable
+        onPress={handleOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`${property.title}, ${priceLabel}, ${property.locality}`}
+        style={({ pressed }) => [styles.card, styles.cardFull, pressed && styles.pressed]}
+      >
+        <View style={styles.overlayMedia}>
+          {cover ? (
+            <Image
+              source={{ uri: cover }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              transition={200}
+              cachePolicy="memory-disk"
+              recyclingKey={property.id}
+            />
+          ) : (
+            <View style={[StyleSheet.absoluteFill, styles.mediaFallback]}>
+              <Home size={28} color={colors.inkMuted} />
+            </View>
+          )}
+          <View style={styles.overlayScrim} />
+
+          <View style={styles.badges}>
+            <View style={styles.badgeLight}>
+              <Text style={styles.badgeLightText}>{purposeText}</Text>
+            </View>
+            {property.featured ? (
+              <View style={styles.badgeAccent}>
+                <Text style={styles.badgeAccentText}>Featured</Text>
+              </View>
+            ) : null}
+            {property.reraApproved ? (
+              <View style={styles.badgeRera}>
+                <ShieldCheck size={12} color={colors.success} strokeWidth={2.5} />
+                <Text style={styles.badgeReraText}>RERA</Text>
+              </View>
+            ) : null}
+          </View>
+
+          <View style={styles.overlayCopy}>
+            <Text style={styles.overlayPrice}>
+              {priceLabel}
+              {showPerMonth ? <Text style={styles.overlayPriceUnit}> /mo</Text> : null}
+            </Text>
+            <Text style={styles.overlayTitle} numberOfLines={1}>
+              {property.title}
+            </Text>
+            <View style={styles.locRow}>
+              <MapPin size={13} color={colors.onPrimaryMuted} />
+              <Text style={styles.overlayLoc} numberOfLines={1}>
+                {property.locality}, {property.city}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.specsBar}>
+          {property.bhk != null ? (
+            <View style={styles.spec}>
+              <Bed size={14} color={colors.accent} />
+              <Text style={styles.specText}>{property.bhk} BHK</Text>
+            </View>
+          ) : null}
+          {property.bhk != null ? <View style={styles.specDivider} /> : null}
+          <View style={styles.spec}>
+            <Maximize2 size={13} color={colors.accent} />
+            <Text style={styles.specText}>{sizeLabel}</Text>
+          </View>
+          {property.furnished ? (
+            <>
+              <View style={styles.specDivider} />
+              <Text style={styles.specText} numberOfLines={1}>
+                {property.furnished}
+              </Text>
+            </>
+          ) : null}
+        </View>
+      </Pressable>
+    );
+  }
+
   return (
     <Pressable
       onPress={handleOpen}
       accessibilityRole="button"
       accessibilityLabel={`${property.title}, ${priceLabel}, ${property.locality}`}
-      style={({ pressed }) => ({
-        width: compact ? 260 : "100%",
-        backgroundColor: colors.surface,
-        borderRadius: radius.xl,
-        borderCurve: "continuous",
-        borderWidth: 1,
-        borderColor: colors.border,
-        overflow: "hidden",
-        boxShadow: shadow.card,
-        transform: [{ scale: pressed ? 0.985 : 1 }],
-      })}
+      style={({ pressed }) => [
+        styles.card,
+        compact ? styles.cardCompact : styles.cardFull,
+        pressed && styles.pressed,
+      ]}
     >
-      {/* Image Container with Floating Badges */}
-      <View
-        style={{
-          width: "100%",
-          height: compact ? 144 : 196,
-          backgroundColor: colors.surfaceSubtle,
-          position: "relative",
-        }}
-      >
+      <View style={[styles.media, compact && styles.mediaCompact]}>
         {cover ? (
           <Image
             source={{ uri: cover }}
-            style={{ width: "100%", height: "100%" }}
+            style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={200}
             cachePolicy="memory-disk"
             recyclingKey={property.id}
           />
         ) : (
-          <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <View style={[StyleSheet.absoluteFill, styles.mediaFallback]}>
             <Home size={28} color={colors.inkMuted} />
           </View>
         )}
 
-        <View
-          style={{
-            position: "absolute",
-            top: 10,
-            left: 10,
-            right: 10,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            zIndex: 10,
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: "rgba(255, 255, 255, 0.95)",
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-              borderRadius: radius.sm,
-              borderWidth: 1,
-              borderColor: "rgba(0, 0, 0, 0.05)",
-              boxShadow: shadow.card,
-            }}
-          >
-            <Text style={{ ...type.micro, color: colors.ink }}>
-              {purposeText}
-            </Text>
+        <View style={styles.badges}>
+          <View style={styles.badgeLight}>
+            <Text style={styles.badgeLightText}>{purposeText}</Text>
           </View>
-
-          {property.featured && (
-            <View
-              style={{
-                backgroundColor: colors.accent,
-                paddingHorizontal: 10,
-                paddingVertical: 4,
-                borderRadius: radius.sm,
-              }}
-            >
-              <Text style={{ ...type.micro, color: colors.onAccent }}>
-                Featured
-              </Text>
+          {property.featured ? (
+            <View style={styles.badgeAccent}>
+              <Text style={styles.badgeAccentText}>Featured</Text>
             </View>
-          )}
+          ) : null}
         </View>
       </View>
 
-      {/* Card Body */}
       <View style={{ padding: compact ? spacing.md : spacing.lg, gap: 5 }}>
-        {/* Price & RERA Verification Tag */}
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "baseline",
-            justifyContent: "space-between",
-            gap: spacing.sm,
-          }}
-        >
+        <View style={styles.priceRow}>
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 2 }}>
-            <Text style={{ ...type.title, fontSize: 18, color: colors.accent }}>
+            <Text style={styles.priceAccent}>
               {priceLabel}
             </Text>
-            {showPerMonth && (
+            {showPerMonth ? (
               <Text style={{ ...type.caption, color: colors.inkMuted }}> /mo</Text>
-            )}
+            ) : null}
           </View>
-
-          {property.reraApproved && (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 4,
-                backgroundColor: colors.successSoft,
-                paddingHorizontal: spacing.sm,
-                paddingVertical: 2,
-                borderRadius: radius.sm,
-              }}
-            >
+          {property.reraApproved ? (
+            <View style={styles.badgeRera}>
               <ShieldCheck size={12} color={colors.success} strokeWidth={2.5} />
-              <Text style={{ ...type.micro, color: colors.success }}>RERA</Text>
+              <Text style={styles.badgeReraText}>RERA</Text>
             </View>
-          )}
+          ) : null}
         </View>
 
-        {/* Title */}
-        <Text
-          numberOfLines={1}
-          style={{ ...type.emphasis, color: colors.ink }}
-        >
+        <Text numberOfLines={1} style={{ ...type.emphasis, color: colors.ink }}>
           {property.title}
         </Text>
 
-        {/* Locality with Pin */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <View style={styles.locRow}>
           <MapPin size={13} color={colors.inkMuted} />
-          <Text
-            numberOfLines={1}
-            style={{ ...type.caption, color: colors.inkMuted, flex: 1 }}
-          >
+          <Text numberOfLines={1} style={{ ...type.caption, color: colors.inkMuted, flex: 1 }}>
             {property.locality}, {property.city}
           </Text>
         </View>
 
-        {/* Specs Meta Footer */}
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            marginTop: 2,
-            paddingTop: spacing.sm + 2,
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-          }}
-        >
-          {property.bhk != null && (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <View style={[styles.specsBar, { marginTop: 2 }]}>
+          {property.bhk != null ? (
+            <View style={styles.spec}>
               <Bed size={13} color={colors.inkSecondary} />
-              <Text style={{ ...type.caption, fontWeight: "500", color: colors.inkSecondary }}>
-                {property.bhk} BHK
-              </Text>
+              <Text style={[styles.specText, { color: colors.inkSecondary }]}>{property.bhk} BHK</Text>
             </View>
-          )}
-
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          ) : null}
+          <View style={styles.spec}>
             <Maximize2 size={12} color={colors.inkSecondary} />
-            <Text style={{ ...type.caption, fontWeight: "500", color: colors.inkSecondary }}>
-              {sizeLabel}
-            </Text>
+            <Text style={[styles.specText, { color: colors.inkSecondary }]}>{sizeLabel}</Text>
           </View>
-
-          {!compact && property.furnished && (
-            <Text
-              style={{
-                ...type.caption,
-                color: colors.inkMuted,
-                marginLeft: "auto",
-              }}
-            >
+          {!compact && property.furnished ? (
+            <Text style={{ ...type.caption, color: colors.inkMuted, marginLeft: "auto" }}>
               {property.furnished}
             </Text>
-          )}
+          ) : null}
         </View>
       </View>
     </Pressable>
@@ -216,3 +204,103 @@ function PropertyCardBase({ property, variant = "full" }: PropertyCardProps) {
 }
 
 export const PropertyCard = memo(PropertyCardBase);
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden",
+    boxShadow: shadow.card,
+  },
+  cardFull: { width: "100%" },
+  cardCompact: { width: 260 },
+  pressed: { opacity: 0.96, transform: [{ scale: 0.985 }] },
+  media: {
+    width: "100%",
+    height: 196,
+    backgroundColor: colors.surfaceSubtle,
+    position: "relative",
+  },
+  mediaCompact: { height: 144 },
+  mediaFallback: {
+    backgroundColor: colors.surfaceSubtle,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  overlayMedia: {
+    height: 240,
+    backgroundColor: colors.surfaceSubtle,
+    justifyContent: "flex-end",
+  },
+  overlayScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(28, 37, 48, 0.32)",
+  },
+  badges: {
+    position: "absolute",
+    top: 12,
+    left: 12,
+    right: 12,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    zIndex: 2,
+  },
+  badgeLight: {
+    backgroundColor: "rgba(255, 255, 255, 0.95)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.sm,
+  },
+  badgeLightText: { ...type.micro, color: colors.ink },
+  badgeAccent: {
+    backgroundColor: colors.accent,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.sm,
+  },
+  badgeAccentText: { ...type.micro, color: colors.onAccent },
+  badgeRera: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.successSoft,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+  },
+  badgeReraText: { ...type.micro, color: colors.success },
+  overlayCopy: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+    gap: 4,
+    zIndex: 2,
+  },
+  overlayPrice: { ...type.title, color: colors.onPrimary },
+  overlayPriceUnit: { ...type.caption, color: colors.onPrimaryMuted },
+  overlayTitle: { ...type.emphasis, color: colors.onPrimary },
+  overlayLoc: { ...type.caption, color: colors.onPrimaryMuted, flex: 1 },
+  locRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  priceRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  priceAccent: { ...type.title, fontSize: 18, color: colors.accent },
+  specsBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  spec: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
+  specText: { ...type.caption, fontWeight: "600", color: colors.ink },
+  specDivider: { width: 1, height: 16, backgroundColor: colors.border },
+});

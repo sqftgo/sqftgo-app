@@ -25,7 +25,7 @@ export function SearchBar({ value, onChangeText, placeholder, autoFocus }: Searc
         borderRadius: radius.md,
         borderCurve: "continuous",
         paddingHorizontal: spacing.md,
-        height: 46,
+        height: 52,
         boxShadow: shadow.card,
       }}
     >
