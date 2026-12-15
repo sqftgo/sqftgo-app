@@ -11,13 +11,17 @@ export function Chip({
   selected,
   onPress,
   showCheck,
+  /** `solid` = Figma Explore navy fill; `soft` = terracotta tint (default). */
+  emphasis = "soft",
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   /** Show a check mark when selected (multi-select lists). */
   showCheck?: boolean;
+  emphasis?: "soft" | "solid";
 }) {
+  const solid = emphasis === "solid";
   return (
     <Pressable
       onPress={() => {
@@ -27,10 +31,23 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       hitSlop={{ top: 4, bottom: 4 }}
-      style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.chip,
+        selected && (solid ? styles.selectedSolid : styles.selected),
+        pressed && styles.pressed,
+      ]}
     >
-      {showCheck && selected ? <Check size={14} color={colors.accent} /> : null}
-      <Text style={[styles.label, selected && styles.labelSelected]}>{label}</Text>
+      {showCheck && selected ? (
+        <Check size={14} color={solid ? colors.onPrimary : colors.accent} />
+      ) : null}
+      <Text
+        style={[
+          styles.label,
+          selected && (solid ? styles.labelSelectedSolid : styles.labelSelected),
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -94,7 +111,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   selected: { borderColor: colors.accentBorder, backgroundColor: colors.accentSoft },
+  selectedSolid: { borderColor: colors.primary, backgroundColor: colors.primary },
   pressed: { opacity: 0.8 },
   label: { ...type.label, color: colors.inkSecondary },
   labelSelected: { color: colors.ink },
+  labelSelectedSolid: { color: colors.onPrimary, fontFamily: "Inter_600SemiBold", fontWeight: "600" },
 });

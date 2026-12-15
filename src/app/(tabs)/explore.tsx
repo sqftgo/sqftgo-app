@@ -111,6 +111,7 @@ function QuickFilters({
             key={item.id}
             label={item.label}
             selected={activeIntent === item.id}
+            emphasis="solid"
             onPress={() => tap(applyQuickIntent(filters, item.id))}
           />
         ))}
@@ -122,6 +123,7 @@ function QuickFilters({
                   key={b}
                   label={`${b} BHK`}
                   selected={on}
+                  emphasis="solid"
                   showCheck
                   onPress={() =>
                     tap({
@@ -374,7 +376,7 @@ export default function ExploreScreen() {
       <FlatList
         data={results}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <PropertyCard property={item} />}
+        renderItem={({ item }) => <PropertyCard property={item} variant="overlay" />}
         onEndReached={search.loadMore}
         onEndReachedThreshold={0.6}
         refreshControl={
