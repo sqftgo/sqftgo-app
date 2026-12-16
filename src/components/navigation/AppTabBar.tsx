@@ -23,7 +23,7 @@ export function AppTabBar({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const activeName = state.routes[state.index]?.name;
-  const tabWidth = width / Math.max(tabs.length, 1);
+  const tabWidth = (width - 16) / Math.max(tabs.length, 1);
 
   const onPress = (name: string, key?: string) => {
     if (Platform.OS === "ios") Haptics.selectionAsync().catch(() => {});
@@ -35,7 +35,7 @@ export function AppTabBar({
   };
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 6) }]} accessibilityRole="tablist">
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]} accessibilityRole="tablist">
       {tabs.map((tab) => {
         const route = state.routes.find((r) => r.name === tab.name);
         const active = activeName === tab.name;
@@ -49,8 +49,8 @@ export function AppTabBar({
             accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge} new` : tab.label}
             style={[styles.tab, { width: tabWidth }]}
           >
-            <View>
-              <tab.Icon size={24} color={tint} strokeWidth={active ? 2.2 : 1.7} />
+            <View style={[styles.pill, active && styles.pillActive]}>
+              <tab.Icon size={20} color={tint} />
               {tab.badge && tab.badge > 0 ? (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>{tab.badge > 9 ? "9+" : tab.badge}</Text>
@@ -68,18 +68,29 @@ export function AppTabBar({
 }
 
 const styles = StyleSheet.create({
+  // Figma Tab bar: white, top border, 48x28 pill per item (accent tint when active), 11pt label.
   bar: {
     flexDirection: "row",
+    paddingTop: 8,
+    paddingHorizontal: 8,
     backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderStrong,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
-  tab: { alignItems: "center", justifyContent: "center", paddingTop: 8, paddingBottom: 2, gap: 3, minHeight: 50 },
-  label: { ...type.micro, fontSize: 10 },
+  tab: { alignItems: "center", gap: 4, minHeight: 46 },
+  pill: {
+    width: 48,
+    height: 28,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pillActive: { backgroundColor: colors.accentSoft },
+  label: { ...type.captionXS },
   badge: {
     position: "absolute",
     top: -4,
-    right: -10,
+    right: 2,
     minWidth: 16,
     height: 16,
     borderRadius: radius.xs,

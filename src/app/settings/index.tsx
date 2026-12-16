@@ -1,7 +1,9 @@
 import Constants from "expo-constants";
 import { useRouter, type Href } from "expo-router";
 import React, { useState } from "react";
-import { Linking, StyleSheet, Switch, Text } from "react-native";
+import { Linking, StyleSheet, Text } from "react-native";
+
+import { Toggle } from "@/components/ds/Toggle";
 
 import { EmptyState } from "@/components/ds";
 import { ListRow, ListSection } from "@/components/ds/ListRow";
@@ -78,11 +80,7 @@ export default function SettingsScreen() {
     );
 
   const toggle = (key: keyof typeof notifPrefs) => (
-    <Switch
-      value={notifPrefs[key]}
-      onValueChange={(v) => setNotifPrefs({ [key]: v })}
-      trackColor={{ true: colors.accent, false: colors.borderStrong }}
-    />
+    <Toggle value={notifPrefs[key]} onChange={(v) => setNotifPrefs({ [key]: v })} accessibilityLabel={key} />
   );
 
   return (

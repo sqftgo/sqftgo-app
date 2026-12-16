@@ -11,6 +11,7 @@ import {
   tomorrowIsoDate,
 } from "@/components/ds/DateSlotPicker";
 import { TextField } from "@/components/ds/TextField";
+import { PhoneField } from "@/components/ds/PhoneField";
 import { CheckCircle2, MapPin } from "@/components/ui/icons";
 import { ModalSheet, ModalSheetHeader } from "@/components/ui/modal-sheet";
 import { useApp } from "@/context/AppContext";
@@ -204,7 +205,7 @@ export function VisitSheet({
             autoCapitalize="words"
             error={errors.name}
           />
-          <TextField
+          <PhoneField
             label="Phone"
             required
             value={phone}
@@ -212,8 +213,6 @@ export function VisitSheet({
               setPhone(v);
               setErrors((x) => ({ ...x, phone: undefined }));
             }}
-            keyboardType="phone-pad"
-            autoComplete="tel"
             placeholder="10-digit mobile"
             hint="Dealer calls this number to confirm the visit."
             error={errors.phone}

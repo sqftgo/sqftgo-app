@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { LayoutAnimation, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { ChevronDown, ChevronUp } from "@/components/ui/icons";
+import { ChevronDown } from "@/components/ui/icons";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
 export interface AccordionItem {
@@ -10,8 +10,16 @@ export interface AccordionItem {
   body: React.ReactNode;
 }
 
-/** Grouped expandable rows; one open at a time. */
-export function Accordion({ items, title }: { items: AccordionItem[]; title?: string }) {
+/** Figma Accordion: grouped expandable rows, one open at a time; `numbered` adds the 1–n badges. */
+export function Accordion({
+  items,
+  title,
+  numbered,
+}: {
+  items: AccordionItem[];
+  title?: string;
+  numbered?: boolean;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (key: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -33,12 +41,15 @@ export function Accordion({ items, title }: { items: AccordionItem[]; title?: st
                 accessibilityState={{ expanded }}
                 style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSubtle }]}
               >
+                {numbered ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{i + 1}</Text>
+                  </View>
+                ) : null}
                 <Text style={styles.title}>{item.title}</Text>
-                {expanded ? (
-                  <ChevronUp size={18} color={colors.inkMuted} />
-                ) : (
-                  <ChevronDown size={18} color={colors.inkMuted} />
-                )}
+                <View style={expanded ? styles.chevronOpen : null}>
+                  <ChevronDown size={20} color={colors.inkMuted} />
+                </View>
               </Pressable>
               {expanded ? (
                 <View style={styles.body}>
@@ -55,13 +66,7 @@ export function Accordion({ items, title }: { items: AccordionItem[]; title?: st
 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
-  sectionTitle: {
-    ...type.caption,
-    color: colors.inkMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-    paddingHorizontal: spacing.lg,
-  },
+  sectionTitle: { ...type.micro, color: colors.inkMuted, textTransform: "uppercase" },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -70,16 +75,26 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     overflow: "hidden",
   },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: spacing.lg },
+  separator: { height: 1, backgroundColor: colors.border, marginHorizontal: spacing.lg },
   row: {
     minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    padding: spacing.lg,
   },
-  title: { ...type.emphasis, color: colors.ink, flex: 1 },
+  badge: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.xxs,
+    borderCurve: "continuous",
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: { ...type.labelS, color: colors.primary },
+  title: { ...type.labelStrong, color: colors.ink, flex: 1 },
+  chevronOpen: { transform: [{ rotate: "180deg" }] },
   body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
-  bodyText: { ...type.body, color: colors.inkSecondary },
+  bodyText: { ...type.caption, color: colors.inkSecondary },
 });

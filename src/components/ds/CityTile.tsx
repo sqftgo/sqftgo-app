@@ -1,12 +1,18 @@
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
-import React from "react";
+import React, { useMemo } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Check } from "@/components/ui/icons";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { PHOTO_SCRIM, VerticalGradient } from "@/components/ds/Gradient";
+import { CheckDouble } from "@/components/ui/icons";
+import { toExpoImageSource } from "@/lib/image-source";
+import { colors, radius, type } from "@/theme/tokens";
 
-/** Figma City tile — image thumbnail with label + selected check. */
+/**
+ * Figma City tile (111×96): photo with a bottom scrim and an 11pt label. Selected adds a 3pt
+ * terracotta border and a double-tick badge. Cities without a photo show navy.
+ * `cropTop` reproduces Figma's zoomed top crop for photos that need it.
+ */
 export function CityTile({
   name,
   image,
@@ -14,6 +20,7 @@ export function CityTile({
   onPress,
   width = 111,
   height = 96,
+  cropTop = false,
 }: {
   name: string;
   image?: string | number | null;
@@ -21,7 +28,10 @@ export function CityTile({
   onPress: () => void;
   width?: number;
   height?: number;
+  cropTop?: boolean;
 }) {
+  const source = useMemo(() => toExpoImageSource(image), [image]);
+
   return (
     <Pressable
       onPress={() => {
@@ -31,73 +41,74 @@ export function CityTile({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={name}
-      style={({ pressed }) => [
-        styles.tile,
-        { width, height },
-        selected && styles.tileSelected,
-        pressed && { opacity: 0.92 },
-      ]}
+      style={({ pressed }) => [styles.tile, { width, height }, pressed && styles.pressed]}
     >
-      {image ? (
+      {source ? (
         <Image
-          source={typeof image === "number" ? image : { uri: image }}
-          style={StyleSheet.absoluteFill}
+          source={source}
+          style={cropTop ? styles.cropTop : StyleSheet.absoluteFill}
           contentFit="cover"
           transition={150}
         />
-      ) : (
-        <View style={[StyleSheet.absoluteFill, styles.fallback]} />
-      )}
-      <View style={styles.scrim} />
-      {selected ? (
-        <View style={styles.check}>
-          <Check size={14} color={colors.onAccent} />
-        </View>
       ) : null}
-      <View style={styles.labelPill}>
-        <Text style={styles.label} numberOfLines={1}>
-          {name}
-        </Text>
-      </View>
+      <VerticalGradient stops={PHOTO_SCRIM} style={StyleSheet.absoluteFill} />
+      <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={1}>
+        {name}
+      </Text>
+      {selected ? (
+        <>
+          <View style={styles.selectedRing} />
+          <View style={styles.check}>
+            <CheckDouble size={20} color={colors.onAccent} />
+          </View>
+        </>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   tile: {
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderCurve: "continuous",
     overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "transparent",
+    backgroundColor: colors.primary,
   },
-  tileSelected: { borderColor: colors.accent },
-  fallback: { backgroundColor: colors.surfaceSubtle },
-  scrim: {
+  pressed: { opacity: 0.92 },
+  cropTop: {
+    position: "absolute",
+    top: 0,
+    left: "-34.02%",
+    width: "168.04%",
+    height: "181.82%",
+  },
+  selectedRing: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(28, 37, 48, 0.28)",
+    pointerEvents: "none",
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    borderWidth: 3,
+    borderColor: colors.accent,
   },
+  label: {
+    ...type.micro,
+    lineHeight: 20,
+    color: colors.onPrimary,
+    position: "absolute",
+    left: 10,
+    right: 6,
+    bottom: 10,
+  },
+  labelSelected: { left: 7, right: 36 },
   check: {
     position: "absolute",
-    top: 8,
-    right: 8,
+    right: 11,
+    bottom: 9,
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: radius.xxs,
     backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
   },
-  labelPill: {
-    position: "absolute",
-    left: 8,
-    bottom: 8,
-    right: 8,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.full,
-    backgroundColor: "rgba(28, 37, 48, 0.72)",
-    alignSelf: "flex-start",
-  },
-  label: { ...type.caption, color: colors.onPrimary, fontFamily: "Inter_600SemiBold", fontWeight: "600" },
 });

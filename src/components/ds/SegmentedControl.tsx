@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 export interface Segment<T extends string> {
   value: T;
@@ -49,23 +49,24 @@ export function SegmentedControl<T extends string>({
 }
 
 const styles = StyleSheet.create({
+  // Figma 05 · Segment: 40 high, radius/md, Label M; active = surface + shadow, navy label.
   track: {
     flexDirection: "row",
     backgroundColor: colors.surfaceSubtle,
-    borderRadius: radius.sm + 2,
+    borderRadius: radius.md,
     borderCurve: "continuous",
-    padding: 3,
+    padding: 4,
   },
   segment: {
     flex: 1,
-    minHeight: 36,
+    minHeight: 40,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.sm,
     borderCurve: "continuous",
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
-  active: { backgroundColor: colors.surface, boxShadow: shadow.card },
-  label: { ...type.label, color: colors.inkMuted },
-  labelActive: { color: colors.ink, fontFamily: "Inter_600SemiBold", fontWeight: "600" },
+  active: { backgroundColor: colors.surface, boxShadow: "0 1px 1.5px rgba(18, 23, 38, 0.10)" },
+  label: { ...type.labelM, color: colors.inkMuted },
+  labelActive: { color: colors.primary },
 });

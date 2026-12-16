@@ -12,11 +12,11 @@ import {
   ListSection,
   ListSkeleton,
   Screen,
-  StatCard,
-  StatGrid,
+  StatTile,
+  StatTileRow,
 } from "@/components/ds";
 import { EmptyState } from "@/components/ui/empty-state";
-import { BarChart3, Building2, Calendar, MessageSquare, Wallet } from "@/components/ui/icons";
+import { BarChart3 } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { formatIndianPrice } from "@/lib/format";
 import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
@@ -161,30 +161,26 @@ export default function DealerAnalyticsScreen() {
           ) : null}
 
           {filteredKpis ? (
-            <StatGrid>
-              <StatCard
+            <StatTileRow wrap>
+              <StatTile
                 label="Your listings"
                 value={filteredKpis.listings}
-                icon={Building2}
                 hint={`${filteredKpis.active} live`}
                 onPress={() => router.push("/(dealer)/properties")}
               />
-              <StatCard
+              <StatTile
                 label="Active live"
                 value={filteredKpis.active}
-                icon={Building2}
                 onPress={() => router.push("/(dealer)/properties")}
               />
-              <StatCard
+              <StatTile
                 label="Inquiries"
                 value={filteredKpis.inquiries}
-                icon={MessageSquare}
                 onPress={() => router.push("/(dealer)/inquiries")}
               />
-              <StatCard
+              <StatTile
                 label="Site visits"
                 value={filteredKpis.visits ?? "—"}
-                icon={Calendar}
                 hint={
                   filtersActive
                     ? "Not filterable by listing"
@@ -194,8 +190,8 @@ export default function DealerAnalyticsScreen() {
                 }
                 onPress={() => router.push("/manage-visits")}
               />
-              <StatCard label="Inventory value" value={formatIndianPrice(filteredKpis.value)} icon={Wallet} />
-            </StatGrid>
+              <StatTile label="Inventory value" value={formatIndianPrice(filteredKpis.value)} />
+            </StatTileRow>
           ) : null}
 
           {statusData.length > 0 ? (

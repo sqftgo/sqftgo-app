@@ -14,6 +14,7 @@ import {
   Screen,
   TextField,
   toast,
+  PhoneField,
 } from "@/components/ds";
 import { Lock, Store } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
@@ -221,10 +222,9 @@ export default function RegisterServiceScreen() {
         onChangeText={set("email")}
         error={errors.email}
       />
-      <TextField
+      <PhoneField
         label="Mobile"
         required
-        keyboardType="phone-pad"
         value={form.mobile}
         onChangeText={set("mobile")}
         error={errors.mobile}

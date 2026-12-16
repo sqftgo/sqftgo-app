@@ -39,17 +39,18 @@ export function Chip({
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.xs,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-        borderRadius: radius.md,
-        backgroundColor: selected ? colors.ink : colors.surface,
+        // Figma 05 · Chip: pill, navy when active, Label M.
+        paddingHorizontal: spacing.lg,
+        paddingVertical: 9,
+        borderRadius: radius.full,
+        backgroundColor: selected ? colors.primary : colors.surface,
         borderWidth: 1,
-        borderColor: selected ? colors.ink : colors.border,
+        borderColor: selected ? colors.primary : colors.border,
         opacity: pressed ? 0.85 : 1,
       })}
     >
       {showCheck && selected && <Check size={12} color={colors.surface} strokeWidth={3} />}
-      <Text style={{ ...type.label, color: selected ? colors.surface : colors.inkSecondary }}>
+      <Text style={{ ...type.labelM, color: selected ? colors.onPrimary : colors.inkSecondary }}>
         {label}
       </Text>
       {badge !== undefined && (

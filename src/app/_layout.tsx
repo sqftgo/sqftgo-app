@@ -140,6 +140,7 @@ function RootLayoutNav() {
           <Stack.Screen name="onboarding" />
           <Stack.Screen name="auth/index" />
           <Stack.Screen name="auth/verify-mobile" />
+          <Stack.Screen name="auth/forgot-password" />
           <Stack.Screen name="auth/callback" />
           <Stack.Screen name="legal/[doc]" />
           <Stack.Screen name="help" />

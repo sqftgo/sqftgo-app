@@ -85,3 +85,34 @@ export const CITIES: City[] = [
     image: "https://images.unsplash.com/photo-1477587458883-471a5ed94245?auto=format&fit=crop&w=400&q=80",
   },
 ];
+
+/** State for each bundled city, used when the catalog API doesn't supply one. */
+export const CITY_STATE: Record<string, string> = {
+  Udaipur: "Rajasthan",
+  Jaipur: "Rajasthan",
+  Jodhpur: "Rajasthan",
+  Kota: "Rajasthan",
+  Bikaner: "Rajasthan",
+  Jaisalmer: "Rajasthan",
+  Rajsamand: "Rajasthan",
+  Pali: "Rajasthan",
+  Pushkar: "Rajasthan",
+  Alwar: "Rajasthan",
+  Ahmedabad: "Gujarat",
+  Surat: "Gujarat",
+  Gandhinagar: "Gujarat",
+  Kutch: "Gujarat",
+  Anand: "Gujarat",
+  Rajkot: "Gujarat",
+  Simla: "Himachal Pradesh",
+  Chandigarh: "Chandigarh",
+  Dharamshala: "Himachal Pradesh",
+  Agra: "Uttar Pradesh",
+};
+
+/** Figma groups Himachal Pradesh and Chandigarh under one heading. */
+export function cityGroupLabel(state: string | undefined): string {
+  if (!state) return "Other cities";
+  if (state === "Himachal Pradesh" || state === "Chandigarh") return "Himachal & Chandigarh";
+  return state;
+}

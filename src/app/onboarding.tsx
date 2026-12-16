@@ -1,7 +1,6 @@
 import {
   Building2,
   Calendar,
-  ChevronLeft,
   Heart,
   Home,
   MapPin,
@@ -22,20 +21,24 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AppHeader } from "@/components/ds/AppHeader";
 import { Button } from "@/components/ds/Button";
 import { CityTile } from "@/components/ds/CityTile";
 import { GoalCard } from "@/components/ds/GoalCard";
+import { VerticalGradient } from "@/components/ds/Gradient";
 import { ProgressDots } from "@/components/ds/ProgressDots";
 import { SearchField } from "@/components/ds/SearchField";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
-import { figmaCityImage, figmaOnboarding } from "@/constants/figma-assets";
+import { CITY_STATE, cityGroupLabel } from "@/constants/cities";
+import { figmaCityCropTop, figmaCityImage, figmaOnboarding } from "@/constants/figma-assets";
 import { useApp } from "@/context/AppContext";
 import { useCities } from "@/hooks/use-cities";
-import { colors, fonts, radius, shadow, spacing, touchTarget, type } from "@/theme/tokens";
+import { colors, fonts, radius, spacing, type } from "@/theme/tokens";
 
-const ChevronLeftIcon = ChevronLeft as any;
+/** Figma intro canvas — deep navy behind the hero photo. */
+const NIGHT = "#0A1429";
 const ShieldCheckIcon = ShieldCheck as any;
 const TrendingUpIcon = TrendingUp as any;
 const Building2Icon = Building2 as any;
@@ -107,13 +110,23 @@ export default function OnboardingScreen() {
 
   const citySearchMiss = cityQuery.trim().length > 0 && filteredCities.length === 0;
 
-  const chosenCityImage = useMemo(() => {
-    const match = cities.find((c) => c.name.toLowerCase() === chosenCity.toLowerCase());
-    return match?.image ?? cities[0]?.image ?? "";
-  }, [cities, chosenCity]);
+  const cityGroups = useMemo(() => {
+    const groups: { label: string; cities: typeof filteredCities }[] = [];
+    for (const city of filteredCities) {
+      const label = cityGroupLabel(city.state ?? CITY_STATE[city.name]);
+      let group = groups.find((g) => g.label === label);
+      if (!group) {
+        group = { label, cities: [] };
+        groups.push(group);
+      }
+      group.cities.push(city);
+    }
+    return groups;
+  }, [filteredCities]);
 
-  // Three city tiles per row inside the slide padding.
+  // Three city tiles per row inside the slide padding (Figma 111×96).
   const cityTileWidth = Math.floor((width - spacing.xl * 2 - spacing.sm * 2) / 3);
+  const cityTileHeight = Math.round((cityTileWidth * 96) / 111);
 
   const activeIntentLabel =
     INTENT_OPTIONS[selectedRole].find((item) => item.id === activeIntent)?.label ?? "";
@@ -210,57 +223,17 @@ export default function OnboardingScreen() {
   const showChrome = currentSlide > 0;
 
   return (
-    <View style={styles.safeArea}>
+    <View style={styles.root}>
       {showChrome ? (
-        <SafeAreaView edges={["top"]} style={styles.chromeTop}>
-          <View style={styles.topHeader}>
-            <View style={styles.headerSide}>
-              <Pressable
-                onPress={handlePrev}
-                style={styles.headerIconBtn}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Previous step"
-              >
-                <ChevronLeftIcon size={18} color={colors.ink} />
-              </Pressable>
-            </View>
-
-            <View
-              style={styles.progressBarTrack}
-              accessibilityRole="progressbar"
-              accessibilityLabel={`Step ${currentSlide + 1} of 4`}
-            >
-              {[0, 1, 2, 3].map((step) => (
-                <View
-                  key={step}
-                  style={[styles.progressSegment, currentSlide >= step && styles.progressSegmentActive]}
-                />
-              ))}
-            </View>
-
-            <View style={[styles.headerSide, styles.headerSideEnd]}>
-              {currentSlide < 3 ? (
-                <Pressable onPress={handleSkip} style={styles.skipBtn} hitSlop={8} accessibilityRole="button">
-                  <Text style={styles.skipText}>Skip</Text>
-                </Pressable>
-              ) : (
-                <Pressable
-                  onPress={() => goToAuth("sign-in")}
-                  style={styles.skipBtn}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Sign in"
-                >
-                  <Text style={styles.skipText}>Sign in</Text>
-                </Pressable>
-              )}
-            </View>
-          </View>
-        </SafeAreaView>
+        <AppHeader
+          type="step"
+          progress={{ step: currentSlide + 1, total: 4 }}
+          onBack={handlePrev}
+          actionLabel={currentSlide < 3 ? "Skip" : "Sign in"}
+          onAction={currentSlide < 3 ? handleSkip : () => goToAuth("sign-in")}
+        />
       ) : null}
 
-      {/* Main Slide Carousel */}
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -270,33 +243,48 @@ export default function OnboardingScreen() {
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        style={styles.scrollStyle}
+        style={styles.pager}
       >
-        {/* SLIDE 1: Full-bleed intro (Figma Onboarding 1) */}
-        <View style={[styles.introBleed, { width }]}>
+        {/* SLIDE 1: Full-bleed intro (Figma Onboarding 1 - Intro) */}
+        <View style={[styles.intro, { width }]}>
           <Image source={figmaOnboarding.hero} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <View style={styles.introTopShade} />
-          <View style={styles.introBottomShade} />
+          <VerticalGradient
+            style={styles.introTopShade}
+            stops={[
+              { offset: 0, color: NIGHT, opacity: 0.65 },
+              { offset: 1, color: NIGHT, opacity: 0 },
+            ]}
+          />
+          <VerticalGradient
+            style={styles.introBottomShade}
+            stops={[
+              { offset: 0, color: NIGHT, opacity: 0 },
+              { offset: 0.3, color: NIGHT, opacity: 0.55 },
+              { offset: 0.56, color: NIGHT, opacity: 1 },
+              { offset: 1, color: NIGHT, opacity: 1 },
+            ]}
+          />
 
-          <SafeAreaView edges={["top"]} style={styles.introTopBar}>
+          <View style={[styles.introTopBar, { paddingTop: insets.top + spacing.md }]}>
             <Text style={styles.introBrand}>SqftGo</Text>
             <Pressable onPress={handleSkip} hitSlop={8} accessibilityRole="button" style={styles.introSkip}>
               <Text style={styles.introSkipText}>Skip</Text>
             </Pressable>
-          </SafeAreaView>
+          </View>
 
-          <View style={[styles.introMessage, { paddingBottom: Math.max(insets.bottom, spacing.xl) }]}>
+          <View
+            style={[styles.introMessage, { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xl }]}
+          >
             <ProgressDots total={4} index={0} />
             <Text style={styles.introTitle}>Discover verified properties</Text>
-            <Text style={styles.introSubtitle}>
-              Homes, plots and investments with transparent pricing.
-            </Text>
-            <Button label="Continue" onPress={handleNext} fullWidth />
+            <Text style={styles.introSubtitle}>Homes, plots and investments with transparent pricing.</Text>
+            <View style={styles.introSpacer} />
+            <Button label="Continue" onPress={handleNext} size="lg" fullWidth />
             <Pressable
               onPress={() => goToAuth("sign-in")}
               hitSlop={8}
               accessibilityRole="button"
-              style={styles.signInRow}
+              style={styles.introSignInRow}
             >
               <Text style={styles.introSignInPrompt}>Already have an account?</Text>
               <Text style={styles.introSignInLink}>Sign in</Text>
@@ -304,221 +292,173 @@ export default function OnboardingScreen() {
           </View>
         </View>
 
-        {/* SLIDE 2: City selection with full-catalog search */}
-        <View style={[styles.slideContainer, { width }]}>
-          <View style={styles.citySlideContent}>
-            <View style={styles.stepHeaderBox}>
-              <Text style={styles.slideTitle}>Select your primary city</Text>
-              <Text selectable style={styles.slideSubtitle}>
-                Search or pick a city to see local listings, market rates, and verified dealers.
+        {/* SLIDE 2: City selection grouped by state (Figma Onboarding 2 - City) */}
+        <ScrollView
+          style={{ width }}
+          contentContainerStyle={styles.slideContent}
+          showsVerticalScrollIndicator={false}
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          <View style={styles.heading}>
+            <Text style={styles.title}>Select your primary city</Text>
+            <Text style={styles.subtitle}>
+              Search or pick a city to see local listings, market rates, and verified dealers.
+            </Text>
+          </View>
+
+          <SearchField
+            value={cityQuery}
+            onChangeText={setCityQuery}
+            placeholder="Search your city..."
+            autoCorrect={false}
+            autoCapitalize="words"
+            accessibilityLabel="Search cities"
+          />
+
+          {citySearchMiss ? (
+            <View style={styles.cityEmptyState}>
+              <View style={styles.cityEmptyIconWrap}>
+                <MapPinIcon size={22} color={colors.accent} />
+              </View>
+              <Text style={styles.cityEmptyTitle}>We&apos;ll reach {cityQuery.trim()} very soon</Text>
+              <Text style={styles.cityEmptyBody}>
+                That city isn&apos;t live on SqftGo yet. Clear the search and pick a nearby city for now
+                — we&apos;ll notify you when we expand there.
               </Text>
             </View>
-
-            <SearchField
-              value={cityQuery}
-              onChangeText={setCityQuery}
-              placeholder="Search your city..."
-              autoCorrect={false}
-              autoCapitalize="words"
-              accessibilityLabel="Search cities"
-            />
-
-            {citySearchMiss ? (
-              <View style={styles.cityEmptyState}>
-                <View style={styles.cityEmptyIconWrap}>
-                  <MapPinIcon size={22} color={colors.accent} />
+          ) : (
+            cityGroups.map((group) => (
+              <View key={group.label} style={styles.cityGroup}>
+                <View style={styles.cityGroupHeader}>
+                  <Text style={styles.cityGroupTitle}>{group.label}</Text>
+                  <Text style={styles.cityGroupCount}>
+                    {group.cities.length} {group.cities.length === 1 ? "city" : "cities"}
+                  </Text>
                 </View>
-                <Text style={styles.cityEmptyTitle}>
-                  We&apos;ll reach {cityQuery.trim()} very soon
-                </Text>
-                <Text style={styles.cityEmptyBody}>
-                  That city isn&apos;t live on SqftGo yet. Clear the search and pick a nearby city for now
-                  — we&apos;ll notify you when we expand there.
-                </Text>
-              </View>
-            ) : (
-              <ScrollView
-                style={styles.cityResultsScroll}
-                contentContainerStyle={styles.citiesGridContainer}
-                showsVerticalScrollIndicator={false}
-                nestedScrollEnabled
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-              >
-                {filteredCities.map((city) => {
-                  const isSelected = chosenCity.toLowerCase() === city.name.toLowerCase();
-                  const local = figmaCityImage(city.name);
-                  return (
+                <View style={styles.cityGrid}>
+                  {group.cities.map((city) => (
                     <CityTile
                       key={city.name}
                       name={city.name}
-                      image={local ?? city.image}
-                      selected={isSelected}
+                      image={figmaCityImage(city.name) ?? null}
+                      cropTop={figmaCityCropTop(city.name)}
+                      selected={chosenCity.toLowerCase() === city.name.toLowerCase()}
                       onPress={() => handleSelectCity(city.name)}
                       width={cityTileWidth}
-                      height={Math.round(cityTileWidth * 0.86)}
+                      height={cityTileHeight}
                     />
-                  );
-                })}
-              </ScrollView>
-            )}
+                  ))}
+                </View>
+              </View>
+            ))
+          )}
+        </ScrollView>
+
+        {/* SLIDE 3: Role & primary goal (Figma Onboarding 3 - Goal) */}
+        <ScrollView
+          style={{ width }}
+          contentContainerStyle={styles.slideContent}
+          showsVerticalScrollIndicator={false}
+          nestedScrollEnabled
+        >
+          <View style={styles.heading}>
+            <Text style={styles.title}>How will you use SqftGo?</Text>
+            <Text style={styles.subtitle}>Pick your role and main goal in {chosenCity}.</Text>
           </View>
-        </View>
 
-        {/* SLIDE 3: Role & primary goal — same selection language as auth */}
-        <View style={[styles.slideContainer, { width }]}>
-          <ScrollView
-            style={styles.roleSlideScroll}
-            contentContainerStyle={styles.roleSlideContent}
-            showsVerticalScrollIndicator={false}
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-          >
-            <View style={styles.stepHeaderBox}>
-              <Text style={styles.slideTitle}>How will you use SqftGo?</Text>
-              <Text selectable style={styles.slideSubtitle}>
-                Pick your role and main goal in {chosenCity}.
-              </Text>
+          <SegmentedControl
+            segments={[
+              { value: "user", label: "Customer" },
+              { value: "broker", label: "Dealer" },
+            ]}
+            value={selectedRole}
+            onChange={handleSelectRole}
+          />
+
+          <View style={styles.goalList}>
+            <Text style={styles.sectionLabel}>Primary goal</Text>
+            {INTENT_OPTIONS[selectedRole].map((item) => (
+              <GoalCard
+                key={item.id}
+                title={item.label}
+                description={item.desc}
+                icon={item.icon}
+                selected={activeIntent === item.id}
+                onPress={() => {
+                  triggerHaptic();
+                  setActiveIntent(item.id);
+                }}
+              />
+            ))}
+          </View>
+        </ScrollView>
+
+        {/* SLIDE 4: Ready state (Figma Onboarding 4 - Summary) */}
+        <ScrollView
+          style={{ width }}
+          contentContainerStyle={[styles.slideContent, styles.summaryContent]}
+          showsVerticalScrollIndicator={false}
+          nestedScrollEnabled
+        >
+          <View style={styles.summaryHero}>
+            <Image source={figmaOnboarding.summaryHero} style={StyleSheet.absoluteFill} contentFit="cover" />
+            <View style={[styles.heroPill, styles.heroPillTop]}>
+              <MapPinIcon size={20} color={colors.primary} />
+              <Text style={styles.heroPillText}>{chosenCity}</Text>
             </View>
+            <View style={[styles.heroPill, styles.heroPillBottom]}>
+              <ShieldCheckIcon size={20} color={colors.success} />
+              <Text style={styles.heroPillText}>Verified local market</Text>
+            </View>
+          </View>
 
-            <SegmentedControl
-              segments={[
-                { value: "user", label: "Customer" },
-                { value: "broker", label: "Dealer" },
-              ]}
-              value={selectedRole}
-              onChange={handleSelectRole}
+          <View style={styles.heading}>
+            <Text style={styles.title}>You&apos;re set for {chosenCity}</Text>
+            <Text style={styles.subtitle}>
+              {selectedRole === "broker" ? "Dealer" : "Customer"} workspace · {activeIntentLabel}
+            </Text>
+          </View>
+
+          <View style={styles.benefits}>
+            <BenefitRow
+              icon={MapPinIcon}
+              title={`Local to ${chosenCity}`}
+              body="Listings, dealers, and pricing tuned to your selected city"
             />
-
-            <Text style={[styles.sectionLabel, styles.sectionLabelSpaced]}>Primary goal</Text>
-            <View style={styles.intentList}>
-              {INTENT_OPTIONS[selectedRole].map((item) => (
-                <GoalCard
-                  key={item.id}
-                  title={item.label}
-                  description={item.desc}
-                  icon={item.icon}
-                  selected={activeIntent === item.id}
-                  onPress={() => {
-                    triggerHaptic();
-                    setActiveIntent(item.id);
-                  }}
-                />
-              ))}
+            <View style={styles.dividerWrap}>
+              <View style={styles.divider} />
             </View>
-          </ScrollView>
-        </View>
-
-        {/* SLIDE 4: City-backed ready state */}
-        <View style={[styles.slideContainer, { width }]}>
-          <ScrollView
-            style={styles.roleSlideScroll}
-            contentContainerStyle={styles.summarySlideContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            nestedScrollEnabled
-          >
-            <View
-              style={styles.summaryHeroBox}
-            >
-              {figmaCityImage(chosenCity) || chosenCityImage ? (
-                <Image
-                  source={
-                    figmaCityImage(chosenCity)
-                      ? figmaCityImage(chosenCity)
-                      : { uri: chosenCityImage }
-                  }
-                  style={StyleSheet.absoluteFill}
-                  contentFit="cover"
-                  transition={200}
-                />
-              ) : null}
-              <View style={styles.imageOverlayGradient} />
-              <View style={styles.summaryCityPill}>
-                <MapPinIcon size={14} color={colors.primary} />
-                <Text style={styles.heroBadgeText}>{chosenCity}</Text>
-              </View>
-              <View style={styles.summaryTrustPill}>
-                <ShieldCheckIcon size={14} color={colors.success} />
-                <Text style={styles.summaryTrustPillText}>Verified local market</Text>
-              </View>
+            <BenefitRow
+              icon={selectedRole === "broker" ? TrendingUpIcon : PhoneCallIcon}
+              title={selectedRole === "broker" ? "Lead-ready tools" : "Direct dealer connect"}
+              body={
+                selectedRole === "broker"
+                  ? "Publish listings, track inquiries, and manage site visits"
+                  : "WhatsApp, call, and book visits with verified local agents"
+              }
+            />
+            <View style={styles.dividerWrap}>
+              <View style={styles.divider} />
             </View>
-
-            <View style={styles.stepHeaderBox}>
-              <Text style={styles.slideTitle}>You&apos;re set for {chosenCity}</Text>
-              <Text selectable style={styles.slideSubtitle}>
-                {selectedRole === "broker" ? "Dealer" : "Customer"} workspace · {activeIntentLabel}
-              </Text>
-            </View>
-
-            <View style={styles.summaryCard}>
-              <View style={styles.summaryList}>
-                <View style={styles.summaryItem}>
-                  <View style={styles.summaryIconBox}>
-                    <MapPinIcon size={18} color={colors.primary} />
-                  </View>
-                  <View style={styles.summaryItemText}>
-                    <Text style={styles.summaryItemTitle}>Local to {chosenCity}</Text>
-                    <Text style={styles.summaryItemDesc}>
-                      Listings, dealers, and pricing tuned to your selected city
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.summaryItem}>
-                  <View style={styles.summaryIconBox}>
-                    {selectedRole === "broker" ? (
-                      <TrendingUpIcon size={18} color={colors.primary} />
-                    ) : (
-                      <PhoneCallIcon size={18} color={colors.primary} />
-                    )}
-                  </View>
-                  <View style={styles.summaryItemText}>
-                    <Text style={styles.summaryItemTitle}>
-                      {selectedRole === "broker" ? "Lead-ready tools" : "Direct dealer connect"}
-                    </Text>
-                    <Text style={styles.summaryItemDesc}>
-                      {selectedRole === "broker"
-                        ? "Publish listings, track inquiries, and manage site visits"
-                        : "WhatsApp, call, and book visits with verified local agents"}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.summaryItem}>
-                  <View style={styles.summaryIconBox}>
-                    <ShieldCheckIcon size={18} color={colors.success} />
-                  </View>
-                  <View style={styles.summaryItemText}>
-                    <Text style={styles.summaryItemTitle}>Trusted workspace</Text>
-                    <Text style={styles.summaryItemDesc}>
-                      Create your account next to save preferences and unlock {chosenCity}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </ScrollView>
-        </View>
+            <BenefitRow
+              icon={ShieldCheckIcon}
+              title="Trusted workspace"
+              body={`Create your account next to save preferences and unlock ${chosenCity}`}
+            />
+          </View>
+        </ScrollView>
       </ScrollView>
 
-      {/* Bottom Fixed Action Bar — hidden on full-bleed intro */}
       {showChrome ? (
-        <View
-          style={[
-            styles.bottomControlBar,
-            { paddingBottom: Math.max(insets.bottom, spacing.md) },
-          ]}
-        >
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.md }]}>
           {currentSlide === 3 ? (
-            <View style={styles.bottomActions}>
+            <>
               <Button
-                label={
-                  selectedRole === "broker"
-                    ? "Create dealer account"
-                    : `Continue with ${chosenCity}`
-                }
+                label={selectedRole === "broker" ? "Create dealer account" : `Continue with ${chosenCity}`}
                 onPress={handleFinish}
+                size="lg"
                 fullWidth
               />
               <Pressable
@@ -527,14 +467,15 @@ export default function OnboardingScreen() {
                 accessibilityRole="button"
                 style={styles.signInRow}
               >
-                <Text style={styles.signInPrompt}>Already have an account?</Text>
+                <Text style={styles.signInPrompt}>Already have an account? </Text>
                 <Text style={styles.signInLink}>Sign in</Text>
               </Pressable>
-            </View>
+            </>
           ) : (
             <Button
               label={currentSlide === 1 ? `Continue with ${chosenCity}` : "Continue"}
               onPress={handleNext}
+              size="lg"
               fullWidth
               disabled={currentSlide === 1 && citySearchMiss}
             />
@@ -545,288 +486,91 @@ export default function OnboardingScreen() {
   );
 }
 
+/** Figma Row/List inside the "You're set" benefits card. */
+function BenefitRow({
+  icon: Icon,
+  title,
+  body,
+}: {
+  icon: typeof HomeIcon;
+  title: string;
+  body: string;
+}) {
+  return (
+    <View style={styles.benefitRow}>
+      <View style={styles.benefitIcon}>
+        <Icon size={20} color={colors.primary} />
+      </View>
+      <View style={styles.benefitCopy}>
+        <Text style={styles.benefitTitle}>{title}</Text>
+        <Text style={styles.benefitBody}>{body}</Text>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  chromeTop: {
-    backgroundColor: colors.bg,
-  },
-  topHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-  },
-  headerSide: {
-    width: 72,
-    height: touchTarget,
-    justifyContent: "center",
-    alignItems: "flex-start",
-  },
-  headerSideEnd: {
-    alignItems: "flex-end",
-  },
-  headerIconBtn: {
-    width: touchTarget,
-    height: touchTarget,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  progressBarTrack: {
-    flex: 1,
-    flexDirection: "row",
-    gap: 4,
-    height: 4,
-  },
-  progressSegment: {
-    flex: 1,
-    height: "100%",
-    backgroundColor: colors.border,
-    borderRadius: radius.full,
-  },
-  progressSegmentActive: {
-    backgroundColor: colors.primary,
-  },
-  skipBtn: {
-    paddingVertical: spacing.sm,
-    paddingLeft: spacing.sm,
-  },
-  skipText: {
-    ...type.label,
-    color: colors.inkSecondary,
-  },
-  scrollStyle: {
-    flex: 1,
-  },
-  slideContainer: {
-    flex: 1,
-    paddingHorizontal: spacing.xl,
-  },
-  introBleed: {
-    flex: 1,
-    backgroundColor: colors.ink,
-  },
-  introTopShade: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 220,
-    backgroundColor: "rgba(28, 37, 48, 0.35)",
-  },
-  introBottomShade: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: "55%",
-    backgroundColor: "rgba(28, 37, 48, 0.62)",
-  },
+  root: { flex: 1, backgroundColor: colors.bg },
+  pager: { flex: 1 },
+
+  // Intro
+  intro: { flex: 1, backgroundColor: NIGHT },
+  introTopShade: { position: "absolute", top: 0, left: 0, right: 0, height: 220 },
+  introBottomShade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "64.5%" },
   introTopBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.xxl,
-    paddingTop: spacing.sm,
   },
-  introBrand: {
-    fontFamily: fonts.logo,
-    fontSize: 22,
-    color: colors.onPrimary,
-  },
+  introBrand: { fontFamily: fonts.logo, fontSize: 22, color: colors.onPrimary },
   introSkip: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.full,
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: "rgba(255, 255, 255, 0.18)",
   },
-  introSkipText: {
-    ...type.label,
-    color: colors.onPrimary,
-  },
+  introSkipText: { fontFamily: fonts.sansRegular, fontSize: 14, lineHeight: 22, color: colors.onPrimary },
   introMessage: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
     paddingHorizontal: spacing.xxl,
-    gap: spacing.md,
+    gap: spacing.lg,
   },
-  introTitle: {
-    ...type.display,
-    fontSize: 32,
-    lineHeight: 38,
-    color: colors.onPrimary,
-  },
-  introSubtitle: {
-    ...type.body,
-    color: colors.onPrimaryMuted,
-    marginBottom: spacing.sm,
-  },
-  introSignInPrompt: {
-    ...type.caption,
-    color: colors.onPrimaryMuted,
-  },
+  introTitle: { fontFamily: fonts.sansBold, fontSize: 36, lineHeight: 42, fontWeight: "700", color: colors.onPrimary },
+  introSubtitle: { ...type.body, color: "rgba(255, 255, 255, 0.82)" },
+  introSpacer: { height: 4 },
+  introSignInRow: { flexDirection: "row", justifyContent: "center", gap: 6 },
+  introSignInPrompt: { fontFamily: fonts.sansRegular, fontSize: 14, lineHeight: 20, color: "rgba(255, 255, 255, 0.75)" },
   introSignInLink: {
-    ...type.caption,
-    fontFamily: fonts.sansSemiBold,
-    fontWeight: "600",
+    fontFamily: fonts.sansRegular,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.onPrimary,
+    textDecorationLine: "underline",
   },
-  imageOverlayGradient: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(17, 24, 39, 0.18)",
+
+  // Shared slide layout
+  slideContent: {
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xxl,
+    gap: spacing.xl,
   },
-  heroBadgeText: {
-    ...type.caption,
-    fontFamily: fonts.sansMedium,
-    color: colors.ink,
-  },
-  slideTitle: {
-    ...type.hero,
-    color: colors.ink,
-    marginBottom: spacing.sm,
-  },
-  slideSubtitle: {
-    ...type.body,
-    color: colors.inkMuted,
-  },
-  stepHeaderBox: {
-    marginBottom: spacing.lg,
-  },
-  citySlideContent: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    gap: spacing.md,
-  },
-  citySearchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    minHeight: touchTarget,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  citySearchInput: {
-    flex: 1,
-    ...type.body,
-    color: colors.ink,
-    paddingVertical: spacing.sm,
-  },
-  citySearchClear: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surfaceSubtle,
-  },
-  cityResultsScroll: {
-    flex: 1,
-    minHeight: 0,
-  },
-  citiesGridContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    // Keep last row fully clear of the fixed Continue bar
-    paddingBottom: touchTarget + spacing.xxl,
-  },
-  roleSlideScroll: {
-    flex: 1,
-  },
-  roleSlideContent: {
-    flexGrow: 1,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing["3xl"],
-    gap: spacing.sm,
-  },
-  summarySlideContent: {
-    flexGrow: 1,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing["3xl"],
-    gap: spacing.md,
-  },
-  sectionLabel: {
-    ...type.label,
-    color: colors.inkSecondary,
-    alignSelf: "flex-start",
-  },
-  sectionLabelSpaced: {
-    marginTop: spacing.md,
-  },
-  intentList: {
-    width: "100%",
-    gap: spacing.sm,
-  },
-  intentRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  intentRowSelected: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accentSoft,
-  },
-  summaryHeroBox: {
-    flex: 1,
-    minHeight: 180,
-    borderRadius: radius.xl,
-    overflow: "hidden",
-    backgroundColor: colors.primary,
-  },
-  summaryCityPill: {
-    position: "absolute",
-    top: spacing.sm,
-    left: spacing.sm,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    backgroundColor: "rgba(255, 255, 255, 0.95)",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  summaryTrustPill: {
-    position: "absolute",
-    bottom: spacing.sm,
-    right: spacing.sm,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    backgroundColor: "rgba(255, 255, 255, 0.95)",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  summaryTrustPillText: {
-    ...type.caption,
-    fontFamily: fonts.sansMedium,
-    color: colors.ink,
-  },
+  heading: { gap: spacing.sm },
+  title: { ...type.hero, color: colors.ink },
+  subtitle: { ...type.body, color: colors.inkMuted },
+  sectionLabel: { ...type.labelStrong, color: colors.ink },
+
+  // City
+  cityGroup: { gap: spacing.sm },
+  cityGroupHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  cityGroupTitle: { ...type.labelStrong, color: colors.ink },
+  cityGroupCount: { ...type.caption, color: colors.inkMuted },
+  cityGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   cityEmptyState: {
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing.md,
@@ -844,214 +588,77 @@ const styles = StyleSheet.create({
     borderColor: colors.accentBorder,
     marginBottom: spacing.xs,
   },
-  cityEmptyTitle: {
-    ...type.emphasis,
-    color: colors.ink,
-    textAlign: "center",
-  },
-  cityEmptyBody: {
-    ...type.caption,
-    color: colors.inkMuted,
-    textAlign: "center",
-    maxWidth: 300,
-    lineHeight: 18,
-  },
-  cityCard: {
-    height: 104,
-    borderRadius: radius.md,
+  cityEmptyTitle: { ...type.emphasis, color: colors.ink, textAlign: "center" },
+  cityEmptyBody: { ...type.caption, color: colors.inkMuted, textAlign: "center", maxWidth: 300 },
+
+  // Goal
+  goalList: { gap: spacing.md },
+
+  // Summary
+  summaryContent: { paddingTop: spacing.sm },
+  summaryHero: {
+    height: 208,
+    borderRadius: radius.xl,
+    borderCurve: "continuous",
     overflow: "hidden",
-    position: "relative",
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.primary,
-  },
-  cityCardSelected: {
-    borderColor: colors.accent,
-  },
-  cityCardDisabled: {
-    opacity: 0.55,
-  },
-  cityImg: {
-    width: "100%",
-    height: "100%",
-  },
-  cityOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(17, 24, 39, 0.35)",
-  },
-  cityDisabledOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(17, 24, 39, 0.55)",
-  },
-  cityNameText: {
-    position: "absolute",
-    bottom: spacing.sm,
-    left: spacing.sm,
-    color: colors.onAccent,
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
-  },
-  cityNameTextDisabled: {
-    position: "absolute",
-    bottom: spacing.sm,
-    left: spacing.sm,
-    color: colors.onAccent,
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-  },
-  cityCheckBadge: {
-    position: "absolute",
-    top: spacing.xs,
-    right: spacing.xs,
-    width: 20,
-    height: 20,
-    borderRadius: radius.xs,
-    backgroundColor: colors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  comingSoonBadge: {
-    position: "absolute",
-    top: spacing.xs,
-    right: spacing.xs,
-    backgroundColor: "rgba(255, 255, 255, 0.90)",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-  },
-  comingSoonText: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 10,
-    color: colors.inkSecondary,
-  },
-  roleRadioIndicator: {
-    width: 18,
-    height: 18,
-    borderRadius: radius.xs,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  roleRadioIndicatorActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  intentIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
     backgroundColor: colors.surfaceSubtle,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  intentIconCircleSelected: {
-    backgroundColor: colors.accentSoft,
-    borderColor: colors.accentBorder,
-  },
-  intentCardTextWrapper: {
-    flex: 1,
-    gap: 2,
-  },
-  intentCardTitle: {
-    ...type.emphasis,
-    fontSize: 14,
-    color: colors.ink,
-  },
-  intentCardTitleSelected: {
-    color: colors.accent,
-  },
-  intentCardDesc: {
-    ...type.caption,
-    color: colors.inkMuted,
-    lineHeight: 16,
-  },
-  summaryCard: {
-    width: "100%",
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    boxShadow: shadow.card,
-    gap: spacing.md,
-  },
-  summaryBadgePill: {
-    backgroundColor: colors.primarySoft,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
-    marginBottom: spacing.xs,
-  },
-  summaryBadgeText: {
-    ...type.caption,
-    fontFamily: fonts.sansMedium,
-    color: colors.primary,
-  },
-  highlightText: {
-    fontFamily: fonts.sansSemiBold,
-    color: colors.ink,
-  },
-  summaryList: {
-    gap: spacing.md,
-  },
-  summaryItem: {
+  heroPill: {
+    position: "absolute",
+    left: spacing.md,
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-  },
-  summaryIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surfaceSubtle,
     alignItems: "center",
-    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+  },
+  heroPillTop: { top: spacing.md },
+  heroPillBottom: { bottom: spacing.md },
+  heroPillText: { ...type.labelS, color: colors.ink },
+  benefits: {
+    paddingVertical: spacing.xs,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
     borderWidth: 1,
     borderColor: colors.border,
+    backgroundColor: colors.surface,
+    overflow: "hidden",
   },
-  summaryItemText: {
-    flex: 1,
-    gap: 2,
+  benefitRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 14,
   },
-  summaryItemTitle: {
-    ...type.emphasis,
-    fontSize: 14,
-    color: colors.ink,
+  benefitIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
+    borderCurve: "continuous",
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  summaryItemDesc: {
-    ...type.caption,
-    color: colors.inkMuted,
-    lineHeight: 16,
-  },
-  bottomControlBar: {
-    paddingHorizontal: spacing.xl,
+  benefitCopy: { flex: 1, gap: spacing.xxs },
+  benefitTitle: { ...type.labelStrong, color: colors.ink },
+  benefitBody: { ...type.caption, color: colors.inkMuted },
+  dividerWrap: { paddingHorizontal: spacing.lg },
+  divider: { height: 1, backgroundColor: colors.border },
+
+  // Footer
+  footer: {
     paddingTop: spacing.md,
-    backgroundColor: colors.bg,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.xl,
+    gap: spacing.md,
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  bottomActions: {
-    gap: spacing.md,
-  },
-  signInRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingBottom: spacing.xs,
-  },
-  signInPrompt: {
-    ...type.body,
-    color: colors.inkMuted,
-  },
-  signInLink: {
-    ...type.label,
-    color: colors.accent,
-    fontFamily: fonts.sansSemiBold,
-  },
+  signInRow: { flexDirection: "row", justifyContent: "center", alignItems: "center" },
+  signInPrompt: { ...type.label, color: colors.inkMuted },
+  signInLink: { ...type.label, color: colors.accent },
 });

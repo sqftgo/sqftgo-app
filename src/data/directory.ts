@@ -127,7 +127,7 @@ export const seedDirectoryProfiles: DirectoryProfile[] = [
     category: "Interior Decorator",
     city: "Udaipur",
     address: "Hiran Magri, Udaipur",
-    email: "provider@sqftgo.com",
+    email: "services@sqftgo.com",
     website: "",
     mobile: "+91 98111 22330",
     description: "Approved interior studio for home styling and renovation planning.",

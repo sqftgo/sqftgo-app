@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { handleClientError, notifyInfo } from "@/lib/handle-client-error";
+import { handleClientError } from "@/lib/handle-client-error";
 import { Redirect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -15,12 +15,15 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AppHeader } from "@/components/ds/AppHeader";
+import { CityField } from "@/components/ds/CityField";
+
 import { Button } from "@/components/ds/Button";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { TextField } from "@/components/ds/TextField";
 import { appAlert } from "@/components/ui/app-alert";
-import { ChevronLeft, Globe, MapPin } from "@/components/ui/icons";
-import { figmaAuth, figmaCityImage } from "@/constants/figma-assets";
+import { MapPin } from "@/components/ui/icons";
+import { figmaOnboarding } from "@/constants/figma-assets";
 import { useApp } from "@/context/AppContext";
 import { useCities } from "@/hooks/use-cities";
 import { userFacingError } from "@/lib/errors";
@@ -56,7 +59,7 @@ export default function AuthScreen() {
     setPreferredRole,
     landingHref,
     selectedCity,
-    forgotPassword,
+    setSelectedCity,
     isApiMode,
   } = useApp();
 
@@ -93,15 +96,6 @@ export default function AuthScreen() {
   const isDealer = loginType === "dealer";
   const showSignInChannelToggle = !isSignUp && loginType !== "provider";
   const useMobileSignIn = !isSignUp && signInChannel === "mobile" && loginType !== "provider";
-
-  const heroSource = useMemo(() => {
-    const cityName = selectedCity?.trim() ?? "";
-    const local = cityName ? figmaCityImage(cityName) : undefined;
-    if (local) return local;
-    const match = cities.find((c) => c.name.toLowerCase() === cityName.toLowerCase());
-    if (match?.image) return { uri: match.image };
-    return figmaAuth.cityscape;
-  }, [cities, selectedCity]);
 
   const cityId = useMemo(() => {
     const match = cities.find((c) => c.name.toLowerCase() === selectedCity?.trim().toLowerCase());
@@ -407,24 +401,8 @@ export default function AuthScreen() {
     }
   };
 
-  const handleForgot = async () => {
-    const target = email.trim();
-    if (!EMAIL_RE.test(target)) {
-      setErrors((e) => ({ ...e, email: "Enter your account email first." }));
-      return;
-    }
-    try {
-      const res = await forgotPassword(target);
-      if (res.ok) {
-        notifyInfo(
-          "If an account exists for that email, you'll get a link. Open it to set a new password, then sign in here.",
-        );
-      } else {
-        handleClientError(res.message ?? "Please try again.", { title: "Couldn't send reset link" });
-      }
-    } catch (error) {
-      handleClientError(error, { title: "Couldn't send reset link", fallback: "Please try again." });
-    }
+  const handleForgot = () => {
+    router.push({ pathname: "/auth/forgot-password", params: { email: email.trim() } } as unknown as Href);
   };
 
   const showGoogle = isApiMode && !(isSignUp && (isDealer || loginType === "provider"));
@@ -443,7 +421,8 @@ export default function AuthScreen() {
     : null;
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={styles.root}>
+    <SafeAreaView edges={["bottom"]} style={styles.root}>
+      <AppHeader type="brand" onBack={close} />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.flex}
@@ -453,21 +432,20 @@ export default function AuthScreen() {
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.topRow}>
-            <Pressable
-              onPress={close}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Back to onboarding"
-              style={styles.backBtn}
-            >
-              <ChevronLeft size={18} color={colors.ink} />
-            </Pressable>
-            <Text style={styles.logo}>SqftGo</Text>
-            <View style={styles.headerSpacer} />
+          <View style={styles.hero}>
+            <Image
+              source={figmaOnboarding.summaryHero}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              accessibilityLabel=""
+            />
+            {selectedCity ? (
+              <View style={styles.cityChip}>
+                <MapPin size={20} color={colors.primary} />
+                <Text style={styles.cityChipText}>{selectedCity}</Text>
+              </View>
+            ) : null}
           </View>
-
-          <Image source={heroSource} style={styles.hero} contentFit="cover" accessibilityLabel="" />
 
           <SegmentedControl
             segments={[
@@ -483,12 +461,6 @@ export default function AuthScreen() {
             <Text style={styles.subtitle}>
               {otpSubtitle ?? copy.subtitle}
             </Text>
-            {selectedCity ? (
-              <View style={styles.cityChip}>
-                <MapPin size={14} color={colors.primary} />
-                <Text style={styles.cityChipText}>{selectedCity}</Text>
-              </View>
-            ) : null}
           </View>
 
           <View style={styles.section}>
@@ -510,7 +482,7 @@ export default function AuthScreen() {
               <SegmentedControl
                 segments={[
                   { value: "email", label: "Email" },
-                  { value: "mobile", label: "Mobile" },
+                  { value: "mobile", label: "Mobile OTP" },
                 ]}
                 value={signInChannel}
                 onChange={(v) => {
@@ -520,25 +492,6 @@ export default function AuthScreen() {
                 }}
               />
             </View>
-          ) : null}
-
-          {showGoogle && !useMobileSignIn && !registerOtpStep ? (
-            <>
-              <Button
-                label="Continue with Google"
-                icon={Globe}
-                variant="secondary"
-                loading={busy === "google"}
-                disabled={busyAny && busy !== "google"}
-                onPress={() => void handleGoogle()}
-                fullWidth
-              />
-              <View style={styles.dividerRow}>
-                <View style={styles.divider} />
-                <Text style={styles.dividerText}>or use email</Text>
-                <View style={styles.divider} />
-              </View>
-            </>
           ) : null}
 
           {providerSignup ? (
@@ -630,33 +583,36 @@ export default function AuthScreen() {
             </View>
           ) : useMobileSignIn ? (
             <View style={styles.form}>
-              <Text style={styles.fieldLabel}>Mobile number</Text>
-              <View style={styles.phoneRow}>
-                <Pressable
-                  onPress={() => setPickerOpen(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Country code +${country.code}`}
-                  style={styles.countryBtn}
-                  disabled={busyAny}
-                >
-                  <Text style={styles.countryText}>+{country.code}</Text>
-                  <Text style={styles.countryName} numberOfLines={1}>
-                    {country.label}
-                  </Text>
-                </Pressable>
-                <TextInput
-                  value={mobile}
-                  onChangeText={(value) => {
-                    setMobile(value.replace(/[^\d\s]/g, ""));
-                    if (formError) setFormError(null);
-                  }}
-                  placeholder={country.code === "91" ? "98765 43210" : "Mobile number"}
-                  placeholderTextColor={colors.placeholder}
-                  keyboardType="phone-pad"
-                  autoComplete="tel"
-                  style={styles.phoneInput}
-                  editable={!busyAny}
-                />
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>
+                  Mobile number <Text style={styles.required}>*</Text>
+                </Text>
+                <View style={styles.phoneBox}>
+                  <Pressable
+                    onPress={() => setPickerOpen(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Country code +${country.code}, ${country.label}`}
+                    hitSlop={8}
+                    disabled={busyAny}
+                  >
+                    <Text style={styles.countryText}>+{country.code}</Text>
+                  </Pressable>
+                  <View style={styles.phoneDivider} />
+                  <TextInput
+                    value={mobile}
+                    onChangeText={(value) => {
+                      setMobile(value.replace(/[^\d\s]/g, ""));
+                      if (formError) setFormError(null);
+                    }}
+                    placeholder={country.code === "91" ? "98765 43210" : "Mobile number"}
+                    placeholderTextColor={colors.placeholder}
+                    keyboardType="phone-pad"
+                    autoComplete="tel"
+                    style={styles.phoneInput}
+                    editable={!busyAny}
+                    accessibilityLabel="Mobile number"
+                  />
+                </View>
               </View>
             </View>
           ) : (
@@ -699,41 +655,47 @@ export default function AuthScreen() {
                   />
                   {isSignUp ? (
                     <>
-                      <Text style={styles.fieldLabel}>Mobile number</Text>
-                      <View style={styles.phoneRow}>
-                        <Pressable
-                          onPress={() => setPickerOpen(true)}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Country code +${country.code}`}
-                          style={styles.countryBtn}
-                          disabled={busyAny}
-                        >
-                          <Text style={styles.countryText}>+{country.code}</Text>
-                          <Text style={styles.countryName} numberOfLines={1}>
-                            {country.label}
+                      <View style={styles.field}>
+                        <Text style={styles.fieldLabel}>Mobile number</Text>
+                        <View style={[styles.phoneBox, errors.mobile ? styles.phoneBoxError : null]}>
+                          <Pressable
+                            onPress={() => setPickerOpen(true)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Country code +${country.code}, ${country.label}`}
+                            hitSlop={8}
+                            disabled={busyAny}
+                          >
+                            <Text style={styles.countryText}>+{country.code}</Text>
+                          </Pressable>
+                          <View style={styles.phoneDivider} />
+                          <TextInput
+                            value={mobile}
+                            onChangeText={(value) => {
+                              setMobile(value.replace(/[^\d\s]/g, ""));
+                              if (errors.mobile) setErrors((e) => ({ ...e, mobile: undefined }));
+                            }}
+                            placeholder={country.code === "91" ? "98765 43210" : "Mobile number"}
+                            placeholderTextColor={colors.placeholder}
+                            keyboardType="phone-pad"
+                            autoComplete="tel"
+                            style={styles.phoneInput}
+                            editable={!busyAny}
+                            accessibilityLabel="Mobile number"
+                          />
+                        </View>
+                        {errors.mobile ? (
+                          <Text style={styles.fieldError}>{errors.mobile}</Text>
+                        ) : (
+                          <Text style={styles.fieldHint}>
+                            We&apos;ll send a WhatsApp code to verify this number.
                           </Text>
-                        </Pressable>
-                        <TextInput
-                          value={mobile}
-                          onChangeText={(value) => {
-                            setMobile(value.replace(/[^\d\s]/g, ""));
-                            if (errors.mobile) setErrors((e) => ({ ...e, mobile: undefined }));
-                          }}
-                          placeholder={country.code === "91" ? "98765 43210" : "Mobile number"}
-                          placeholderTextColor={colors.placeholder}
-                          keyboardType="phone-pad"
-                          autoComplete="tel"
-                          style={[
-                            styles.phoneInput,
-                            errors.mobile ? styles.phoneInputError : null,
-                          ]}
-                          editable={!busyAny}
-                        />
+                        )}
                       </View>
-                      {errors.mobile ? <Text style={styles.fieldError}>{errors.mobile}</Text> : null}
-                      <Text style={styles.whatsappHint}>
-                        We&apos;ll verify this number with a WhatsApp code before creating your account.
-                      </Text>
+                      <CityField
+                        value={selectedCity ?? ""}
+                        onChange={(city) => setSelectedCity(city)}
+                        required
+                      />
                     </>
                   ) : null}
                   <TextField
@@ -779,7 +741,7 @@ export default function AuthScreen() {
                     />
                   ) : (
                     <Pressable
-                      onPress={() => void handleForgot()}
+                      onPress={handleForgot}
                       hitSlop={8}
                       disabled={busyAny}
                       accessibilityRole="button"
@@ -806,6 +768,18 @@ export default function AuthScreen() {
               fullWidth
             />
           )}
+
+          {showGoogle && !useMobileSignIn && !registerOtpStep ? (
+            <Button
+              label="Continue with Google"
+              variant="secondary"
+              size="lg"
+              loading={busy === "google"}
+              disabled={busyAny && busy !== "google"}
+              onPress={() => void handleGoogle()}
+              fullWidth
+            />
+          ) : null}
 
           {isSignUp && isDealer ? (
             <Text style={styles.helperNote}>
@@ -866,99 +840,58 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: {
     flexGrow: 1,
-    paddingHorizontal: spacing.xxl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xxl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing["3xl"],
     gap: spacing.xl,
   },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  backBtn: {
-    width: touchTarget,
-    height: touchTarget,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerSpacer: { width: touchTarget },
-  logo: {
-    fontFamily: fonts.logo,
-    fontSize: 22,
-    fontWeight: "600",
-    color: colors.primary,
-  },
   hero: {
-    width: "100%",
-    height: 150,
-    borderRadius: radius.md,
+    height: 120,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    overflow: "hidden",
     backgroundColor: colors.surfaceSubtle,
   },
-  headingBlock: { gap: spacing.xs },
+  headingBlock: { gap: spacing.sm },
   title: { ...type.hero, color: colors.ink },
   subtitle: { ...type.body, color: colors.inkMuted },
   cityChip: {
-    alignSelf: "flex-start",
+    position: "absolute",
+    left: spacing.md,
+    bottom: spacing.md,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
-    marginTop: spacing.xs,
+    gap: 6,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
   },
-  cityChipText: {
-    ...type.caption,
-    fontFamily: fonts.sansMedium,
-    color: colors.primary,
-  },
+  cityChipText: { ...type.labelS, color: colors.ink },
   section: { gap: spacing.sm },
-  sectionLabel: { ...type.label, color: colors.inkSecondary },
-  dividerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  divider: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
-  dividerText: { ...type.caption, color: colors.inkMuted },
+  sectionLabel: { ...type.labelM, color: colors.inkSecondary },
   form: { gap: spacing.lg },
-  fieldLabel: { ...type.label, color: colors.inkSecondary },
-  fieldError: { ...type.caption, color: colors.danger, marginTop: -spacing.sm },
-  whatsappHint: { ...type.caption, color: colors.inkMuted, marginTop: -spacing.sm },
-  phoneRow: { flexDirection: "row", gap: spacing.sm },
-  countryBtn: {
-    width: 108,
-    minHeight: touchTarget + 8,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-  },
-  countryText: {
-    ...type.label,
-    color: colors.ink,
-    fontFamily: fonts.sansSemiBold,
-    fontWeight: "600",
-  },
-  countryName: { ...type.caption, color: colors.inkMuted },
-  phoneInput: {
-    flex: 1,
-    minHeight: touchTarget + 8,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+  field: { gap: spacing.sm },
+  fieldLabel: { ...type.labelM, color: colors.inkSecondary },
+  required: { color: colors.accent },
+  fieldError: { ...type.caption, color: colors.danger },
+  fieldHint: { ...type.caption, color: colors.placeholder },
+  phoneBox: {
+    height: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    ...type.body,
-    color: colors.ink,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  phoneInputError: { borderColor: colors.danger },
+  phoneBoxError: { borderColor: colors.danger },
+  countryText: { ...type.body, color: colors.inkSecondary },
+  phoneDivider: { width: 1, height: 24, backgroundColor: colors.border },
+  phoneInput: { flex: 1, ...type.body, color: colors.ink, paddingVertical: 0, height: "100%" },
   codeRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
   codeCell: {
     flex: 1,
@@ -986,13 +919,8 @@ const styles = StyleSheet.create({
   resendDisabled: { color: colors.inkMuted },
   changeNumber: { ...type.label, color: colors.primary, textAlign: "center" },
   formError: { ...type.body, color: colors.danger, textAlign: "center" },
-  forgotBtn: { alignSelf: "flex-end", marginTop: -spacing.sm },
-  link: {
-    ...type.label,
-    color: colors.accent,
-    fontFamily: fonts.sansSemiBold,
-    fontWeight: "600",
-  },
+  forgotBtn: { alignSelf: "flex-end" },
+  link: { ...type.labelM, color: colors.accent },
   helperNote: {
     ...type.caption,
     color: colors.inkMuted,
@@ -1005,7 +933,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: "auto",
   },
-  termsLink: { color: colors.primary, textDecorationLine: "underline" },
+  termsLink: { color: colors.primary },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
   modalSheet: {
     backgroundColor: colors.surface,

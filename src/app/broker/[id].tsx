@@ -6,6 +6,7 @@ import React, { useMemo } from "react";
 import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BottomActionBar } from "@/components/ds/Blocks";
 import { Button } from "@/components/ds/Button";
 import { ErrorState } from "@/components/ds/ErrorState";
 import { ListRow, ListSection } from "@/components/ds/ListRow";
@@ -343,7 +344,7 @@ export default function BrokerDetailScreen() {
       </View>
 
       {phone || email ? (
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        <BottomActionBar style={styles.footer}>
           {phone ? (
             <>
               <Button label="Call" icon={Phone} variant="secondary" onPress={call} style={{ flex: 1 }} />
@@ -357,7 +358,7 @@ export default function BrokerDetailScreen() {
           ) : (
             <Button label="Email" icon={Mail} onPress={mail} fullWidth />
           )}
-        </View>
+        </BottomActionBar>
       ) : null}
     </View>
   );
@@ -482,17 +483,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     boxShadow: shadow.card,
   },
-  footer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    flexDirection: "row",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0 },
 });

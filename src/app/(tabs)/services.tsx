@@ -2,26 +2,21 @@ import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ErrorState, ListSkeleton, useRequireAuth } from "@/components/ds";
+import { Button, ErrorState, IconButton, ListSkeleton, SearchField, useRequireAuth } from "@/components/ds";
 import CitySelectionModal from "@/components/ui/CitySelectionModal";
 import { RemovableFilterChip } from "@/components/ui/chip";
-import { EmptyState } from "@/components/ui/empty-state";
 import { ExpertCard } from "@/components/ui/expert-card";
 import {
+  Briefcase,
   Calendar,
   ChevronDown,
   ChevronRight,
-  ChevronUp,
   Compass,
   MapPin,
-  Search,
-  Store,
-  X,
 } from "@/components/ui/icons";
-import { HeaderPillButton, ScreenNavbar } from "@/components/ui/screen-navbar";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ALL_SERVICES_ICON, ServiceTile, serviceIconFor } from "@/components/ui/service-card";
 import { useApp } from "@/context/AppContext";
@@ -31,27 +26,21 @@ import { useServiceTypes } from "@/hooks/use-service-types";
 import { isApiMode } from "@/lib/api/config";
 import { apiListServicePartners } from "@/lib/api/services/services";
 import { isDirectoryVerified, isServiceDirectoryCategory } from "@/lib/is-dealer-category";
-import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 /** Tiles shown before the grid collapses behind a "More" tile. */
-const GRID_PREVIEW = 7;
 
-function CategoryGrid({ children }: { children: React.ReactNode[] }) {
-  const [expanded, setExpanded] = useState(false);
-  const overflow = children.length > GRID_PREVIEW + 1;
-  const visible = overflow && !expanded ? children.slice(0, GRID_PREVIEW) : children;
-
+/** Figma Category carousel: one horizontal row of 80pt tiles. */
+function CategoryCarousel({ children }: { children: React.ReactNode[] }) {
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: spacing.lg, marginHorizontal: -2 }}>
-      {visible}
-      {overflow ? (
-        <ServiceTile
-          label={expanded ? "Less" : "More"}
-          icon={expanded ? ChevronUp : ChevronDown}
-          onPress={() => setExpanded((v) => !v)}
-        />
-      ) : null}
-    </View>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.xl }}
+      style={{ marginHorizontal: -spacing.xl, flexGrow: 0 }}
+    >
+      {children}
+    </ScrollView>
   );
 }
 
@@ -71,6 +60,7 @@ function matchesType(p: DirectoryProfile, typeId: string, typeName: string) {
 
 export default function ServicesTabScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const requireAuth = useRequireAuth();
   const { selectedCity, directoryProfiles, serviceAccess } = useApp();
   const { types } = useServiceTypes();
@@ -151,43 +141,22 @@ export default function ServicesTabScreen() {
     <Pressable
       onPress={openListBusiness}
       accessibilityRole="button"
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.md,
-        padding: spacing.md,
-        marginTop: spacing.sm,
-        borderRadius: radius.lg,
-        borderCurve: "continuous",
-        borderWidth: 1,
-        borderStyle: hasServiceProfile ? "solid" : "dashed",
-        borderColor: colors.accentBorder,
-        backgroundColor: pressed ? colors.accentSoft : colors.surface,
-      })}
+      style={({ pressed }) => [styles.banner, pressed && { opacity: 0.92 }]}
     >
-      <View
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: radius.md,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: colors.accentSoft,
-        }}
-      >
-        <Store size={20} color={colors.accent} />
+      <View style={styles.bannerTile}>
+        <Briefcase size={24} color={colors.onAccent} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ ...type.emphasis, color: colors.ink }}>
+        <Text style={styles.bannerTitle}>
           {hasServiceProfile ? "Manage your service profile" : "Are you a local service professional?"}
         </Text>
-        <Text style={{ ...type.caption, color: colors.inkMuted }}>
+        <Text style={styles.bannerText}>
           {hasServiceProfile
             ? "Booking requests, details and verification."
             : "List your business and reach people moving to your city."}
         </Text>
       </View>
-      <ChevronRight size={16} color={colors.accent} />
+      <ChevronRight size={20} color={colors.onPrimary} />
     </Pressable>
   );
 
@@ -203,58 +172,37 @@ export default function ServicesTabScreen() {
         : `No service partners in ${city ?? "India"} yet. Try another city.`;
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View
-        style={{
-          paddingHorizontal: spacing.lg,
-          gap: spacing.sm,
-          paddingBottom: spacing.md,
-          paddingTop: spacing.xs,
-        }}
-      >
-        <ScreenNavbar
-          title="Services"
-          rightAction={
-            <HeaderPillButton
-              icon={MapPin}
-              label={selectedCity}
-              dropdown
-              accessibilityLabel={`Change city, currently ${selectedCity}`}
-              onPress={() => setCityModalVisible(true)}
-            />
-          }
-          actions={[{ icon: Calendar, label: "My bookings", onPress: openBookings }]}
-        />
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            backgroundColor: colors.surface,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: colors.borderStrong,
-            paddingHorizontal: spacing.md,
-            height: 46,
-            gap: spacing.sm,
-            boxShadow: shadow.card,
-          }}
-        >
-          <Search size={17} color={colors.inkMuted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search architects, movers, vastu..."
-            placeholderTextColor={colors.inkMuted}
-            returnKeyType="search"
-            style={{ flex: 1, ...type.body, color: colors.ink, padding: 0 }}
-          />
-          {query ? (
-            <Pressable onPress={() => setQuery("")} hitSlop={8} accessibilityLabel="Clear search">
-              <X size={16} color={colors.inkMuted} />
-            </Pressable>
-          ) : null}
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={[styles.header, { paddingTop: insets.top }]}>
+        <View style={styles.headerRow}>
+          <Text style={styles.title} accessibilityRole="header">
+            Services
+          </Text>
+          <Pressable
+            onPress={() => setCityModalVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Change city, currently ${selectedCity}`}
+            hitSlop={4}
+            style={({ pressed }) => [styles.cityPill, pressed && { opacity: 0.8 }]}
+          >
+            <MapPin size={16} color={colors.accent} />
+            <Text style={styles.cityText} numberOfLines={1}>
+              {selectedCity}
+            </Text>
+            <ChevronDown size={16} color={colors.inkMuted} />
+          </Pressable>
+          <IconButton icon={Calendar} onPress={openBookings} accessibilityLabel="My bookings" />
         </View>
+      </View>
 
+      <View style={styles.searchWrap}>
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          onClear={() => setQuery("")}
+          placeholder="Search architects, movers, vastu..."
+          returnKeyType="search"
+        />
         {hasActiveFilters ? (
           <ScrollView
             horizontal
@@ -279,7 +227,7 @@ export default function ServicesTabScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: spacing.xl,
           paddingTop: spacing.xs,
           paddingBottom: spacing.xxl,
           gap: spacing.md,
@@ -290,7 +238,7 @@ export default function ServicesTabScreen() {
             {types.length > 0 ? (
               <View style={{ gap: spacing.md }}>
                 <SectionHeader title="Browse by category" />
-                <CategoryGrid>
+                <CategoryCarousel>
                   {[
                     <ServiceTile
                       key="all"
@@ -309,19 +257,19 @@ export default function ServicesTabScreen() {
                       />
                     )),
                   ]}
-                </CategoryGrid>
+                </CategoryCarousel>
               </View>
             ) : null}
 
-            <View style={{ gap: spacing.xs }}>
+            <View style={styles.partnersHeader}>
               <SectionHeader title={activeTypeMeta?.name ?? "All partners"} />
               {!loading ? (
-                <Text style={{ ...type.caption, color: colors.inkMuted }}>
+                <Text style={styles.partnersCount} numberOfLines={1}>
                   {partners.length === 0
                     ? `No partners in ${city ?? "India"}`
                     : partners.length === 1
-                      ? `1 partner in ${city ?? "India"} · verified first`
-                      : `${partners.length} partners in ${city ?? "India"} · verified first`}
+                      ? `1 partner in ${city ?? "India"}`
+                      : `${partners.length} partners in ${city ?? "India"}`}
                 </Text>
               ) : null}
             </View>
@@ -333,14 +281,21 @@ export default function ServicesTabScreen() {
           loading ? null : partnersQuery.isError ? (
             <ErrorState onRetry={() => void partnersQuery.refetch()} />
           ) : (
-            <View style={{ gap: spacing.md }}>
-              <EmptyState
-                icon={Compass}
-                title={hasActiveFilters ? "No matches" : "No partners found"}
-                message={emptyMessage}
-                actionLabel={hasActiveFilters ? "Clear filters" : "Change city"}
-                onAction={hasActiveFilters ? clearFilters : () => setCityModalVisible(true)}
-              />
+            <View style={{ gap: spacing.xl }}>
+              <View style={styles.empty}>
+                <View style={styles.emptyIcon}>
+                  <Compass size={28} color={colors.accent} />
+                </View>
+                <Text style={styles.emptyTitle}>{hasActiveFilters ? "No matches" : "No partners found"}</Text>
+                <Text style={styles.emptyText}>{emptyMessage}</Text>
+                <Button
+                  label={hasActiveFilters ? "Clear filters" : "Change city"}
+                  variant="tinted"
+                  size="sm"
+                  onPress={hasActiveFilters ? clearFilters : () => setCityModalVisible(true)}
+                  style={{ width: 160 }}
+                />
+              </View>
               {listBusinessBanner}
             </View>
           )
@@ -348,6 +303,77 @@ export default function ServicesTabScreen() {
         renderItem={({ item }) => <ExpertCard profile={item} />}
       />
       <CitySelectionModal visible={cityModalVisible} onClose={() => setCityModalVisible(false)} />
-    </SafeAreaView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
+  headerRow: {
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+  },
+  title: { ...type.hero, color: colors.ink, flex: 1 },
+  cityPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    maxWidth: 160,
+    height: 40,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  cityText: { ...type.labelM, color: colors.ink, flexShrink: 1 },
+  searchWrap: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
+  partnersHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
+  partnersCount: { ...type.caption, color: colors.inkMuted, flexShrink: 1, textAlign: "right" },
+  empty: {
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: 33,
+    paddingHorizontal: spacing.xxl,
+    borderRadius: radius.card,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.full,
+    backgroundColor: colors.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+  },
+  emptyTitle: { ...type.headingL, color: colors.ink, textAlign: "center" },
+  emptyText: { ...type.body, color: colors.inkMuted, textAlign: "center", marginBottom: spacing.sm },
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.lg,
+    marginTop: spacing.sm,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    backgroundColor: colors.primary,
+  },
+  bannerTile: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    backgroundColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bannerTitle: { ...type.emphasis, color: colors.onPrimary },
+  bannerText: { ...type.caption, color: colors.onPrimary },
+});

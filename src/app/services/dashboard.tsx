@@ -4,11 +4,11 @@ import React from "react";
 import { View } from "react-native";
 
 import { useProviderBlock } from "@/components/provider-block";
-import { ErrorState, ListRow, ListSection, ListSkeleton, Screen, StatCard, StatGrid } from "@/components/ds";
+import { ErrorState, ListRow, ListSection, ListSkeleton, Screen, StatTile, StatTileRow } from "@/components/ds";
 import { Bell, Briefcase, Calendar, Settings, Store, User, Users } from "@/components/ui/icons";
 import { providerBookingMetrics } from "@/lib/api/services/provider";
 import { formatInr } from "@/lib/booking-status";
-import { spacing } from "@/theme/tokens";
+import { colors, spacing } from "@/theme/tokens";
 
 export default function ServiceDashboardScreen() {
   const router = useRouter();
@@ -46,22 +46,22 @@ export default function ServiceDashboardScreen() {
       refreshing={metrics.isRefetching}
       onRefresh={() => void metrics.refetch()}
     >
-      <StatGrid>
-        <StatCard label="Total bookings" value={data.total} onPress={() => open("/services/bookings?view=all")} />
-        <StatCard label="Pending" value={data.pending} onPress={() => open("/services/bookings?view=requests")} />
-        <StatCard label="Confirmed" value={data.confirmed} onPress={() => open("/services/bookings?view=confirmed")} />
-        <StatCard label="Completed" value={data.completed} onPress={() => open("/services/bookings?view=completed")} />
-        <StatCard label="Cancelled" value={data.cancelled} onPress={() => open("/services/bookings?view=cancelled")} />
-        <StatCard label="Rejected" value={data.rejected} onPress={() => open("/services/bookings?view=rejected")} />
-        <StatCard label="Customers" value={data.customers} onPress={() => open("/services/customers")} />
-        <StatCard
+      <StatTileRow wrap>
+        <StatTile label="Total bookings" value={data.total} onPress={() => open("/services/bookings?view=all")} />
+        <StatTile label="Pending" value={data.pending} dotColor={colors.warning} onPress={() => open("/services/bookings?view=requests")} />
+        <StatTile label="Confirmed" value={data.confirmed} dotColor={colors.primary} onPress={() => open("/services/bookings?view=confirmed")} />
+        <StatTile label="Completed" value={data.completed} dotColor={colors.success} onPress={() => open("/services/bookings?view=completed")} />
+        <StatTile label="Cancelled" value={data.cancelled} dotColor={colors.inkMuted} onPress={() => open("/services/bookings?view=cancelled")} />
+        <StatTile label="Rejected" value={data.rejected} dotColor={colors.danger} onPress={() => open("/services/bookings?view=rejected")} />
+        <StatTile label="Customers" value={data.customers} onPress={() => open("/services/customers")} />
+        <StatTile
           label="Completed value"
           value={formatInr(Number(data.completedValue))}
           hint="Quoted on completed visits. Payments are not collected in the app."
         />
-        <StatCard label="Upcoming" value={data.upcoming} onPress={() => open("/services/availability")} />
-        <StatCard label="In progress" value={data.inProgress} onPress={() => open("/services/bookings?view=in_progress")} />
-      </StatGrid>
+        <StatTile label="Upcoming" value={data.upcoming} dotColor={colors.primary} onPress={() => open("/services/availability")} />
+        <StatTile label="In progress" value={data.inProgress} dotColor={colors.accent} onPress={() => open("/services/bookings?view=in_progress")} />
+      </StatTileRow>
 
       <View style={{ height: spacing.md }} />
       <ListSection title="Manage">

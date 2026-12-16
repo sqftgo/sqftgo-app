@@ -9,7 +9,7 @@ import { ChevronLeft, Heart, Home, Search } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { useShortlist } from "@/context/ShortlistContext";
 import { formatPriceWithPeriod } from "@/lib/format";
-import { colors, layout, radius, spacing, type } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 export default function ShortlistScreen() {
   const router = useRouter();
@@ -38,9 +38,9 @@ export default function ShortlistScreen() {
               onPress={goBack}
               accessibilityRole="button"
               accessibilityLabel="Back"
-              style={styles.backBtn}
+              style={styles.heroBack}
             >
-              <ChevronLeft size={20} color={colors.primary} />
+              <ChevronLeft size={24} color={colors.onPrimary} />
             </Pressable>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.heroTitle}>Your shortlist</Text>
@@ -53,7 +53,7 @@ export default function ShortlistScreen() {
       ) : null}
 
       {empty ? (
-        <View style={[styles.emptyWrap, { paddingTop: insets.top + spacing["3xl"] }]}>
+        <View style={[styles.emptyWrap, { paddingTop: insets.top + 150 }]}>
           <Pressable
             onPress={goBack}
             accessibilityRole="button"
@@ -64,7 +64,7 @@ export default function ShortlistScreen() {
           </Pressable>
           <View style={styles.emptyIconOuter}>
             <View style={styles.emptyIconInner}>
-              <Search size={28} color={colors.primary} />
+              <Search size={34} color={colors.primary} />
             </View>
           </View>
           <Text style={styles.emptyTitle}>No shortlisted properties</Text>
@@ -73,8 +73,10 @@ export default function ShortlistScreen() {
           </Text>
           <Button
             label="Browse listings"
+            size="lg"
             onPress={() => router.push("/(tabs)/explore" as Href)}
             fullWidth
+            style={{ marginTop: 10 }}
           />
         </View>
       ) : (
@@ -151,38 +153,49 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   hero: {
     backgroundColor: colors.primary,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: 18,
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
     borderCurve: "continuous",
   },
-  heroTop: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 },
+  heroTop: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44, paddingTop: spacing.xs },
+  heroBack: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    borderCurve: "continuous",
+    backgroundColor: "rgba(255, 255, 255, 0.14)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     borderCurve: "continuous",
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
   backFloating: {
     position: "absolute",
-    left: spacing.lg,
+    left: spacing.xl,
     zIndex: 2,
   },
-  heroTitle: { ...type.title, color: colors.onPrimary },
+  heroTitle: { fontFamily: "Inter_700Bold", fontSize: 20, fontWeight: "700", color: colors.onPrimary },
   heroSub: { ...type.caption, color: colors.onPrimaryMuted },
   list: {
-    paddingHorizontal: layout.gutter,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing["3xl"],
-    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.xxl,
+    gap: 14,
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: 18,
     borderCurve: "continuous",
     borderWidth: 1,
     borderColor: colors.border,
@@ -190,7 +203,7 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   media: {
-    height: 180,
+    height: 150,
     backgroundColor: colors.surfaceSubtle,
   },
   mediaFallback: {
@@ -200,50 +213,43 @@ const styles = StyleSheet.create({
   },
   heartBtn: {
     position: "absolute",
-    top: spacing.md,
-    right: spacing.md,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    top: 10,
+    right: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
-  body: { padding: spacing.lg, gap: 4 },
-  price: { ...type.label, color: colors.accent, fontWeight: "700" },
-  title: { ...type.emphasis, color: colors.ink },
+  body: { paddingHorizontal: 14, paddingVertical: spacing.md, gap: 3 },
+  price: { ...type.headingL, color: colors.accent },
+  title: { ...type.labelStrong, color: colors.ink },
   loc: { ...type.caption, color: colors.inkMuted },
-  meta: { ...type.caption, color: colors.inkSecondary, marginTop: 2 },
+  meta: { fontFamily: "Inter_500Medium", fontSize: 12, lineHeight: 16, fontWeight: "500", color: colors.primary },
   emptyWrap: {
     flex: 1,
-    justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: spacing.xl,
-    gap: spacing.md,
+    paddingHorizontal: 40,
+    gap: 14,
   },
   emptyIconOuter: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: "rgba(27, 56, 100, 0.08)",
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: colors.primaryTint,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.sm,
+    marginBottom: 6,
   },
   emptyIconInner: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
-  emptyTitle: { ...type.title, color: colors.primary, textAlign: "center" },
-  emptyBody: {
-    ...type.body,
-    color: colors.inkMuted,
-    textAlign: "center",
-    maxWidth: 280,
-    marginBottom: spacing.sm,
-  },
+  emptyTitle: { ...type.title, color: colors.ink, textAlign: "center" },
+  emptyBody: { fontFamily: "Inter_400Regular", fontSize: 15, lineHeight: 20, color: colors.inkMuted, textAlign: "center" },
 });

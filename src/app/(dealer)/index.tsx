@@ -6,7 +6,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ds/Button";
-import { StatCard, StatGrid } from "@/components/ds/StatCard";
+import { QuickAction, StatTile, StatTileRow } from "@/components/ds/Blocks";
 import { StatusBadge, toneForStatus } from "@/components/ds/StatusBadge";
 import { toast } from "@/components/ds/Toast";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,7 +17,6 @@ import {
   Calendar,
   MessageSquare,
   Plus,
-  ShieldCheck,
   ViewGrid,
 } from "@/components/ui/icons";
 import { NotificationsSheet, useNotifications } from "@/components/ui/notifications-sheet";
@@ -63,30 +62,6 @@ function Panel({
       </View>
       {children}
     </View>
-  );
-}
-
-function QuickAction({
-  label,
-  icon: Icon,
-  onPress,
-}: {
-  label: string;
-  icon: typeof Plus;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [styles.quickAction, pressed && { backgroundColor: colors.accentSoft }]}
-    >
-      <View style={styles.quickIcon}>
-        <Icon size={18} color={colors.accent} />
-      </View>
-      <Text style={styles.quickLabel}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -179,9 +154,6 @@ export default function DealerDashboardScreen() {
     userName?.split(" ")[0] ||
     "Dealer";
 
-  const kyc = profile?.kyc;
-  const showKycCard = !kyc || kyc.status === "draft" || kyc.status === "rejected";
-
   const attentionItems = useMemo(() => {
     const items: { label: string; value: number; href: Href }[] = [];
     if (newLeadCount > 0) {
@@ -252,52 +224,27 @@ export default function DealerDashboardScreen() {
 
         {/* KPIs — same three metrics as web */}
         <View style={styles.pad}>
-          <StatGrid>
-            <StatCard
-              label="Active Listings"
+          <StatTileRow>
+            <StatTile
+              label="Active listings"
               value={activeCount}
-              icon={Building2}
+              dotColor={colors.success}
               onPress={() => router.push("/(dealer)/properties" as Href)}
             />
-            <StatCard
-              label="New Leads"
+            <StatTile
+              label="New leads"
               value={newLeadCount}
-              icon={MessageSquare}
-              hint={`${myInquiries.length} total`}
+              dotColor={colors.accent}
               onPress={() => router.push("/(dealer)/inquiries" as Href)}
             />
-            <StatCard
-              label="Site Visits"
+            <StatTile
+              label={pendingVisitCount > 0 ? `Visits · ${pendingVisitCount} to confirm` : "Site visits"}
               value={myVisits.length}
-              icon={Calendar}
-              hint={pendingVisitCount > 0 ? `${pendingVisitCount} to confirm` : undefined}
+              dotColor={pendingVisitCount > 0 ? colors.warning : colors.primary}
               onPress={() => router.push("/manage-visits" as Href)}
             />
-          </StatGrid>
+          </StatTileRow>
         </View>
-
-        {showKycCard ? (
-          <View style={styles.pad}>
-            <Pressable
-              onPress={() => router.push("/dealer-kyc" as Href)}
-              style={({ pressed }) => [styles.kycCard, pressed && { opacity: 0.9 }]}
-            >
-              <View style={styles.kycIcon}>
-                <ShieldCheck size={20} color={colors.warning} />
-              </View>
-              <View style={styles.flex}>
-                <Text style={styles.kycTitle}>
-                  {kyc?.status === "rejected" ? "KYC needs attention" : "Complete KYC verification"}
-                </Text>
-                <Text style={styles.kycBody}>
-                  {kyc?.status === "rejected"
-                    ? kyc.rejectionReason || "Your documents were rejected. Resubmit to get verified."
-                    : "Add PAN and Aadhaar so buyers can trust your listings."}
-                </Text>
-              </View>
-            </Pressable>
-          </View>
-        ) : null}
 
         {attentionItems.length > 0 ? (
           <View style={styles.pad}>
@@ -573,29 +520,7 @@ const styles = StyleSheet.create({
   panelDesc: { ...type.caption, color: colors.inkMuted },
   panelAction: { ...type.label, color: colors.accent },
 
-  quickGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  quickAction: {
-    width: "47%",
-    flexGrow: 1,
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    backgroundColor: colors.accentSoft,
-    borderWidth: 1,
-    borderColor: colors.accentBorder,
-  },
-  quickIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  quickLabel: { ...type.caption, color: colors.ink, fontWeight: "600", textAlign: "center" },
+  quickGrid: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
 
   summaryRows: { gap: spacing.sm },
   summaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
@@ -696,28 +621,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingVertical: spacing.xl,
   },
-
-  kycCard: {
-    flexDirection: "row",
-    gap: spacing.md,
-    alignItems: "center",
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    backgroundColor: colors.warningSoft,
-    borderWidth: 1,
-    borderColor: colors.warningBorder,
-  },
-  kycIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  kycTitle: { ...type.emphasis, color: colors.ink },
-  kycBody: { ...type.caption, color: colors.inkMuted, marginTop: 2 },
 
   attentionList: { gap: spacing.xs },
   attentionRow: {
