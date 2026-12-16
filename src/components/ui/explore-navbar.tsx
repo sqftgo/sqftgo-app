@@ -1,10 +1,33 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronDown, MapPin, SlidersHorizontal } from "@/components/ui/icons";
 
 import { IconButton } from "@/components/ds/IconButton";
-import { SearchBar } from "@/components/ui/search-bar";
+import { SearchField } from "@/components/ds/SearchField";
 import { colors, radius, spacing, type } from "@/theme/tokens";
+
+/** Figma Explore App header: white bar with the city picker as the title. */
+export function ExploreCityHeader({ city, onPressCity }: { city: string; onPressCity: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.header, { paddingTop: insets.top }]}>
+      <Pressable
+        onPress={onPressCity}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`Change city, currently ${city}`}
+        style={({ pressed }) => [styles.cityRow, pressed && { opacity: 0.75 }]}
+      >
+        <MapPin size={20} color={colors.accent} />
+        <Text style={styles.city} numberOfLines={1} accessibilityRole="header">
+          {city}
+        </Text>
+        <ChevronDown size={20} color={colors.ink} />
+      </Pressable>
+    </View>
+  );
+}
 
 interface ExploreNavbarProps {
   city: string;
@@ -26,23 +49,15 @@ export function ExploreNavbar({
 }: ExploreNavbarProps) {
   return (
     <View style={styles.wrap}>
-      <Pressable
-        onPress={onPressCity}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={`Change city, currently ${city}`}
-        style={({ pressed }) => [styles.cityRow, pressed && { opacity: 0.75 }]}
-      >
-        <MapPin size={18} color={colors.accent} strokeWidth={2.2} />
-        <Text style={styles.city} numberOfLines={1}>
-          {city}
-        </Text>
-        <ChevronDown size={16} color={colors.inkMuted} />
-      </Pressable>
-
       <View style={styles.searchRow}>
         <View style={styles.search}>
-          <SearchBar value={query} onChangeText={onQueryChange} placeholder="Search locality or keyword" />
+          <SearchField
+            value={query}
+            onChangeText={onQueryChange}
+            onClear={() => onQueryChange("")}
+            placeholder="Search locality or keyword"
+            returnKeyType="search"
+          />
         </View>
         <View>
           <IconButton
@@ -116,21 +131,28 @@ export function ResultSummary({
         style={styles.sortBtn}
       >
         <Text style={styles.sortLabel}>{sortLabel}</Text>
-        <ChevronDown size={14} color={colors.inkSecondary} />
+        <ChevronDown size={16} color={colors.ink} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  header: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
   wrap: { gap: spacing.md },
   cityRow: {
     alignSelf: "flex-start",
+    height: 64,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
+    gap: 6,
+    paddingHorizontal: spacing.xl,
   },
-  city: { ...type.title, color: colors.ink },
+  city: { ...type.title, color: colors.ink, flexShrink: 1 },
   searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   search: { flex: 1 },
   badge: {
@@ -155,6 +177,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   summaryLabel: { ...type.caption, color: colors.inkMuted, flex: 1 },
-  sortBtn: { flexDirection: "row", alignItems: "center", gap: 2 },
-  sortLabel: { ...type.caption, color: colors.inkSecondary, fontWeight: "600" },
+  sortBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
+  sortLabel: { ...type.labelM, color: colors.ink },
 });

@@ -10,7 +10,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScreenNavbar, type HeaderAction } from "@/components/ui/screen-navbar";
 import { colors, spacing } from "@/theme/tokens";
@@ -57,9 +57,11 @@ export function Screen({
   fallbackHref,
 }: ScreenProps) {
   const back = useBack(fallbackHref);
+  const insets = useSafeAreaInsets();
 
+  // Figma App header: white bar under the status bar with a bottom border.
   const header = (
-    <View style={styles.header}>
+    <View style={[styles.header, { paddingTop: insets.top }]}>
       <ScreenNavbar
         title={title}
         subtitle={subtitle}
@@ -71,7 +73,7 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.root}>
+    <View style={styles.root}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
         {header}
         {scroll ? (
@@ -98,17 +100,22 @@ export function Screen({
           </SafeAreaView>
         ) : null}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
-  header: { paddingHorizontal: spacing.lg },
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing["4xl"], gap: spacing.xxl },
+  header: {
+    paddingHorizontal: spacing.xl,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing["4xl"], gap: spacing.xxl },
   footer: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
     backgroundColor: colors.surface,

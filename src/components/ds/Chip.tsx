@@ -3,7 +3,7 @@ import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Check } from "@/components/ui/icons";
-import { colors, radius, spacing, touchTarget, type } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 /** Selectable pill for single or multi choice (filters, amenities, property type). */
 export function Chip({
@@ -11,8 +11,8 @@ export function Chip({
   selected,
   onPress,
   showCheck,
-  /** `solid` = Figma Explore navy fill; `soft` = terracotta tint (default). */
-  emphasis = "soft",
+  /** `solid` = Figma Chip State=Active (navy fill, default); `soft` = terracotta tint for multi-select. */
+  emphasis = "solid",
 }: {
   label: string;
   selected: boolean;
@@ -98,14 +98,15 @@ export function MultiChipGroup({
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  // Figma 05 · Chip: pill, 16×9 padding, Label M; idle = surface + border, active = navy.
   chip: {
-    minHeight: touchTarget - 8,
+    minHeight: 38,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
-    borderCurve: "continuous",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 9,
+    borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -113,7 +114,7 @@ const styles = StyleSheet.create({
   selected: { borderColor: colors.accentBorder, backgroundColor: colors.accentSoft },
   selectedSolid: { borderColor: colors.primary, backgroundColor: colors.primary },
   pressed: { opacity: 0.8 },
-  label: { ...type.label, color: colors.inkSecondary },
-  labelSelected: { color: colors.ink },
-  labelSelectedSolid: { color: colors.onPrimary, fontFamily: "Inter_600SemiBold", fontWeight: "600" },
+  label: { ...type.labelM, color: colors.inkSecondary },
+  labelSelected: { color: colors.accent },
+  labelSelectedSolid: { color: colors.onPrimary },
 });

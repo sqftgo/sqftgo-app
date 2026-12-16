@@ -51,7 +51,6 @@ import {
   apiListDealers,
   apiUpdateDealer,
 } from "@/lib/api/services/dealers";
-import { apiGetKyc, apiPutKyc } from "@/lib/api/services/kyc";
 import {
   apiAccountGate,
   apiMobileLogin,
@@ -172,11 +171,11 @@ const GUEST_SESSION: Session = {
   joinedDate: "",
 };
 
-/** Demo accounts — password sqftgo26 for walkthroughs. */
+/** Demo accounts — password sqftgo26. Live: user@ / broker@ / services@. */
 export const DEMO_ACCOUNTS: StoredAccount[] = [
   {
     id: "acc-buyer",
-    email: "buyer@sqftgo.com",
+    email: "user@sqftgo.com",
     password: "sqftgo26",
     name: "Riya Sharma",
     phone: "+91 98765 43210",
@@ -259,7 +258,7 @@ export const DEMO_ACCOUNTS: StoredAccount[] = [
   },
   {
     id: "acc-provider",
-    email: "provider@sqftgo.com",
+    email: "services@sqftgo.com",
     password: "sqftgo26",
     name: "Meera Shah",
     phone: "9811122330",
@@ -1837,41 +1836,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, [session, persistSession, patchAccount]);
 
+  /** KYC temporarily disabled in the mobile app — keep signature for easy re-enable. */
   const submitKyc = useCallback(
-    async (input: {
+    async (_input: {
       panNumber: string;
       aadhaarLast4: string;
       dealerNotes?: string;
-    }): Promise<ActionResult> => {
-      if (!session.isLoggedIn) return { ok: false, message: "Sign in required." };
-
-      if (isApiMode) {
-        try {
-          const kyc = await apiPutKyc({
-            panNumber: input.panNumber.trim().toUpperCase(),
-            aadhaarLast4: input.aadhaarLast4.trim(),
-            dealerNotes: input.dealerNotes?.trim(),
-            status: "pending",
-          });
-          persistSession({ ...session, kyc });
-          return { ok: true };
-        } catch (e) {
-          return failure(e, "Could not submit KYC. Please try again.");
-        }
-      }
-
-      const kyc: DealerKyc = {
-        status: "pending",
-        panNumber: input.panNumber.trim().toUpperCase(),
-        aadhaarLast4: input.aadhaarLast4.trim(),
-        dealerNotes: input.dealerNotes?.trim(),
-        submittedAt: new Date().toISOString(),
-      };
-      persistSession({ ...session, kyc });
-      patchAccount(session.accountId, { kyc });
-      return { ok: true };
-    },
-    [session, persistSession, patchAccount],
+    }): Promise<ActionResult> => ({
+      ok: false,
+      message: "KYC is temporarily unavailable.",
+    }),
+    [],
   );
 
   const addProperty = useCallback(
@@ -2625,16 +2600,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!platformSettings.allowUserListings) return false;
     return myListingsCount < platformSettings.maxListingsPerUser;
   }, [session, platformSettings, myListingsCount]);
-
-  // Soft-refresh KYC from API when broker opens app
-  useEffect(() => {
-    if (!isApiMode || !canAccessDealerDashboard) return;
-    apiGetKyc()
-      .then((kyc) => {
-        setSession((prev) => (prev.isLoggedIn ? { ...prev, kyc } : prev));
-      })
-      .catch(() => {});
-  }, [canAccessDealerDashboard]);
 
   // Public platform settings (listing caps) — refresh even before login
   useEffect(() => {

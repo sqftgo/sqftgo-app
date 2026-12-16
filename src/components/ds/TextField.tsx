@@ -11,7 +11,7 @@ import {
 } from "react-native";
 
 import { Eye, EyeOff } from "@/components/ui/icons";
-import { colors, radius, spacing, touchTarget, type } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   label?: string;
@@ -20,6 +20,8 @@ export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   required?: boolean;
   /** Fixed text before the input, e.g. "₹" or "+91". */
   prefix?: string;
+  /** Hairline after the prefix (Figma Field/Mobile (India)). */
+  prefixDivider?: boolean;
   suffix?: string;
   /** Adds a show/hide toggle; implies secureTextEntry. */
   password?: boolean;
@@ -33,6 +35,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
     error,
     required,
     prefix,
+    prefixDivider,
     suffix,
     password,
     multiline,
@@ -64,6 +67,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
         ]}
       >
         {prefix ? <Text style={styles.affix}>{prefix}</Text> : null}
+        {prefix && prefixDivider ? <View style={styles.prefixDivider} /> : null}
         <TextInput
           ref={ref}
           {...input}
@@ -110,24 +114,26 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
   );
 });
 
+// Figma 05 · Field/Text, Password, Textarea, Mobile: Label M label, 52 high, radius/xl, 16 padding.
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs + 2 },
-  label: { ...type.label, color: colors.inkSecondary },
+  wrap: { gap: spacing.sm },
+  label: { ...type.labelM, color: colors.inkSecondary },
   field: {
-    minHeight: touchTarget + 6,
+    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    paddingHorizontal: spacing.md + 2,
+    paddingHorizontal: spacing.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderCurve: "continuous",
   },
-  fieldMultiline: { alignItems: "flex-start", paddingVertical: spacing.md },
+  fieldMultiline: { alignItems: "flex-start", paddingVertical: 14, minHeight: 112 },
   input: { ...type.body, flex: 1, color: colors.ink, paddingVertical: spacing.sm },
-  inputMultiline: { minHeight: 96, textAlignVertical: "top", paddingVertical: 0 },
-  affix: { ...type.body, color: colors.inkMuted },
-  hint: { ...type.caption, color: colors.inkMuted },
+  inputMultiline: { minHeight: 84, textAlignVertical: "top", paddingVertical: 0 },
+  affix: { ...type.body, color: colors.inkSecondary },
+  prefixDivider: { width: 1, height: 24, backgroundColor: colors.border, marginHorizontal: spacing.xs },
+  hint: { ...type.caption, color: colors.placeholder },
   error: { ...type.caption, color: colors.danger },
 });

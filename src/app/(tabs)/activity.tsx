@@ -8,7 +8,7 @@ import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { useApp } from "@/context/AppContext";
 import { InquiriesPanel } from "@/features/activity/InquiriesPanel";
 import { VisitsPanel } from "@/features/activity/VisitsPanel";
-import { colors, layout, spacing, type } from "@/theme/tokens";
+import { colors, spacing, type } from "@/theme/tokens";
 
 type Section = "visits" | "inquiries";
 
@@ -57,8 +57,8 @@ export default function ActivityScreen() {
 
 const styles = StyleSheet.create({
   switcher: {
-    paddingHorizontal: layout.gutter,
-    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.md,
     gap: spacing.sm,
   },

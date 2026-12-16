@@ -3,7 +3,7 @@ import { useRouter, type Href } from "expo-router";
 import React from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
-import { Button, EmptyState, ErrorState, ListSkeleton, StatusBadge, toast } from "@/components/ds";
+import { BookingCard, EmptyState, ErrorState, ListSkeleton, toast, type CardAction } from "@/components/ds";
 import { appAlert } from "@/components/ui/app-alert";
 import { Briefcase } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
@@ -13,16 +13,13 @@ import { mobileAuthConfigured } from "@/lib/api/supabase";
 import { apiCancelServiceBooking, apiListMyServiceBookings } from "@/lib/api/services/services";
 import { bookingStatusMeta, formatBookingWhen } from "@/lib/booking-status";
 import { handleClientError } from "@/lib/handle-client-error";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { colors, spacing, type } from "@/theme/tokens";
 
 const KEY = ["service-bookings", "mine"];
 
-/** Service booking requests, used by the Activity tab and the Service bookings screen. */
-export function BookingsPanel() {
-  const router = useRouter();
-  const { isLoggedIn } = useApp();
-  const queryClient = useQueryClient();
-  const query = useQuery({
+/** The signed-in customer's service bookings (shared by Activity and Profile). */
+export function useMyServiceBookings(isLoggedIn: boolean) {
+  return useQuery({
     queryKey: KEY,
     queryFn: async (): Promise<ProviderBooking[]> => {
       if (mobileAuthConfigured) return listServiceBookings("customer");
@@ -31,6 +28,14 @@ export function BookingsPanel() {
     },
     enabled: (isApiMode || mobileAuthConfigured) && isLoggedIn,
   });
+}
+
+/** Service booking requests (Figma Card/Booking v2), used by the Activity tab and the Service bookings screen. */
+export function BookingsPanel() {
+  const router = useRouter();
+  const { isLoggedIn } = useApp();
+  const queryClient = useQueryClient();
+  const query = useMyServiceBookings(isLoggedIn);
 
   const respond = useMutation({
     mutationFn: async (input: { id: string; action: "cancel" | "accept_reschedule" | "decline_reschedule" | "request_reschedule" }) => {
@@ -81,44 +86,37 @@ export function BookingsPanel() {
           const meta = bookingStatusMeta(item.status);
           const open = item.status === "pending" || item.status === "confirmed" || item.status === "reschedule_requested" || item.status === "reschedule_proposed" || item.status === "in_progress";
           const pendingThis = respond.isPending && respond.variables?.id === item.id;
+          const actions: CardAction[] = [];
+          if (mobileAuthConfigured) {
+            actions.push({
+              label: "Details",
+              onPress: () => router.push({ pathname: "/services/booking/[id]", params: { id: item.id } } as unknown as Href),
+            });
+          }
+          if (open && item.status === "reschedule_proposed" && mobileAuthConfigured) {
+            actions.push({
+              label: "Accept time",
+              tone: "primary",
+              disabled: pendingThis,
+              onPress: () => respond.mutate({ id: item.id, action: "accept_reschedule" }),
+            });
+          }
+          if (open) actions.push({ label: "Cancel", tone: "muted", disabled: pendingThis, onPress: () => confirmCancel(item) });
           return (
-            <View style={styles.card}>
-              <View style={styles.top}>
-                <Text style={styles.firm} numberOfLines={1}>
-                  {item.firmName || "Service partner"}
-                </Text>
-                <StatusBadge label={meta.label} tone={meta.tone} />
-              </View>
-              <Text style={styles.meta}>{[item.city, item.serviceName, formatBookingWhen(item.preferredAt)].filter(Boolean).join(" · ")}</Text>
-              {item.proposedAt ? <Text style={styles.body}>Proposed time: {formatBookingWhen(item.proposedAt)}</Text> : null}
-              {item.message ? (
-                <Text style={styles.body} numberOfLines={3}>
-                  {item.message}
-                </Text>
-              ) : null}
-              {open ? (
-                <View style={styles.actions}>
-                  <Button
-                    label="View partner"
-                    variant="secondary"
-                    onPress={() => router.push({ pathname: "/service/[id]", params: { id: item.directoryProfileId } })}
-                    style={styles.flex}
-                  />
-                  {mobileAuthConfigured ? (
-                    <Button
-                      label="Details"
-                      variant="secondary"
-                      onPress={() => router.push({ pathname: "/services/booking/[id]", params: { id: item.id } } as unknown as Href)}
-                      style={styles.flex}
-                    />
-                  ) : null}
-                  {item.status === "reschedule_proposed" && mobileAuthConfigured ? (
-                    <Button label="Accept time" loading={pendingThis} onPress={() => respond.mutate({ id: item.id, action: "accept_reschedule" })} style={styles.flex} />
-                  ) : null}
-                  <Button label="Cancel" variant="tertiary" loading={pendingThis} onPress={() => confirmCancel(item)} style={styles.flex} />
-                </View>
-              ) : null}
-            </View>
+            <BookingCard
+              status={meta.label}
+              statusTone={meta.tone}
+              when={formatBookingWhen(item.preferredAt)}
+              title={item.serviceName || "Service booking"}
+              message={item.message}
+              partnerName={item.firmName || "Service partner"}
+              partnerMeta={item.city}
+              partnerIcon={Briefcase}
+              onPartnerPress={() => router.push({ pathname: "/service/[id]", params: { id: item.directoryProfileId } })}
+              actions={actions}
+            >
+              {item.proposedAt ? <Text style={styles.proposed}>Proposed time: {formatBookingWhen(item.proposedAt)}</Text> : null}
+            </BookingCard>
           );
         }}
       />
@@ -128,19 +126,6 @@ export function BookingsPanel() {
 
 const styles = StyleSheet.create({
   panel: { flex: 1 },
-  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing["4xl"], gap: spacing.md, flexGrow: 1 },
-  card: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  firm: { ...type.emphasis, color: colors.ink, flex: 1 },
-  meta: { ...type.caption, color: colors.inkMuted },
-  body: { ...type.body, color: colors.inkSecondary },
-  actions: { flexDirection: "row", gap: spacing.sm },
-  flex: { flex: 1 },
+  list: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing["4xl"], gap: spacing.md, flexGrow: 1 },
+  proposed: { ...type.labelS, color: colors.primary },
 });

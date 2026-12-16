@@ -1,11 +1,24 @@
 import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Accordion, ListRow, ListSection, Screen, SegmentedControl } from "@/components/ds";
+import {
+  Accordion,
+  AppHeader,
+  ListRow,
+  ListSection,
+  SearchField,
+  SegmentedControl,
+  useBack,
+} from "@/components/ds";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FileText, HelpCircle, Mail, Phone, Shield } from "@/components/ui/icons";
-import { SearchBar } from "@/components/ui/search-bar";
+import {
+  FileText,
+  HelpCircle,
+  Mail,
+  Phone,
+  Shield,
+} from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { colors, spacing, type } from "@/theme/tokens";
 
@@ -19,6 +32,7 @@ interface Faq {
 
 export default function HelpScreen() {
   const router = useRouter();
+  const back = useBack();
   const { platformSettings } = useApp();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category>("all");
@@ -50,7 +64,7 @@ export default function HelpScreen() {
       {
         category: "verification",
         q: "How are dealers verified?",
-        a: "Dealers submit business and identity documents (KYC). The SqftGo team reviews them before the dealer can publish listings.",
+        a: "Dealers apply with business details. The SqftGo team reviews each application before unlocking the dealer dashboard and publishing tools.",
       },
       {
         category: "listings",
@@ -58,7 +72,10 @@ export default function HelpScreen() {
         a: `Yes. Individual owners can list up to ${platformSettings.maxListingsPerUser} properties for free. Dealers can buy a plan to list more.`,
       },
     ],
-    [platformSettings.maxListingsPerUser, platformSettings.requireListingApproval],
+    [
+      platformSettings.maxListingsPerUser,
+      platformSettings.requireListingApproval,
+    ],
   );
 
   const q = query.trim().toLowerCase();
@@ -72,56 +89,94 @@ export default function HelpScreen() {
   const email = platformSettings.supportEmail.trim();
 
   return (
-    <Screen title="Help & support">
-      <ListSection title="Contact us">
-        {email ? (
-          <ListRow
-            icon={Mail}
-            title="Email support"
-            subtitle={email}
-            onPress={() => void Linking.openURL(`mailto:${email}`)}
-          />
-        ) : null}
-        {phone ? (
-          <ListRow
-            icon={Phone}
-            title="Call support"
-            subtitle={phone}
-            onPress={() => void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, "")}`)}
-          />
-        ) : null}
-      </ListSection>
+    <View style={styles.root}>
+      <AppHeader title="Help & support" onBack={back} />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+      >
+        <ListSection title="Contact us">
+          {email ? (
+            <ListRow
+              icon={Mail}
+              title="Email support"
+              subtitle={email}
+              onPress={() => void Linking.openURL(`mailto:${email}`)}
+            />
+          ) : null}
+          {phone ? (
+            <ListRow
+              icon={Phone}
+              title="Call support"
+              subtitle={phone}
+              onPress={() =>
+                void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, "")}`)
+              }
+            />
+          ) : null}
+        </ListSection>
 
-      <View style={{ gap: spacing.md }}>
-        <Text style={styles.heading} accessibilityRole="header">
-          Frequently asked questions
-        </Text>
-        <SearchBar value={query} onChangeText={setQuery} placeholder="Search questions" />
-        <SegmentedControl
-          segments={[
-            { value: "all", label: "All" },
-            { value: "booking", label: "Visits" },
-            { value: "verification", label: "Trust" },
-            { value: "listings", label: "Listing" },
-          ]}
-          value={category}
-          onChange={setCategory}
-        />
-        {filtered.length === 0 ? (
-          <EmptyState icon={HelpCircle} title="No matching questions" message="Try a different word, or contact support." />
-        ) : (
-          <Accordion key={category} items={filtered.map((f) => ({ key: f.q, title: f.q, body: f.a }))} />
-        )}
-      </View>
+        <View style={styles.faq}>
+          <Text style={styles.heading} accessibilityRole="header">
+            Frequently asked questions
+          </Text>
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            onClear={() => setQuery("")}
+            placeholder="Search questions"
+          />
+          <SegmentedControl
+            segments={[
+              { value: "all", label: "All" },
+              { value: "booking", label: "Bookings" },
+              { value: "verification", label: "Verification" },
+              { value: "listings", label: "Listings" },
+            ]}
+            value={category}
+            onChange={setCategory}
+          />
+          {filtered.length === 0 ? (
+            <EmptyState
+              icon={HelpCircle}
+              title="No matching questions"
+              message="Try a different word, or contact support."
+            />
+          ) : (
+            <Accordion
+              key={category}
+              items={filtered.map((f) => ({ key: f.q, title: f.q, body: f.a }))}
+            />
+          )}
+        </View>
 
-      <ListSection title="Legal">
-        <ListRow icon={Shield} title="Privacy Policy" onPress={() => router.push("/legal/privacy" as Href)} />
-        <ListRow icon={FileText} title="Terms of Service" onPress={() => router.push("/legal/terms" as Href)} />
-      </ListSection>
-    </Screen>
+        <ListSection title="Legal">
+          <ListRow
+            icon={Shield}
+            title="Privacy Policy"
+            onPress={() => router.push("/legal/privacy" as Href)}
+          />
+          <ListRow
+            icon={FileText}
+            title="Terms of Service"
+            onPress={() => router.push("/legal/terms" as Href)}
+          />
+        </ListSection>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  heading: { ...type.heading, color: colors.ink },
+  root: { flex: 1, backgroundColor: colors.bg },
+  content: {
+    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing["3xl"],
+    gap: spacing.xxl,
+  },
+  faq: { gap: spacing.md },
+  heading: { ...type.headingL, color: colors.ink },
 });
