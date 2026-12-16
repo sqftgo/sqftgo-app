@@ -18,7 +18,7 @@ export default function PostProjectScreen() {
 
   if (!canAccessDealerDashboard || !isApiMode) {
     return (
-      <Screen title="Add project" fallbackHref={"/dealer-projects" as Href}>
+      <Screen title="Add project" variant="navy" fallbackHref={"/dealer-projects" as Href}>
         <EmptyState
           icon={Building2}
           title={canAccessDealerDashboard ? "Needs a connection" : "For approved dealers"}

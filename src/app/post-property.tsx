@@ -135,12 +135,12 @@ export default function PostPropertyScreen() {
 
 const styles = StyleSheet.create({
   banner: {
-    gap: spacing.sm,
+    gap: 4,
     padding: spacing.lg,
     borderRadius: radius.lg,
-    backgroundColor: colors.infoSoft,
+    backgroundColor: colors.surfaceSubtle,
   },
   bannerWarn: { backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: colors.warningBorder },
-  bannerTitle: { ...type.emphasis, color: colors.ink },
+  bannerTitle: { ...type.labelStrong, color: colors.primary },
   bannerText: { ...type.caption, color: colors.inkSecondary },
 });

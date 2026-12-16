@@ -4,12 +4,13 @@ import { useRouter, type Href } from "expo-router";
 import React, { useEffect, useMemo } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { CtaCard, FormCard, HeroStats } from "@/components/ds";
 import { Button } from "@/components/ds/Button";
 import { Screen } from "@/components/ds/Screen";
 import { ListSkeleton } from "@/components/ds/Skeleton";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Building2, Home, Lock, MessageSquare, Plus } from "@/components/ui/icons";
+import { Home, Lock, MessageSquare } from "@/components/ui/icons";
 import { formatIndianCurrency } from "@/components/property/format";
 import { useApp } from "@/context/AppContext";
 import type { ListerStatus } from "@/data/types";
@@ -36,6 +37,12 @@ function relativeDate(iso: string): string {
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
+
+const STEPS = [
+  { title: "Add your property", body: "Photos, price and nearby landmarks." },
+  { title: "Admin review", body: "Your listing stays private until approved." },
+  { title: "Get inquiries", body: "Buyers message you from your listing." },
+];
 
 export default function MyListingsScreen() {
   const router = useRouter();
@@ -116,6 +123,17 @@ export default function MyListingsScreen() {
   return (
     <Screen
       title="My listings"
+      subtitle="Reach buyers and tenants"
+      variant="navy"
+      hero={
+        <HeroStats
+          items={[
+            { label: "Listings", value: mine.length },
+            { label: "Slots left", value: `${remaining}/${maxSlots}` },
+            { label: "Inquiries", value: isApiMode && leadsQuery.isPending ? "—" : leads.length },
+          ]}
+        />
+      }
       refreshing={mineQuery.isRefetching || leadsQuery.isRefetching}
       onRefresh={
         isApiMode
@@ -127,48 +145,42 @@ export default function MyListingsScreen() {
       }
       footer={
         canAdd ? (
-          <Button label="List a property" icon={Plus} onPress={() => router.push("/post-property" as Href)} fullWidth />
+          <Button label="List a property" size="lg" onPress={() => router.push("/post-property" as Href)} fullWidth />
         ) : undefined
       }
     >
-      <View style={styles.summary}>
-        <View style={styles.stats}>
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{mine.length}</Text>
-            <Text style={styles.statLabel}>Listings</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>
-              {remaining}/{maxSlots}
-            </Text>
-            <Text style={styles.statLabel}>Slots left</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{isApiMode && leadsQuery.isPending ? "—" : leads.length}</Text>
-            <Text style={styles.statLabel}>Inquiries</Text>
-          </View>
+      <FormCard style={styles.steps}>
+        <View style={styles.stepsHead}>
+          <Text style={styles.stepsTitle}>Go live in 3 steps</Text>
+          {listerStatus !== "none" ? (
+            <StatusBadge
+              label={listerLabel(listerStatus)}
+              tone={listerStatus === "approved" ? "success" : listerStatus === "rejected" ? "danger" : "warning"}
+            />
+          ) : null}
         </View>
-        <View style={styles.listerRow}>
-          <StatusBadge
-            label={listerLabel(listerStatus)}
-            tone={listerStatus === "approved" ? "success" : listerStatus === "rejected" ? "danger" : listerStatus === "pending" ? "warning" : "neutral"}
-          />
-        </View>
-        <Text style={styles.hint}>
-          {addReason ??
-            "Each listing stays private until an admin approves it. Add the nearest hospital, school and transport."}
-        </Text>
-      </View>
+        {STEPS.map((step, i) => (
+          <View key={step.title} style={styles.step}>
+            <View style={styles.stepNum}>
+              <Text style={styles.stepNumText}>{i + 1}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.stepTitle}>{step.title}</Text>
+              <Text style={styles.meta}>{step.body}</Text>
+            </View>
+          </View>
+        ))}
+        {addReason ? <Text style={styles.reason}>{addReason}</Text> : null}
+      </FormCard>
 
       <View style={{ gap: spacing.md }}>
         <Text style={styles.sectionTitle}>Your properties</Text>
         {loading ? (
           <ListSkeleton rows={2} />
         ) : mine.length === 0 ? (
-          <EmptyState
-            icon={Building2}
+          <CtaCard
+            icon={Home}
+            tone="tinted"
             title="No properties yet"
             message="Add a home, plot or commercial space. Admin reviews it before buyers can see it."
             actionLabel={canAdd ? "List a property" : undefined}
@@ -224,7 +236,7 @@ export default function MyListingsScreen() {
         {isApiMode && leadsQuery.isPending ? (
           <ListSkeleton rows={2} />
         ) : leads.length === 0 ? (
-          <EmptyState
+          <CtaCard
             icon={MessageSquare}
             title="No buyer inquiries yet"
             message="When someone messages you about an Active listing, it shows up here."
@@ -271,23 +283,23 @@ export default function MyListingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  summary: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
+  steps: { gap: spacing.md },
+  stepsHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  stepsTitle: { ...type.heading, color: colors.ink },
+  step: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
+  stepNum: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 2,
   },
-  stats: { flexDirection: "row", alignItems: "center" },
-  stat: { flex: 1, alignItems: "center", gap: spacing.xxs },
-  statValue: { ...type.heading, color: colors.ink, fontVariant: ["tabular-nums"] },
-  statLabel: { ...type.caption, color: colors.inkMuted },
-  statDivider: { width: StyleSheet.hairlineWidth, height: 28, backgroundColor: colors.border },
-  listerRow: { flexDirection: "row" },
-  hint: { ...type.caption, color: colors.inkMuted },
-  sectionTitle: { ...type.heading, color: colors.ink },
+  stepNumText: { fontSize: 12, fontWeight: "700", color: colors.accent },
+  stepTitle: { ...type.labelM, color: colors.ink },
+  reason: { ...type.caption, color: colors.warning },
+  sectionTitle: { ...type.headingL, color: colors.ink },
   listing: {
     flexDirection: "row",
     gap: spacing.md,

@@ -82,6 +82,8 @@ export default function AuthScreen() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const otpInputRef = useRef<TextInput>(null);
+  /** Prevents double OTP verify from auto-submit + button press. */
+  const otpVerifyLock = useRef(false);
   const [errors, setErrors] = useState<{
     name?: string;
     email?: string;
@@ -154,6 +156,7 @@ export default function AuthScreen() {
   };
 
   const resetOtpState = () => {
+    otpVerifyLock.current = false;
     setRegisterOtpStep(false);
     setMobileOtpSent(false);
     setCode("");
@@ -285,6 +288,8 @@ export default function AuthScreen() {
       setFormError("Enter the 6-digit code.");
       return;
     }
+    if (otpVerifyLock.current || busy) return;
+    otpVerifyLock.current = true;
     setBusy("otp-verify");
     setFormError(null);
     try {
@@ -300,6 +305,7 @@ export default function AuthScreen() {
       setClaimToken(result.claimToken);
       await completeSignUp(result.claimToken);
     } finally {
+      otpVerifyLock.current = false;
       setBusy(null);
     }
   };
@@ -309,6 +315,8 @@ export default function AuthScreen() {
       setFormError("Enter the 6-digit code.");
       return;
     }
+    if (otpVerifyLock.current || busy) return;
+    otpVerifyLock.current = true;
     setBusy("otp-verify");
     setFormError(null);
     try {
@@ -322,11 +330,14 @@ export default function AuthScreen() {
     } catch (error) {
       handleClientError(error, { title: "Couldn't sign in", fallback: "Please try again." });
     } finally {
+      otpVerifyLock.current = false;
       setBusy(null);
     }
   };
 
   const handleSubmit = async () => {
+    if (busy) return;
+
     if (useMobileSignIn) {
       if (mobileOtpSent) {
         await verifyLoginOtp();

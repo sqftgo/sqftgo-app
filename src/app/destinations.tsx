@@ -1,14 +1,14 @@
 import * as Haptics from "expo-haptics";
 import { type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 
-import { Chip, EmptyState, Screen } from "@/components/ds";
+import { Chip, EmptyState, Screen, SearchField } from "@/components/ds";
 import { DestinationCard } from "@/components/destinations/destination-card";
-import { MapPin, Search, X } from "@/components/ui/icons";
+import { MapPin } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { DESTINATION_TAGS, DESTINATIONS } from "@/data/destinations";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { colors, spacing, type } from "@/theme/tokens";
 
 export default function DestinationsHubScreen() {
   const { properties } = useApp();
@@ -63,23 +63,7 @@ export default function DestinationsHubScreen() {
       contentStyle={styles.screen}
     >
       <View style={styles.toolbar}>
-        <View style={styles.search}>
-          <Search size={18} color={colors.inkMuted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search city or locality"
-            placeholderTextColor={colors.placeholder}
-            style={styles.searchInput}
-            returnKeyType="search"
-            clearButtonMode="while-editing"
-          />
-          {query.length > 0 ? (
-            <Pressable onPress={() => setQuery("")} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
-              <X size={16} color={colors.inkMuted} />
-            </Pressable>
-          ) : null}
-        </View>
+        <SearchField value={query} onChangeText={setQuery} placeholder="Search city or locality" />
         <FlatList
           horizontal
           data={["all", ...DESTINATION_TAGS]}
@@ -145,40 +129,22 @@ const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 0, gap: 0, paddingTop: 0, paddingBottom: 0 },
   flex: { flex: 1 },
   toolbar: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
     gap: spacing.md,
     paddingBottom: spacing.md,
   },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    minHeight: 48,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  searchInput: {
-    ...type.body,
-    color: colors.ink,
-    flex: 1,
-    paddingVertical: spacing.sm,
-  },
-  chips: { gap: spacing.sm, paddingRight: spacing.lg },
+  chips: { gap: spacing.sm, paddingRight: spacing.xl },
   list: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     gap: spacing.md,
-    paddingBottom: spacing["4xl"],
+    paddingBottom: spacing.xxl,
   },
   row: { gap: spacing.md },
   featuredWrap: { gap: spacing.md, marginBottom: spacing.sm },
   sectionLabel: {
-    ...type.caption,
+    ...type.micro,
     color: colors.inkMuted,
     textTransform: "uppercase",
-    letterSpacing: 0.4,
   },
 });

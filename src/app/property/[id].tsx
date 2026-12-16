@@ -207,7 +207,15 @@ export default function PropertyDetailsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: FOOTER_HEIGHT + insets.bottom + spacing.lg }}
       >
-        <PropertyGallery images={property.images} />
+        <PropertyGallery
+          images={property.images}
+          onOpenPhoto={(index) =>
+            router.push({
+              pathname: "/photos",
+              params: { kind: "property", id: property.id, index: String(index) },
+            } as Href)
+          }
+        />
 
         <View style={styles.sheet}>
           {!isActive ? (

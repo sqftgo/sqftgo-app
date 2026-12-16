@@ -5,13 +5,15 @@ import { Platform, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 
 import type { IconComponent } from "@/components/ui/icons";
 import { colors, radius, touchTarget } from "@/theme/tokens";
 
-type Variant = "surface" | "ghost" | "navy" | "accent";
+type Variant = "surface" | "ghost" | "navy" | "accent" | "glass";
 
 const VARIANTS: Record<Variant, { bg: string; bgPressed: string; fg: string; border?: string }> = {
   surface: { bg: colors.surface, bgPressed: colors.surfaceSubtle, fg: colors.ink, border: colors.border },
   ghost: { bg: "transparent", bgPressed: colors.surfaceSubtle, fg: colors.ink },
   navy: { bg: colors.primarySoft, bgPressed: colors.primaryBorder, fg: colors.primary },
   accent: { bg: colors.accentSoft, bgPressed: colors.accentBorder, fg: colors.accent },
+  /** Translucent tile on the navy header. */
+  glass: { bg: "rgba(255,255,255,0.14)", bgPressed: "rgba(255,255,255,0.24)", fg: colors.onPrimary },
 };
 
 /** Figma Button/Icon — square icon control for filters, close, notifications. */

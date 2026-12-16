@@ -164,10 +164,26 @@ function RootLayoutNav() {
             <Stack.Screen name="project/[id]" />
             <Stack.Screen name="destinations" />
             <Stack.Screen name="destinations/[slug]" />
+            <Stack.Screen name="listings" />
+            <Stack.Screen name="broker-listings/[id]" />
+            <Stack.Screen name="wedding-venues/[slug]" />
+            <Stack.Screen name="venue/[id]" />
+            <Stack.Screen
+              name="venue/enquire/[id]"
+              options={{ presentation: "transparentModal", animation: "fade" }}
+            />
+            <Stack.Screen name="venue/enquiry-sent" />
+            <Stack.Screen
+              name="photos"
+              options={{ presentation: "fullScreenModal", animation: "fade" }}
+            />
+            <Stack.Screen name="services/booking-sent" />
             <Stack.Screen name="post-property" options={{ presentation: "fullScreenModal" }} />
             <Stack.Screen name="edit-property/[id]" />
             <Stack.Screen name="subscription" />
             <Stack.Screen name="dealer-settings" />
+            <Stack.Screen name="dealer-preferences" />
+            <Stack.Screen name="dealer-drafts" />
             <Stack.Screen name="dealer-register" />
             <Stack.Screen name="dealer-pending" />
             <Stack.Screen name="dealer-kyc" />
