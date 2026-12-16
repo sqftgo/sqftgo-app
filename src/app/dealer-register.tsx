@@ -3,7 +3,7 @@ import { handleClientError } from "@/lib/handle-client-error";
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { Button, ChipGroup, CityField, ListRow, ListSection, Screen, TextField } from "@/components/ds";
+import { Button, ChipGroup, CityField, ListRow, ListSection, Screen, TextField, PhoneField } from "@/components/ds";
 import { Briefcase, Clock } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import type { DirectoryCategory } from "@/data/types";
@@ -100,15 +100,11 @@ export default function DealerRegisterScreen() {
       <View style={styles.group}>
         <TextField label="Firm name" required value={firmName} onChangeText={setFirmName} placeholder="e.g. Lakeside Realty" error={show(errors.firmName)} />
         <TextField label="Owner name" required value={ownerName} onChangeText={setOwnerName} autoComplete="name" error={show(errors.ownerName)} />
-        <TextField
+        <PhoneField
           label="Mobile"
           required
           value={mobile}
           onChangeText={setMobile}
-          placeholder="98xxxxxxxx"
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          prefix="+91"
           error={show(errors.mobile)}
         />
       </View>

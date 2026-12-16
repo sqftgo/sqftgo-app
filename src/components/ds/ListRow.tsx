@@ -47,7 +47,7 @@ export function ListRow({
     >
       {Icon ? (
         <View style={[styles.iconWrap, { backgroundColor: destructive ? colors.dangerSoft : colors.primarySoft }]}>
-          <Icon size={18} color={tint} strokeWidth={1.8} />
+          <Icon size={20} color={tint} />
         </View>
       ) : null}
       <View style={styles.body}>
@@ -66,7 +66,7 @@ export function ListRow({
         </Text>
       ) : null}
       {accessory}
-      {chevron ? <ChevronRight size={18} color={colors.placeholder} /> : null}
+      {chevron ? <ChevronRight size={20} color={colors.placeholder} /> : null}
     </Pressable>
   );
 }
@@ -107,28 +107,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: 14,
   },
   iconWrap: {
-    width: 32,
-    height: 32,
+    width: 40,
+    height: 40,
     borderRadius: radius.sm,
     borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
   },
   body: { flex: 1, gap: 2 },
-  title: { ...type.body, color: colors.ink },
+  title: { ...type.labelStrong, color: colors.ink },
   subtitle: { ...type.caption, color: colors.inkMuted },
   value: { ...type.body, color: colors.inkMuted, maxWidth: 140 },
   section: { gap: spacing.sm },
-  sectionTitle: {
-    ...type.caption,
-    color: colors.inkMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-    paddingHorizontal: spacing.lg,
-  },
+  sectionTitle: { ...type.micro, color: colors.inkMuted, textTransform: "uppercase" },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -137,6 +131,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     overflow: "hidden",
   },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 60 },
+  separator: { height: 1, backgroundColor: colors.border, marginHorizontal: spacing.lg },
   footer: { ...type.caption, color: colors.inkMuted, paddingHorizontal: spacing.lg },
 });

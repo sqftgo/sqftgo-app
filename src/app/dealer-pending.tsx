@@ -3,9 +3,8 @@ import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Button, ListRow, ListSection, Screen, toast } from "@/components/ds";
-import { CheckCircle2, Clock, FileCheck, LayoutDashboard, Shield } from "@/components/ui/icons";
+import { CheckCircle2, Clock, FileCheck, LayoutDashboard } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
-import { KYC_STATUS_LABEL } from "@/lib/status-labels";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
 export default function DealerPendingScreen() {
@@ -13,7 +12,6 @@ export default function DealerPendingScreen() {
   const {
     dealerAccess,
     userRole,
-    profile,
     simulateDealerApproval,
     canAccessDealerDashboard,
     isApiMode,
@@ -34,7 +32,6 @@ export default function DealerPendingScreen() {
     );
   }
 
-  const kycStatus = profile?.kyc?.status;
   const cardDone = dealerAccess === "pending" || dealerAccess === "approved";
 
   const checkStatus = async () => {
@@ -62,13 +59,6 @@ export default function DealerPendingScreen() {
           title="Business details"
           subtitle={cardDone ? "Submitted" : "Not submitted yet"}
           onPress={cardDone ? undefined : () => router.push("/dealer-register" as Href)}
-        />
-        <ListRow
-          icon={Shield}
-          iconTint={kycStatus === "approved" ? colors.success : undefined}
-          title="Identity documents (KYC)"
-          subtitle={kycStatus ? KYC_STATUS_LABEL[kycStatus] : "Optional, but speeds up review"}
-          onPress={() => router.push("/dealer-kyc" as Href)}
         />
         <ListRow
           icon={LayoutDashboard}

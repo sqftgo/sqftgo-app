@@ -1,8 +1,112 @@
-import React from 'react';
-import * as Iconoir from 'iconoir-react-native';
-import type { SvgProps } from 'react-native-svg';
+/**
+ * App icon set — Hugeicons (stroke rounded), matching the Figma library "03 · Icons".
+ * Every screen imports icons from here, so this file is the only place that knows the
+ * icon library. Each icon is imported from its own module to keep the bundle small.
+ */
+import React from "react";
+import Svg, { Circle, Ellipse, Line, Path, Polygon, Polyline, Rect, type SvgProps } from "react-native-svg";
 
-export interface IconProps extends Omit<SvgProps, 'color'> {
+import HgAdd01Icon from "@hugeicons/core-free-icons/Add01Icon";
+import HgMapsIcon from "@hugeicons/core-free-icons/MapsIcon";
+import HgAddCircleIcon from "@hugeicons/core-free-icons/AddCircleIcon";
+import HgAnalytics01Icon from "@hugeicons/core-free-icons/Analytics01Icon";
+import HgArchive01Icon from "@hugeicons/core-free-icons/Archive01Icon";
+import HgArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
+import HgArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
+import HgArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
+import HgArrowRight02Icon from "@hugeicons/core-free-icons/ArrowRight02Icon";
+import HgArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
+import HgBankIcon from "@hugeicons/core-free-icons/BankIcon";
+import HgBathtub01Icon from "@hugeicons/core-free-icons/Bathtub01Icon";
+import HgBedDoubleIcon from "@hugeicons/core-free-icons/BedDoubleIcon";
+import HgBedIcon from "@hugeicons/core-free-icons/BedIcon";
+import HgBookmark01Icon from "@hugeicons/core-free-icons/Bookmark01Icon";
+import HgBriefcase01Icon from "@hugeicons/core-free-icons/Briefcase01Icon";
+import HgBuilding03Icon from "@hugeicons/core-free-icons/Building03Icon";
+import HgCalculatorIcon from "@hugeicons/core-free-icons/CalculatorIcon";
+import HgCalendar03Icon from "@hugeicons/core-free-icons/Calendar03Icon";
+import HgCallIcon from "@hugeicons/core-free-icons/CallIcon";
+import HgCallIncoming01Icon from "@hugeicons/core-free-icons/CallIncoming01Icon";
+import HgCamera01Icon from "@hugeicons/core-free-icons/Camera01Icon";
+import HgCancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import HgCastleIcon from "@hugeicons/core-free-icons/CastleIcon";
+import HgChartIncreaseIcon from "@hugeicons/core-free-icons/ChartIncreaseIcon";
+import HgChatting01Icon from "@hugeicons/core-free-icons/Chatting01Icon";
+import HgCheckmarkCircle02Icon from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
+import HgCity01Icon from "@hugeicons/core-free-icons/City01Icon";
+import HgClock01Icon from "@hugeicons/core-free-icons/Clock01Icon";
+import HgCompass01Icon from "@hugeicons/core-free-icons/Compass01Icon";
+import HgCreditCardIcon from "@hugeicons/core-free-icons/CreditCardIcon";
+import HgDashboardSquare01Icon from "@hugeicons/core-free-icons/DashboardSquare01Icon";
+import HgDelete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import HgDeliveryTruck01Icon from "@hugeicons/core-free-icons/DeliveryTruck01Icon";
+import HgDiamondIcon from "@hugeicons/core-free-icons/DiamondIcon";
+import HgDropletIcon from "@hugeicons/core-free-icons/DropletIcon";
+import HgFactory01Icon from "@hugeicons/core-free-icons/Factory01Icon";
+import HgFavouriteIcon from "@hugeicons/core-free-icons/FavouriteIcon";
+import HgFile02Icon from "@hugeicons/core-free-icons/File02Icon";
+import HgFileSearchIcon from "@hugeicons/core-free-icons/FileSearchIcon";
+import HgFileStarIcon from "@hugeicons/core-free-icons/FileStarIcon";
+import HgFileValidationIcon from "@hugeicons/core-free-icons/FileValidationIcon";
+import HgFilterHorizontalIcon from "@hugeicons/core-free-icons/FilterHorizontalIcon";
+import HgFlashIcon from "@hugeicons/core-free-icons/FlashIcon";
+import HgFlowerIcon from "@hugeicons/core-free-icons/FlowerIcon";
+import HgGarageIcon from "@hugeicons/core-free-icons/GarageIcon";
+import HgGlobe02Icon from "@hugeicons/core-free-icons/Globe02Icon";
+import HgGridViewIcon from "@hugeicons/core-free-icons/GridViewIcon";
+import HgHammerIcon from "@hugeicons/core-free-icons/HammerIcon";
+import HgHelpCircleIcon from "@hugeicons/core-free-icons/HelpCircleIcon";
+import HgHome01Icon from "@hugeicons/core-free-icons/Home01Icon";
+import HgHome03Icon from "@hugeicons/core-free-icons/Home03Icon";
+import HgInboxIcon from "@hugeicons/core-free-icons/InboxIcon";
+import HgInformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon";
+import HgKey01Icon from "@hugeicons/core-free-icons/Key01Icon";
+import HgLeaf01Icon from "@hugeicons/core-free-icons/Leaf01Icon";
+import HgLocation01Icon from "@hugeicons/core-free-icons/Location01Icon";
+import HgLockPasswordIcon from "@hugeicons/core-free-icons/LockPasswordIcon";
+import HgLogout01Icon from "@hugeicons/core-free-icons/Logout01Icon";
+import HgMagicWand01Icon from "@hugeicons/core-free-icons/MagicWand01Icon";
+import HgMail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
+import HgMaximize01Icon from "@hugeicons/core-free-icons/Maximize01Icon";
+import HgMoney01Icon from "@hugeicons/core-free-icons/Money01Icon";
+import HgNotification01Icon from "@hugeicons/core-free-icons/Notification01Icon";
+import HgNotificationOff01Icon from "@hugeicons/core-free-icons/NotificationOff01Icon";
+import HgPackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import HgPackageMovingIcon from "@hugeicons/core-free-icons/PackageMovingIcon";
+import HgPaintBoardIcon from "@hugeicons/core-free-icons/PaintBoardIcon";
+import HgPenTool01Icon from "@hugeicons/core-free-icons/PenTool01Icon";
+import HgPencilEdit02Icon from "@hugeicons/core-free-icons/PencilEdit02Icon";
+import HgPiggyBankIcon from "@hugeicons/core-free-icons/PiggyBankIcon";
+import HgRefreshIcon from "@hugeicons/core-free-icons/RefreshIcon";
+import HgRulerIcon from "@hugeicons/core-free-icons/RulerIcon";
+import HgSearch01Icon from "@hugeicons/core-free-icons/Search01Icon";
+import HgSecurityCheckIcon from "@hugeicons/core-free-icons/SecurityCheckIcon";
+import HgSentIcon from "@hugeicons/core-free-icons/SentIcon";
+import HgSettings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
+import HgShare08Icon from "@hugeicons/core-free-icons/Share08Icon";
+import HgShield01Icon from "@hugeicons/core-free-icons/Shield01Icon";
+import HgShoppingBag01Icon from "@hugeicons/core-free-icons/ShoppingBag01Icon";
+import HgSofa01Icon from "@hugeicons/core-free-icons/Sofa01Icon";
+import HgSourceCodeIcon from "@hugeicons/core-free-icons/SourceCodeIcon";
+import HgSparklesIcon from "@hugeicons/core-free-icons/SparklesIcon";
+import HgStarIcon from "@hugeicons/core-free-icons/StarIcon";
+import HgStore01Icon from "@hugeicons/core-free-icons/Store01Icon";
+import HgTaskDone01Icon from "@hugeicons/core-free-icons/TaskDone01Icon";
+import HgTick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import HgTickDouble03Icon from "@hugeicons/core-free-icons/TickDouble03Icon";
+import HgToolsIcon from "@hugeicons/core-free-icons/ToolsIcon";
+import HgTrain01Icon from "@hugeicons/core-free-icons/Train01Icon";
+import HgTruckIcon from "@hugeicons/core-free-icons/TruckIcon";
+import HgUserGroupIcon from "@hugeicons/core-free-icons/UserGroupIcon";
+import HgUserIcon from "@hugeicons/core-free-icons/UserIcon";
+import HgViewIcon from "@hugeicons/core-free-icons/ViewIcon";
+import HgViewOffIcon from "@hugeicons/core-free-icons/ViewOffIcon";
+import HgWallet01Icon from "@hugeicons/core-free-icons/Wallet01Icon";
+import HgWashingMachineIcon from "@hugeicons/core-free-icons/WashingMachineIcon";
+import HgWifiOff01Icon from "@hugeicons/core-free-icons/WifiOff01Icon";
+import HgWrench01Icon from "@hugeicons/core-free-icons/Wrench01Icon";
+
+export interface IconProps extends Omit<SvgProps, "color"> {
   size?: number;
   color?: string;
   strokeWidth?: number | string;
@@ -11,129 +115,149 @@ export interface IconProps extends Omit<SvgProps, 'color'> {
 export type IconComponent = React.ComponentType<IconProps>;
 export type LucideIcon = IconComponent;
 
-function wrapIcon(Component: React.ComponentType<any> | undefined): IconComponent {
-  // Guard missing Iconoir exports so a bad name can't crash the whole app bundle.
-  const Resolved = Component ?? Iconoir.QuestionMark;
-  const IconWrapper = React.forwardRef<any, IconProps>(({ size, width, height, color, style, strokeWidth, ...props }, ref) => {
-    const w = width ?? size ?? 24;
-    const h = height ?? size ?? 24;
-    return (
-      <Resolved
-        ref={ref}
-        width={w}
-        height={h}
-        color={color}
-        style={style}
-        strokeWidth={strokeWidth}
-        {...props}
-      />
-    );
-  });
-  IconWrapper.displayName = Resolved.displayName || Resolved.name || 'IconoirWrapper';
-  return IconWrapper;
+type IconNode = readonly (readonly [string, Readonly<Record<string, string | number>>])[];
+
+const ELEMENTS: Record<string, React.ComponentType<any>> = {
+  path: Path,
+  circle: Circle,
+  ellipse: Ellipse,
+  rect: Rect,
+  line: Line,
+  polygon: Polygon,
+  polyline: Polyline,
+};
+
+/** Hugeicons default stroke; Figma draws icons at 1.5. */
+const DEFAULT_STROKE = 1.5;
+
+function makeIcon(node: IconNode, name: string): IconComponent {
+  const Icon = React.forwardRef<Svg, IconProps>(
+    ({ size, width, height, color = "currentColor", strokeWidth, fill, ...props }, ref) => {
+      const stroke = strokeWidth ?? DEFAULT_STROKE;
+      // Callers pass fill (e.g. a saved heart) to fill the outline; "transparent"/"none" keeps it hollow.
+      const shapeFill = typeof fill === "string" && fill !== "transparent" && fill !== "none" ? fill : "none";
+      return (
+        <Svg ref={ref} width={width ?? size ?? 24} height={height ?? size ?? 24} viewBox="0 0 24 24" fill="none" {...props}>
+          {node.map(([tag, attrs], i) => {
+            const El = ELEMENTS[tag];
+            if (!El) return null;
+            const { key, ...rest } = attrs as Record<string, string | number>;
+            const resolved: Record<string, string | number> = {};
+            for (const [k, v] of Object.entries(rest)) resolved[k] = v === "currentColor" ? color : v;
+            if (resolved.stroke) resolved.strokeWidth = stroke;
+            if (!("fill" in rest)) resolved.fill = shapeFill;
+            return <El key={String(key ?? i)} {...resolved} />;
+          })}
+        </Svg>
+      );
+    },
+  );
+  Icon.displayName = name;
+  return Icon;
 }
 
-// Canonical Iconoir Icons
-export const ArrowRight = wrapIcon(Iconoir.ArrowRight);
-export const Bathroom = wrapIcon(Iconoir.Bathroom);
-export const Bed = wrapIcon(Iconoir.Bed);
-export const BedReady = wrapIcon(Iconoir.BedReady);
-export const Bell = wrapIcon(Iconoir.Bell);
-export const BellOff = wrapIcon(Iconoir.BellOff);
-export const Bookmark = wrapIcon(Iconoir.Bookmark);
-export const Building = wrapIcon(Iconoir.Building);
-export const Community = wrapIcon(Iconoir.Community);
-export const Calendar = wrapIcon(Iconoir.Calendar);
-export const ChatBubble = wrapIcon(Iconoir.ChatBubble);
-export const Check = wrapIcon(Iconoir.Check);
-export const CheckCircle = wrapIcon(Iconoir.CheckCircle);
-export const Clock = wrapIcon(Iconoir.Clock);
-export const Code = wrapIcon(Iconoir.Code);
-export const Compass = wrapIcon(Iconoir.Compass);
-export const ControlSlider = wrapIcon(Iconoir.ControlSlider);
-export const CreditCard = wrapIcon(Iconoir.CreditCard);
-export const Dashboard = wrapIcon(Iconoir.Dashboard);
-export const DocStar = wrapIcon(Iconoir.DocStar);
-export const Droplet = wrapIcon(Iconoir.Droplet);
-export const EditPencil = wrapIcon(Iconoir.EditPencil);
-export const Eye = wrapIcon(Iconoir.Eye);
-export const EyeClosed = wrapIcon(Iconoir.EyeClosed);
-export const Flash = wrapIcon(Iconoir.Flash);
-export const Globe = wrapIcon(Iconoir.Globe);
-export const GraphUp = wrapIcon(Iconoir.GraphUp);
-export const Group = wrapIcon(Iconoir.Group);
-export const Heart = wrapIcon(Iconoir.Heart);
-export const HelpCircle = wrapIcon(Iconoir.HelpCircle);
-export const Home = wrapIcon(Iconoir.Home);
-export const InfoCircle = wrapIcon(Iconoir.InfoCircle);
-export const Key = wrapIcon(Iconoir.Key);
-export const Lock = wrapIcon(Iconoir.Lock);
-export const LogOut = wrapIcon(Iconoir.LogOut);
-export const Mail = wrapIcon(Iconoir.Mail);
-export const MailIn = wrapIcon(Iconoir.MailIn);
-export const MapPin = wrapIcon(Iconoir.MapPin);
-export const Maximize = wrapIcon(Iconoir.Maximize);
-export const NavArrowDown = wrapIcon(Iconoir.NavArrowDown);
-export const NavArrowLeft = wrapIcon(Iconoir.NavArrowLeft);
-export const NavArrowRight = wrapIcon(Iconoir.NavArrowRight);
-export const NavArrowUp = wrapIcon(Iconoir.NavArrowUp);
-export const Page = wrapIcon(Iconoir.Page);
-export const PageSearch = wrapIcon(Iconoir.PageSearch);
-export const Phone = wrapIcon(Iconoir.Phone);
-export const Wallet = wrapIcon(Iconoir.Wallet);
-export const Archive = wrapIcon(Iconoir.Archive);
-export const Bank = wrapIcon(Iconoir.Bank);
-export const Calculator = wrapIcon(Iconoir.Calculator);
-export const Camera = wrapIcon(Iconoir.Camera);
-export const Cash = wrapIcon(Iconoir.Cash);
-export const DeliveryTruck = wrapIcon(Iconoir.DeliveryTruck);
-export const DesignPencil = wrapIcon(Iconoir.DesignPencil);
-export const DocMagnifyingGlass = wrapIcon(Iconoir.DocMagnifyingGlass);
-export const Flower = wrapIcon(Iconoir.Flower);
-export const Garage = wrapIcon(Iconoir.Garage);
-export const Hammer = wrapIcon(Iconoir.Hammer);
-export const HistoricShield = wrapIcon(Iconoir.HistoricShield);
-export const HomeSimple = wrapIcon(Iconoir.HomeSimple);
-export const Industry = wrapIcon(Iconoir.Industry);
-export const Leaf = wrapIcon(Iconoir.Leaf);
-export const MagicWand = wrapIcon(Iconoir.MagicWand);
-export const Package = wrapIcon(Iconoir.Package);
-export const Packages = wrapIcon(Iconoir.Packages);
-export const Palette = wrapIcon(Iconoir.Palette);
-export const PhoneIncome = wrapIcon(Iconoir.PhoneIncome);
-export const PiggyBank = wrapIcon(Iconoir.PiggyBank);
-export const Rings = wrapIcon(Iconoir.Rings);
-export const Ruler = wrapIcon(Iconoir.Ruler);
-export const Sofa = wrapIcon(Iconoir.Sofa);
-export const Tools = wrapIcon(Iconoir.Tools);
-export const Truck = wrapIcon(Iconoir.Truck);
-export const Wash = wrapIcon(Iconoir.Wash);
-export const Wrench = wrapIcon(Iconoir.Wrench);
-export const Plus = wrapIcon(Iconoir.Plus);
-export const PlusCircle = wrapIcon(Iconoir.PlusCircle);
-export const Refresh = wrapIcon(Iconoir.Refresh);
-export const Search = wrapIcon(Iconoir.Search);
-export const Send = wrapIcon(Iconoir.Send);
-export const Settings = wrapIcon(Iconoir.Settings);
-export const ShareIos = wrapIcon(Iconoir.ShareIos);
-export const Shield = wrapIcon(Iconoir.Shield);
-export const ShieldCheck = wrapIcon(Iconoir.ShieldCheck);
-export const Shop = wrapIcon(Iconoir.Shop);
-export const ShoppingBag = wrapIcon(Iconoir.ShoppingBag);
-export const Sparks = wrapIcon(Iconoir.Sparks);
-export const Star = wrapIcon(Iconoir.Star);
-export const StatsReport = wrapIcon(Iconoir.StatsReport);
-export const SubmitDocument = wrapIcon(Iconoir.SubmitDocument);
-export const Suitcase = wrapIcon(Iconoir.Suitcase);
-export const TaskList = wrapIcon(Iconoir.TaskList);
-export const Train = wrapIcon(Iconoir.Train);
-export const Trash = wrapIcon(Iconoir.Trash);
-export const User = wrapIcon(Iconoir.User);
-export const ViewGrid = wrapIcon(Iconoir.ViewGrid);
-export const WifiOff = wrapIcon(Iconoir.WifiOff);
-export const Xmark = wrapIcon(Iconoir.Xmark);
+export const ArrowRight = makeIcon(HgArrowRight02Icon, "ArrowRight");
+export const Bathroom = makeIcon(HgBathtub01Icon, "Bathroom");
+export const Bed = makeIcon(HgBedIcon, "Bed");
+export const Maps = makeIcon(HgMapsIcon, "Maps");
+export const BedReady = makeIcon(HgBedDoubleIcon, "BedReady");
+export const Bell = makeIcon(HgNotification01Icon, "Bell");
+export const BellOff = makeIcon(HgNotificationOff01Icon, "BellOff");
+export const Bookmark = makeIcon(HgBookmark01Icon, "Bookmark");
+export const Building = makeIcon(HgBuilding03Icon, "Building");
+export const Community = makeIcon(HgCity01Icon, "Community");
+export const Calendar = makeIcon(HgCalendar03Icon, "Calendar");
+export const ChatBubble = makeIcon(HgChatting01Icon, "ChatBubble");
+export const Check = makeIcon(HgTick02Icon, "Check");
+export const CheckDouble = makeIcon(HgTickDouble03Icon, "CheckDouble");
+export const CheckCircle = makeIcon(HgCheckmarkCircle02Icon, "CheckCircle");
+export const Clock = makeIcon(HgClock01Icon, "Clock");
+export const Code = makeIcon(HgSourceCodeIcon, "Code");
+export const Compass = makeIcon(HgCompass01Icon, "Compass");
+export const ControlSlider = makeIcon(HgFilterHorizontalIcon, "ControlSlider");
+export const CreditCard = makeIcon(HgCreditCardIcon, "CreditCard");
+export const Dashboard = makeIcon(HgDashboardSquare01Icon, "Dashboard");
+export const DocStar = makeIcon(HgFileStarIcon, "DocStar");
+export const Droplet = makeIcon(HgDropletIcon, "Droplet");
+export const EditPencil = makeIcon(HgPencilEdit02Icon, "EditPencil");
+export const Eye = makeIcon(HgViewIcon, "Eye");
+export const EyeClosed = makeIcon(HgViewOffIcon, "EyeClosed");
+export const Flash = makeIcon(HgFlashIcon, "Flash");
+export const Globe = makeIcon(HgGlobe02Icon, "Globe");
+export const GraphUp = makeIcon(HgChartIncreaseIcon, "GraphUp");
+export const Group = makeIcon(HgUserGroupIcon, "Group");
+export const Heart = makeIcon(HgFavouriteIcon, "Heart");
+export const HelpCircle = makeIcon(HgHelpCircleIcon, "HelpCircle");
+export const Home = makeIcon(HgHome01Icon, "Home");
+export const InfoCircle = makeIcon(HgInformationCircleIcon, "InfoCircle");
+export const Key = makeIcon(HgKey01Icon, "Key");
+export const Lock = makeIcon(HgLockPasswordIcon, "Lock");
+export const LogOut = makeIcon(HgLogout01Icon, "LogOut");
+export const Mail = makeIcon(HgMail01Icon, "Mail");
+export const MailIn = makeIcon(HgInboxIcon, "MailIn");
+export const MapPin = makeIcon(HgLocation01Icon, "MapPin");
+export const Maximize = makeIcon(HgMaximize01Icon, "Maximize");
+export const NavArrowDown = makeIcon(HgArrowDown01Icon, "NavArrowDown");
+export const NavArrowLeft = makeIcon(HgArrowLeft01Icon, "NavArrowLeft");
+export const NavArrowRight = makeIcon(HgArrowRight01Icon, "NavArrowRight");
+export const NavArrowUp = makeIcon(HgArrowUp01Icon, "NavArrowUp");
+export const Page = makeIcon(HgFile02Icon, "Page");
+export const PageSearch = makeIcon(HgFileSearchIcon, "PageSearch");
+export const Phone = makeIcon(HgCallIcon, "Phone");
+export const Wallet = makeIcon(HgWallet01Icon, "Wallet");
+export const Archive = makeIcon(HgArchive01Icon, "Archive");
+export const Bank = makeIcon(HgBankIcon, "Bank");
+export const Calculator = makeIcon(HgCalculatorIcon, "Calculator");
+export const Camera = makeIcon(HgCamera01Icon, "Camera");
+export const Cash = makeIcon(HgMoney01Icon, "Cash");
+export const DeliveryTruck = makeIcon(HgDeliveryTruck01Icon, "DeliveryTruck");
+export const DesignPencil = makeIcon(HgPenTool01Icon, "DesignPencil");
+export const DocMagnifyingGlass = makeIcon(HgFileSearchIcon, "DocMagnifyingGlass");
+export const Flower = makeIcon(HgFlowerIcon, "Flower");
+export const Garage = makeIcon(HgGarageIcon, "Garage");
+export const Hammer = makeIcon(HgHammerIcon, "Hammer");
+export const HistoricShield = makeIcon(HgCastleIcon, "HistoricShield");
+export const HomeSimple = makeIcon(HgHome03Icon, "HomeSimple");
+export const Industry = makeIcon(HgFactory01Icon, "Industry");
+export const Leaf = makeIcon(HgLeaf01Icon, "Leaf");
+export const MagicWand = makeIcon(HgMagicWand01Icon, "MagicWand");
+export const Package = makeIcon(HgPackageIcon, "Package");
+export const Packages = makeIcon(HgPackageMovingIcon, "Packages");
+export const Palette = makeIcon(HgPaintBoardIcon, "Palette");
+export const PhoneIncome = makeIcon(HgCallIncoming01Icon, "PhoneIncome");
+export const PiggyBank = makeIcon(HgPiggyBankIcon, "PiggyBank");
+export const Rings = makeIcon(HgDiamondIcon, "Rings");
+export const Ruler = makeIcon(HgRulerIcon, "Ruler");
+export const Sofa = makeIcon(HgSofa01Icon, "Sofa");
+export const Tools = makeIcon(HgToolsIcon, "Tools");
+export const Truck = makeIcon(HgTruckIcon, "Truck");
+export const Wash = makeIcon(HgWashingMachineIcon, "Wash");
+export const Wrench = makeIcon(HgWrench01Icon, "Wrench");
+export const Plus = makeIcon(HgAdd01Icon, "Plus");
+export const PlusCircle = makeIcon(HgAddCircleIcon, "PlusCircle");
+export const Refresh = makeIcon(HgRefreshIcon, "Refresh");
+export const Search = makeIcon(HgSearch01Icon, "Search");
+export const Send = makeIcon(HgSentIcon, "Send");
+export const Settings = makeIcon(HgSettings01Icon, "Settings");
+export const ShareIos = makeIcon(HgShare08Icon, "ShareIos");
+export const Shield = makeIcon(HgShield01Icon, "Shield");
+export const ShieldCheck = makeIcon(HgSecurityCheckIcon, "ShieldCheck");
+export const Shop = makeIcon(HgStore01Icon, "Shop");
+export const ShoppingBag = makeIcon(HgShoppingBag01Icon, "ShoppingBag");
+export const Sparks = makeIcon(HgSparklesIcon, "Sparks");
+export const Star = makeIcon(HgStarIcon, "Star");
+export const StatsReport = makeIcon(HgAnalytics01Icon, "StatsReport");
+export const SubmitDocument = makeIcon(HgFileValidationIcon, "SubmitDocument");
+export const Suitcase = makeIcon(HgBriefcase01Icon, "Suitcase");
+export const TaskList = makeIcon(HgTaskDone01Icon, "TaskList");
+export const Train = makeIcon(HgTrain01Icon, "Train");
+export const Trash = makeIcon(HgDelete02Icon, "Trash");
+export const User = makeIcon(HgUserIcon, "User");
+export const ViewGrid = makeIcon(HgGridViewIcon, "ViewGrid");
+export const WifiOff = makeIcon(HgWifiOff01Icon, "WifiOff");
+export const Xmark = makeIcon(HgCancel01Icon, "Xmark");
 
-// Lucide Aliases to Iconoir
+// Legacy (Lucide-style) names kept so existing imports keep working
 export const ArrowRightIcon = ArrowRight;
 export const BarChart3 = StatsReport;
 export const Bath = Bathroom;

@@ -1,23 +1,22 @@
-import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { FlatList, Linking, RefreshControl, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/ds/Button";
 import { Chip } from "@/components/ds/Chip";
 import { DateSlotPicker, isSlotPast, toIsoDate } from "@/components/ds/DateSlotPicker";
-import { StatusBadge } from "@/components/ds/StatusBadge";
+import { VisitCard } from "@/components/ds/ActivityCards";
 import { toast } from "@/components/ds/Toast";
 import { appAlert } from "@/components/ui/app-alert";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Calendar, Home, Phone } from "@/components/ui/icons";
+import { Calendar, Phone } from "@/components/ui/icons";
 import { ModalSheet, ModalSheetHeader } from "@/components/ui/modal-sheet";
 import { useApp } from "@/context/AppContext";
 import type { SiteVisit } from "@/data/types";
 import { handleClientError } from "@/lib/handle-client-error";
 import { VISIT_STATUS_LABEL } from "@/lib/status-labels";
 import { VISIT_BADGE_TONE } from "@/lib/status-tones";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { colors, spacing } from "@/theme/tokens";
 
 type Tab = "upcoming" | "past";
 
@@ -48,7 +47,7 @@ function formatVisitDate(iso: string): string {
   return date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 }
 
-/** Buyer site visits — Figma Card/Visit v2 layout. */
+/** Buyer site visits — Figma Card/Visit v2 (`VisitCard`). */
 export function VisitsPanel() {
   const router = useRouter();
   const { visits, userEmail, properties, rescheduleVisit, cancelVisit, refreshVisits } = useApp();
@@ -163,83 +162,36 @@ export function VisitsPanel() {
         }
         renderItem={({ item }) => {
           const p = propertyById.get(item.propertyId);
-          const canChange = tab === "upcoming";
           const parts = dateBlockParts(item.visitDate);
-          const place = p ? `${p.locality}, ${p.city}` : null;
-
           return (
-            <View style={styles.card}>
-              <Pressable
-                onPress={() => router.push({ pathname: "/property/[id]", params: { id: item.propertyId } })}
-                accessibilityRole="button"
-                style={styles.main}
-              >
-                <View style={styles.dateBlock}>
-                  <Text style={styles.dateMonth}>{parts.month}</Text>
-                  <Text style={styles.dateDay}>{parts.day}</Text>
-                  <Text style={styles.dateWeekday}>{parts.weekday}</Text>
-                  <View style={styles.timePill}>
-                    <Text style={styles.timeText} numberOfLines={1}>
-                      {item.visitTime}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.copy}>
-                  <StatusBadge label={VISIT_STATUS_LABEL[item.status]} tone={VISIT_BADGE_TONE[item.status]} />
-                  <Text style={styles.title} numberOfLines={2}>
-                    {p?.title ?? item.propertyTitle}
-                  </Text>
-                  <View style={styles.placeRow}>
-                    <View style={styles.thumb}>
-                      {p?.images[0] ? (
-                        <Image source={{ uri: p.images[0] }} style={StyleSheet.absoluteFill} contentFit="cover" />
-                      ) : (
-                        <Home size={14} color={colors.inkMuted} />
-                      )}
-                    </View>
-                    {place ? (
-                      <Text style={styles.meta} numberOfLines={1}>
-                        {place}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-              </Pressable>
-
-              {canChange ? (
-                <View style={styles.actions}>
-                  <Pressable
-                    onPress={() => {
-                      if (p?.ownerPhone) void Linking.openURL(`tel:${p.ownerPhone.replace(/\s/g, "")}`);
-                      else toast("No phone number on this listing");
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Call"
-                    style={styles.actionBtn}
-                  >
-                    <Phone size={16} color={colors.ink} />
-                    <Text style={styles.actionLabel}>Call</Text>
-                  </Pressable>
-                  <View style={styles.actionDivider} />
-                  <Pressable
-                    onPress={() => openReschedule(item)}
-                    accessibilityRole="button"
-                    style={styles.actionBtn}
-                  >
-                    <Text style={styles.actionAccent}>Reschedule</Text>
-                  </Pressable>
-                  <View style={styles.actionDivider} />
-                  <Pressable
-                    onPress={() => confirmCancel(item)}
-                    accessibilityRole="button"
-                    style={styles.actionBtn}
-                  >
-                    <Text style={styles.actionMuted}>Cancel</Text>
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
+            <VisitCard
+              month={parts.month}
+              day={parts.day}
+              weekday={parts.weekday}
+              time={item.visitTime}
+              status={VISIT_STATUS_LABEL[item.status]}
+              statusTone={VISIT_BADGE_TONE[item.status]}
+              title={p?.title ?? item.propertyTitle}
+              place={p ? `${p.locality}, ${p.city}` : null}
+              image={p?.images[0]}
+              onPress={() => router.push({ pathname: "/property/[id]", params: { id: item.propertyId } })}
+              actions={
+                tab === "upcoming"
+                  ? [
+                      {
+                        label: "Call",
+                        icon: Phone,
+                        onPress: () => {
+                          if (p?.ownerPhone) void Linking.openURL(`tel:${p.ownerPhone.replace(/\s/g, "")}`);
+                          else toast("No phone number on this listing");
+                        },
+                      },
+                      { label: "Reschedule", tone: "primary", onPress: () => openReschedule(item) },
+                      { label: "Cancel", tone: "muted", onPress: () => confirmCancel(item) },
+                    ]
+                  : []
+              }
+            />
           );
         }}
       />
@@ -272,81 +224,14 @@ const styles = StyleSheet.create({
   segment: {
     flexDirection: "row",
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingBottom: spacing.md,
   },
   list: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingBottom: spacing["4xl"],
     gap: spacing.md,
     flexGrow: 1,
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden",
-  },
-  main: {
-    flexDirection: "row",
-    gap: spacing.md,
-    padding: spacing.md,
-  },
-  dateBlock: {
-    width: 72,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-    paddingHorizontal: spacing.xs,
-    gap: 2,
-  },
-  dateMonth: { ...type.micro, color: colors.onPrimaryMuted, letterSpacing: 0.6 },
-  dateDay: { ...type.title, color: colors.onPrimary, lineHeight: 28 },
-  dateWeekday: { ...type.caption, color: colors.onPrimaryMuted },
-  timePill: {
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    maxWidth: "100%",
-  },
-  timeText: { ...type.micro, color: colors.primary, fontWeight: "700" },
-  copy: { flex: 1, gap: spacing.sm, minWidth: 0 },
-  title: { ...type.emphasis, color: colors.ink },
-  placeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  thumb: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.xs,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceSubtle,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  meta: { ...type.caption, color: colors.inkMuted, flex: 1 },
-  actions: {
-    flexDirection: "row",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  actionBtn: {
-    flex: 1,
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.xs,
-  },
-  actionDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  actionLabel: { ...type.label, color: colors.ink },
-  actionAccent: { ...type.label, color: colors.accent, fontFamily: "Inter_600SemiBold", fontWeight: "600" },
-  actionMuted: { ...type.label, color: colors.inkMuted },
   sheetBody: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg, gap: spacing.xl },
 });
