@@ -22,6 +22,8 @@ export const SHEET_OVERLAP = 24;
 
 interface PropertyGalleryProps {
   images: string[];
+  /** Open a photo in the shared /photos viewer. Falls back to the built-in modal. */
+  onOpenPhoto?: (index: number) => void;
 }
 
 function Counter({ index, total, bottom }: { index: number; total: number; bottom: number }) {
@@ -45,7 +47,7 @@ function Counter({ index, total, bottom }: { index: number; total: number; botto
   );
 }
 
-export function PropertyGallery({ images }: PropertyGalleryProps) {
+export function PropertyGallery({ images, onOpenPhoto }: PropertyGalleryProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
@@ -85,7 +87,7 @@ export function PropertyGallery({ images }: PropertyGalleryProps) {
         {images.map((uri, i) => (
           <Pressable
             key={`${uri}-${i}`}
-            onPress={() => setViewer(true)}
+            onPress={() => (onOpenPhoto ? onOpenPhoto(i) : setViewer(true))}
             accessibilityRole="imagebutton"
             accessibilityLabel={`Photo ${i + 1} of ${images.length}. Open full screen`}
           >

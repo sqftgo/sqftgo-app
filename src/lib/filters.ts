@@ -189,7 +189,7 @@ export function isRentLikePurpose(purpose: PurposeFilter): boolean {
 }
 
 /** Build ascending unique stops across a range (Amazon-style digit steps). */
-function buildStops(parts: Array<number | readonly number[]>): number[] {
+function buildStops(parts: (number | readonly number[])[]): number[] {
   const out: number[] = [];
   for (const part of parts) {
     if (typeof part === "number") out.push(part);

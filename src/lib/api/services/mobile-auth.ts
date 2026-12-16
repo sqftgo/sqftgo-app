@@ -1,10 +1,9 @@
-import { getTokens } from "@/lib/api/auth-token";
+import { getTokens, setTokens } from "@/lib/api/auth-token";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { mobileAuthConfigured, SUPABASE_KEY, SUPABASE_URL } from "@/lib/api/supabase";
 import { nationalDigits, validateMobile } from "@/lib/phone";
 import { parseServiceAccess, type ServiceAccess } from "@/lib/service-access";
-import type { AuthLoginResponse } from "@/lib/api/services/auth";
-import { setTokens } from "@/lib/api/auth-token";
+import { normalizeAuthUser, type AuthLoginResponse } from "@/lib/api/services/auth";
 import { userFacingError } from "@/lib/errors";
 
 export type AccountGate = {
@@ -158,6 +157,8 @@ export async function apiSendAuthMobileOtp(input: {
     return await apiFetch<OtpSendResult>("/api/auth/mobile/otp/send", {
       method: "POST",
       public: true,
+      // OTP send is not idempotent — retry can deliver a second code.
+      timeoutMs: 20_000,
       body: {
         purpose: input.purpose,
         countryCode: countryDigitsSafe(input.countryCode),
@@ -219,22 +220,27 @@ export async function apiMobileLogin(input: {
 }): Promise<AuthLoginResponse> {
   const problem = validateMobile(input.countryCode, input.mobileNumber);
   if (problem) throw new Error(problem);
-  const res = await apiFetch<AuthLoginResponse>("/api/auth/mobile/login", {
-    method: "POST",
-    public: true,
-    body: {
-      countryCode: countryDigitsSafe(input.countryCode),
-      mobileNumber: nationalDigits(input.countryCode, input.mobileNumber),
-      code: input.code.trim(),
-    },
-  });
-  if (res.accessToken) {
-    await setTokens({
-      accessToken: res.accessToken,
-      refreshToken: res.refreshToken ?? null,
-      expiresAt: res.expiresAt ?? null,
-    });
+  const res = normalizeAuthUser(
+    await apiFetch<AuthLoginResponse>("/api/auth/mobile/login", {
+      method: "POST",
+      public: true,
+      // OTP verify is single-use — retry after timeout burns the code.
+      timeoutMs: 20_000,
+      body: {
+        countryCode: countryDigitsSafe(input.countryCode),
+        mobileNumber: nationalDigits(input.countryCode, input.mobileNumber),
+        code: input.code.trim(),
+      },
+    }),
+  );
+  if (!res.accessToken) {
+    throw new ApiError("Sign-in did not return a session. Please try again.", 502);
   }
+  await setTokens({
+    accessToken: res.accessToken,
+    refreshToken: res.refreshToken ?? null,
+    expiresAt: res.expiresAt ?? null,
+  });
   return res;
 }
 
@@ -245,15 +251,30 @@ function countryDigitsSafe(countryCode: string): string {
 function mapApiError(e: unknown): { ok: false; message: string; code?: string; resendAfterSeconds?: number } {
   if (e instanceof ApiError) {
     const body = e.body as { message?: string; error?: string; code?: string; resendAfterSeconds?: number } | null;
+    const code = body?.code;
+    if (code === "delivery_unconfigured") {
+      return {
+        ok: false,
+        code,
+        message: "WhatsApp codes aren't available right now. Sign in with email instead, or try again later.",
+        resendAfterSeconds: body?.resendAfterSeconds,
+      };
+    }
     return {
       ok: false,
-      code: body?.code,
-      message: userFacingError(e, "Request failed."),
+      code,
+      message: userFacingError(e, "Request failed.", {
+        authCredential: true,
+        credentialFallback: "Invalid code. Please try again.",
+      }),
       resendAfterSeconds: body?.resendAfterSeconds,
     };
   }
   return {
     ok: false,
-    message: userFacingError(e, "Request failed."),
+    message: userFacingError(e, "Request failed.", {
+      authCredential: true,
+      credentialFallback: "Invalid code. Please try again.",
+    }),
   };
 }

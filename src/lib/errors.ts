@@ -26,8 +26,9 @@ const GENERIC_BY_STATUS: Record<number, string> = {
   408: "Request timed out. Please try again.",
   409: "This conflicts with existing data. Refresh and try again.",
   429: "Too many attempts. Please wait a moment and try again.",
-  502: "A payment or upstream service failed. Please try again.",
+  502: "The server had a temporary problem. Please try again.",
   503: "Service temporarily unavailable. Please try again shortly.",
+  504: "The server took too long to respond. Please try again.",
 };
 
 /** Heuristic: Supabase / Postgres / stack dumps that must never reach the UI. */
@@ -61,16 +62,39 @@ export function toPublicErrorMessage(message: string, status = 400): string {
 /**
  * Map thrown errors to short, user-safe copy.
  * Never surfaces stack traces or raw HTML.
+ *
+ * Pass `authCredential: true` for sign-in / sign-up / OTP so 401 keeps
+ * credential copy instead of the session-expired copy used for authenticated
+ * API calls. Use `credentialFallback` for OTP ("Invalid code…") vs password.
  */
 export function userFacingError(
   error: unknown,
   fallback: string = GENERIC_SERVER_ERROR,
+  options?: { authCredential?: boolean; credentialFallback?: string },
 ): string {
   const api = getApiError(error);
   if (api) {
     if (api.status === 0) return GENERIC_BY_STATUS[0];
-    if (api.status === 401) return GENERIC_BY_STATUS[401];
-    if (api.status === 403) return GENERIC_BY_STATUS[403];
+    if (api.status === 401) {
+      if (options?.authCredential) {
+        return toPublicErrorMessage(
+          api.message?.trim() ||
+            options.credentialFallback ||
+            "Invalid email or password.",
+          400,
+        );
+      }
+      return GENERIC_BY_STATUS[401];
+    }
+    if (api.status === 403) {
+      if (options?.authCredential) {
+        return toPublicErrorMessage(
+          api.message?.trim() || "This account is suspended. Contact support.",
+          403,
+        );
+      }
+      return GENERIC_BY_STATUS[403];
+    }
     if (api.status === 404) return GENERIC_BY_STATUS[404];
     if (api.status === 429) {
       return toPublicErrorMessage(api.message || GENERIC_BY_STATUS[429], 429);

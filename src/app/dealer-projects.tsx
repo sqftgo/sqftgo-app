@@ -9,6 +9,7 @@ import {
   Button,
   ChipGroup,
   ErrorState,
+  IconButton,
   ListSkeleton,
   Screen,
   StatusBadge,
@@ -40,15 +41,14 @@ export default function DealerProjectsScreen() {
     queryFn: () => apiListProjects({ mine: true, limit: 100 }),
     enabled: isApiMode,
   });
-  const items = query.data ?? [];
   const [filter, setFilter] = useState<ProjectFilter>(
     FILTERS.includes(params.status as ProjectFilter) ? (params.status as ProjectFilter) : "All",
   );
 
-  const filtered = useMemo(
-    () => (filter === "All" ? items : items.filter((p) => p.status === filter)),
-    [items, filter],
-  );
+  const filtered = useMemo(() => {
+    const items = query.data ?? [];
+    return filter === "All" ? items : items.filter((p) => p.status === filter);
+  }, [query.data, filter]);
 
   const replace = (updated: Project) =>
     queryClient.setQueryData<Project[]>(MINE_KEY, (prev) => prev?.map((p) => (p.id === updated.id ? updated : p)));
@@ -96,9 +96,12 @@ export default function DealerProjectsScreen() {
   return (
     <Screen
       title="My projects"
-      actions={[addAction]}
+      variant="navy"
+      rightAction={
+        <IconButton icon={Plus} variant="glass" accessibilityLabel={addAction.label} onPress={addAction.onPress} />
+      }
       scroll={false}
-      contentStyle={{ paddingHorizontal: spacing.lg }}
+      contentStyle={{ paddingHorizontal: spacing.xl }}
       fallbackHref={"/(dealer)" as Href}
     >
       {!isApiMode ? (
@@ -145,29 +148,29 @@ export default function DealerProjectsScreen() {
                   accessibilityHint="Opens the project editor"
                   style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.surfaceSubtle }]}
                 >
-                  <View style={styles.row}>
+                  <View style={styles.cover}>
                     {cover ? (
-                      <Image source={{ uri: cover }} style={styles.thumb} contentFit="cover" />
+                      <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
                     ) : (
-                      <View style={[styles.thumb, styles.thumbEmpty]}>
-                        <Building2 size={20} color={colors.inkMuted} />
-                      </View>
+                      <Building2 size={28} color={colors.inkMuted} />
                     )}
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={styles.title} numberOfLines={2}>
-                        {item.title}
-                      </Text>
-                      <Text style={styles.meta} numberOfLines={1}>
-                        {[item.locality, item.city].filter(Boolean).join(", ")}
-                      </Text>
-                      <Text style={styles.price}>{formatProjectPriceRange(item.priceFrom, item.priceTo)}</Text>
+                    <View style={styles.badge}>
+                      <StatusBadge label={item.status} tone={toneForStatus(item.status)} />
                     </View>
-                    <StatusBadge label={item.status} tone={toneForStatus(item.status)} />
+                  </View>
+                  <View style={styles.body}>
+                    <Text style={styles.price}>{formatProjectPriceRange(item.priceFrom, item.priceTo)}</Text>
+                    <Text style={styles.title} numberOfLines={2}>
+                      {item.title}
+                    </Text>
+                    <Text style={styles.meta} numberOfLines={1}>
+                      {[item.locality, item.city].filter(Boolean).join(", ")}
+                    </Text>
                   </View>
                   {item.status === "Rejected" && item.rejectionReason ? (
-                    <Text style={styles.rejection}>Not approved: {item.rejectionReason}</Text>
+                    <Text style={[styles.rejection, styles.inset]}>Not approved: {item.rejectionReason}</Text>
                   ) : null}
-                  <View style={styles.actions}>
+                  <View style={[styles.actions, styles.inset]}>
                     {item.status === "Draft" ? (
                       <Button label="Submit for review" size="sm" onPress={() => void handleSubmit(item)} />
                     ) : null}
@@ -192,23 +195,23 @@ export default function DealerProjectsScreen() {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: spacing.md, flexGrow: 1, paddingTop: spacing.sm, paddingBottom: spacing["3xl"] },
+  list: { gap: spacing.md, flexGrow: 1, paddingTop: spacing.lg, paddingBottom: spacing["3xl"] },
   card: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.lg,
     borderCurve: "continuous",
-    padding: spacing.md,
-    gap: spacing.md,
+    overflow: "hidden",
     boxShadow: shadow.card,
   },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
-  thumb: { width: 64, height: 64, borderRadius: radius.md },
-  thumbEmpty: { backgroundColor: colors.surfaceSubtle, alignItems: "center", justifyContent: "center" },
-  title: { ...type.emphasis, color: colors.ink },
+  cover: { height: 140, backgroundColor: colors.surfaceSubtle, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: spacing.md, left: spacing.md },
+  body: { padding: spacing.lg, gap: 2 },
+  inset: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  title: { ...type.heading, color: colors.ink },
   meta: { ...type.caption, color: colors.inkMuted },
-  price: { ...type.label, color: colors.accent, fontVariant: ["tabular-nums"] },
+  price: { ...type.heading, color: colors.accent, fontVariant: ["tabular-nums"] },
   rejection: { ...type.caption, color: colors.danger },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
 });

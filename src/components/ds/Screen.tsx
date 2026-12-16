@@ -3,6 +3,7 @@ import React from "react";
 import {
   KeyboardAvoidingView,
   Platform,
+  Text,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,8 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { IconButton } from "@/components/ds/IconButton";
+import { NavArrowLeft } from "@/components/ui/icons";
 import { ScreenNavbar, type HeaderAction } from "@/components/ui/screen-navbar";
 import { colors, spacing } from "@/theme/tokens";
 
@@ -32,6 +35,12 @@ export interface ScreenProps {
   contentStyle?: StyleProp<ViewStyle>;
   /** Where back goes when there is no history (deep links). */
   fallbackHref?: Href;
+  /** "navy" = Figma account header: navy block with rounded bottom, white title. */
+  variant?: "plain" | "navy";
+  /** Extra content inside the navy header (stats, progress, intro). */
+  hero?: React.ReactNode;
+  /** Replaces the whole navy header (dealer tabs use `DealerHeader`). */
+  customHeader?: React.ReactNode;
 }
 
 export function useBack(fallbackHref: Href = "/") {
@@ -55,12 +64,37 @@ export function Screen({
   onRefresh,
   contentStyle,
   fallbackHref,
+  variant = "plain",
+  hero,
+  customHeader,
 }: ScreenProps) {
   const back = useBack(fallbackHref);
   const insets = useSafeAreaInsets();
+  const navy = variant === "navy";
+
+  // Figma account header: navy block, back + white titles, optional hero, 28 bottom radius.
+  const navyHeader = customHeader ?? (
+    <View style={[styles.navy, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={styles.navyNav}>
+        {root ? null : <IconButton icon={NavArrowLeft} onPress={back} accessibilityLabel="Go back" />}
+        <View style={styles.flex}>
+          <Text style={styles.navyTitle} numberOfLines={1} accessibilityRole="header">
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={styles.navySubtitle} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {rightAction}
+      </View>
+      {hero}
+    </View>
+  );
 
   // Figma App header: white bar under the status bar with a bottom border.
-  const header = (
+  const header = navy ? (scroll ? null : navyHeader) : (
     <View style={[styles.header, { paddingTop: insets.top }]}>
       <ScreenNavbar
         title={title}
@@ -79,7 +113,7 @@ export function Screen({
         {scroll ? (
           <ScrollView
             style={styles.flex}
-            contentContainerStyle={[styles.content, contentStyle]}
+            contentContainerStyle={navy ? undefined : [styles.content, contentStyle]}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
@@ -89,7 +123,14 @@ export function Screen({
               ) : undefined
             }
           >
-            {children}
+            {navy ? (
+              <>
+                {navyHeader}
+                <View style={[styles.content, styles.navyContent, contentStyle]}>{children}</View>
+              </>
+            ) : (
+              children
+            )}
           </ScrollView>
         ) : (
           <View style={[styles.flex, contentStyle]}>{children}</View>
@@ -114,6 +155,19 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing["4xl"], gap: spacing.xxl },
+  navy: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xxl,
+    gap: spacing.lg,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    borderCurve: "continuous",
+  },
+  navyNav: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44 },
+  navyTitle: { fontSize: 20, lineHeight: 26, fontWeight: "700", color: colors.onPrimary },
+  navySubtitle: { fontSize: 13, lineHeight: 18, color: colors.onPrimarySubtle },
+  navyContent: { gap: spacing.lg, paddingBottom: spacing.xxl },
   footer: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,

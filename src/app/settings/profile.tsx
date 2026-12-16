@@ -4,13 +4,13 @@ import { useRouter, type Href } from "expo-router";
 import React, { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { EmptyState } from "@/components/ds";
+import { EmptyState, FormCard, HeroProgress } from "@/components/ds";
 import { Button } from "@/components/ds/Button";
 import { CityField } from "@/components/ds/CityField";
 import { Screen, useBack } from "@/components/ds/Screen";
 import { TextField } from "@/components/ds/TextField";
 import { toast } from "@/components/ds/Toast";
-import { Lock } from "@/components/ui/icons";
+import { Camera, Lock } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { initialsFromName } from "@/lib/format";
 import { formatMobile } from "@/lib/phone";
@@ -79,46 +79,91 @@ export default function EditProfileScreen() {
     );
   }
 
+  const checks = [
+    { done: name.trim().length >= 2, label: "your name" },
+    { done: Boolean(userEmail), label: "an email" },
+    { done: Boolean(profile?.phone), label: "a mobile number" },
+    { done: Boolean(city.trim()), label: "your city" },
+    { done: Boolean(bio.trim()), label: "a short intro" },
+  ];
+  const doneCount = checks.filter((c) => c.done).length;
+  const missing = checks.filter((c) => !c.done).map((c) => c.label);
+  const hint =
+    missing.length === 0
+      ? "Your profile is complete."
+      : `Add ${missing.slice(0, -1).join(", ")}${missing.length > 1 ? " and " : ""}${missing[missing.length - 1]} to finish it.`;
+
   return (
     <Screen
       title="Edit profile"
+      variant="navy"
       fallbackHref={"/settings" as Href}
-      footer={<Button label="Save changes" loading={saving} disabled={uploading} onPress={() => void save()} fullWidth />}
-    >
-      <View style={styles.avatarWrap}>
-        <Pressable
-          onPress={() => void changePhoto()}
-          disabled={uploading || !isApiMode}
-          accessibilityRole="button"
-          accessibilityLabel="Change profile photo"
-          style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.85 }]}
-        >
-          {avatar ? (
-            <Image source={{ uri: avatar }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
-          ) : (
-            <Text style={styles.initials}>{initialsFromName(name || userEmail)}</Text>
-          )}
-          {uploading ? (
-            <View style={styles.avatarOverlay}>
-              <ActivityIndicator color={colors.onAccent} />
-            </View>
-          ) : null}
-        </Pressable>
-        {isApiMode ? (
-          <View style={styles.avatarActions}>
-            <Pressable onPress={() => void changePhoto()} disabled={uploading} hitSlop={8} accessibilityRole="button">
-              <Text style={styles.link}>{avatar ? "Change photo" : "Add photo"}</Text>
+      hero={
+        <>
+          <View style={styles.identity}>
+            <Pressable
+              onPress={() => void changePhoto()}
+              disabled={uploading || !isApiMode}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+              style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.85 }]}
+            >
+              {avatar ? (
+                <Image source={{ uri: avatar }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+              ) : (
+                <Text style={styles.initials}>{initialsFromName(name || userEmail)}</Text>
+              )}
+              {uploading ? (
+                <View style={styles.avatarOverlay}>
+                  <ActivityIndicator color={colors.onAccent} />
+                </View>
+              ) : null}
             </Pressable>
-            {avatar ? (
-              <Pressable onPress={() => setAvatar(null)} disabled={uploading} hitSlop={8} accessibilityRole="button">
-                <Text style={[styles.link, { color: colors.danger }]}>Remove</Text>
-              </Pressable>
-            ) : null}
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={styles.name} numberOfLines={1}>
+                {name.trim() || "Your name"}
+              </Text>
+              {isApiMode ? (
+                <View style={styles.photoActions}>
+                  <Pressable
+                    onPress={() => void changePhoto()}
+                    disabled={uploading}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    style={styles.photoLink}
+                  >
+                    <Camera size={16} color={colors.onPrimaryHighlight} />
+                    <Text style={styles.photoLinkText}>{avatar ? "Change photo" : "Add photo"}</Text>
+                  </Pressable>
+                  {avatar ? (
+                    <Pressable onPress={() => setAvatar(null)} disabled={uploading} hitSlop={8} accessibilityRole="button">
+                      <Text style={styles.removeText}>Remove</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
           </View>
-        ) : null}
-      </View>
-
-      <View style={{ gap: spacing.lg }}>
+          <HeroProgress
+            label={`Profile ${doneCount * 20}% complete`}
+            done={doneCount}
+            total={checks.length}
+            hint={hint}
+          />
+        </>
+      }
+      footer={
+        <Button
+          label="Save changes"
+          size="lg"
+          loading={saving}
+          disabled={uploading}
+          onPress={() => void save()}
+          fullWidth
+        />
+      }
+    >
+      <FormCard>
         <TextField
           label="Full name"
           required
@@ -133,14 +178,12 @@ export default function EditProfileScreen() {
           error={nameError}
         />
         <TextField label="Email" value={userEmail} editable={false} hint="Email can't be changed in the app." />
-        <View style={{ gap: spacing.xs }}>
-          <Text style={styles.phoneLabel}>
-            Mobile {profile?.mobileVerified ? "· verified" : "· not verified"}
+        <View style={styles.mobile}>
+          <Text style={styles.mobileLabel}>
+            Mobile <Text style={{ color: colors.danger }}>*</Text>
           </Text>
-          <Text style={styles.phoneValue}>
-            {profile?.phone
-              ? formatMobile(profile.countryCode, profile.phone)
-              : "No mobile number yet"}
+          <Text style={styles.mobileValue}>
+            {profile?.phone ? formatMobile(profile.countryCode, profile.phone) : "No mobile number yet"}
           </Text>
           <Pressable
             onPress={() =>
@@ -164,28 +207,37 @@ export default function EditProfileScreen() {
           placeholder="What are you looking for?"
           hint={`${bio.length}/${BIO_MAX}`}
         />
-      </View>
+      </FormCard>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  avatarWrap: { alignItems: "center", gap: spacing.md },
+  identity: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    backgroundColor: colors.primary,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
   avatarOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay, alignItems: "center", justifyContent: "center" },
-  initials: { ...type.hero, color: colors.onPrimary },
-  avatarActions: { flexDirection: "row", gap: spacing.xl },
-  link: { ...type.label, color: colors.accent, fontFamily: "Inter_600SemiBold", fontWeight: "600" },
-  phoneLabel: { ...type.label, color: colors.inkSecondary },
-  phoneValue: { ...type.body, color: colors.ink },
+  initials: { fontSize: 22, fontWeight: "700", color: colors.primary },
+  name: { fontSize: 18, fontWeight: "700", color: colors.onPrimary },
+  photoActions: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
+  photoLink: { flexDirection: "row", alignItems: "center", gap: 6 },
+  photoLinkText: { fontSize: 13, fontWeight: "600", color: colors.onPrimaryHighlight },
+  removeText: { fontSize: 13, fontWeight: "600", color: colors.onPrimarySubtle },
+  mobile: {
+    gap: 4,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    backgroundColor: colors.surfaceSubtle,
+  },
+  mobileLabel: { ...type.labelM, color: colors.inkSecondary },
+  mobileValue: { ...type.emphasis, color: colors.ink },
+  link: { ...type.labelM, color: colors.accent },
 });
-

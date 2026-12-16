@@ -14,6 +14,14 @@ export interface WeddingVenue {
   highlights: string[];
   description: string;
   areaNote?: string;
+  /** Short address line under the title, e.g. "Lake Pichola, Udaipur". */
+  location?: string;
+  /** Fact tiles on the venue detail screen. */
+  venueType?: string;
+  setting?: string;
+  guestStay?: string;
+  /** Extra photos after `image`; the detail gallery falls back to sibling venues' photos. */
+  gallery?: string[];
 }
 
 export interface WeddingProperty {
@@ -44,7 +52,11 @@ export const WEDDING_CATALOG: Record<string, { venues: WeddingVenue[]; propertie
           "White-marble island hotel",
           "Intimate buyout weddings"
         ],
-        "description": "18th-century marble palace hotel on an island in Lake Pichola — India's most photographed wedding address. Capacity is intimate; guests stay on the island or in sister Taj hotels."
+        "description": "An 18th-century marble palace hotel on an island in Lake Pichola, and India's most photographed wedding address. Capacity is intimate, so guests stay on the island or in sister Taj hotels.",
+        "location": "Lake Pichola, Udaipur",
+        "venueType": "Palace hotel",
+        "setting": "Lake island",
+        "guestStay": "Island or Taj hotels"
       },
       {
         "id": "udr-v2",
@@ -59,7 +71,11 @@ export const WEDDING_CATALOG: Record<string, { venues: WeddingVenue[]; propertie
           "Boat crossing for pheras",
           "Owned by the Mewar royal family"
         ],
-        "description": "A 17th-century pleasure palace on a second Lake Pichola island. It is a ceremony venue rather than a hotel — guests typically stay elsewhere in Udaipur and boat across for functions."
+        "description": "A 17th-century pleasure palace on a second Lake Pichola island. It is a ceremony venue rather than a hotel, so guests typically stay elsewhere in Udaipur and boat across for functions.",
+        "location": "Lake Pichola, Udaipur",
+        "venueType": "Island venue",
+        "setting": "Lake island",
+        "guestStay": "Hotels in the city"
       },
       {
         "id": "udr-v3",
@@ -74,7 +90,11 @@ export const WEDDING_CATALOG: Record<string, { venues: WeddingVenue[]; propertie
           "Panoramic Aravalli and city views",
           "More approachable than the Pichola cluster"
         ],
-        "description": "Reconstructed heritage palace-hotel on a hillside above Udaipur, used for palace-feel weddings that do not need a full Lake Pichola buyout."
+        "description": "Reconstructed heritage palace-hotel on a hillside above Udaipur, used for palace-feel weddings that do not need a full Lake Pichola buyout.",
+        "location": "Sisarma, Udaipur",
+        "venueType": "Heritage hotel",
+        "setting": "Aravalli hilltop",
+        "guestStay": "On-site suites"
       }
     ],
     "properties": [
@@ -870,4 +890,33 @@ export const WEDDING_CATALOG: Record<string, { venues: WeddingVenue[]; propertie
 export function weddingCatalogFor(city: string) {
   const key = Object.keys(WEDDING_CATALOG).find((k) => k.toLowerCase() === city.trim().toLowerCase());
   return key ? WEDDING_CATALOG[key] : { venues: [], properties: [] };
+}
+
+/** Venue plus the catalogue city it belongs to. */
+export function findWeddingVenue(id: string): { venue: WeddingVenue; city: string } | undefined {
+  for (const [city, catalog] of Object.entries(WEDDING_CATALOG)) {
+    const venue = catalog.venues.find((v) => v.id === id);
+    if (venue) return { venue, city };
+  }
+  return undefined;
+}
+
+/** "About 150 – 200 guests" → "150 – 200 guests"; "Function venue (stay in the city)" → "Function venue". */
+export function venueCapacityLabel(venue: WeddingVenue) {
+  return venue.capacity.replace(/^about\s+/i, "").replace(/\s*\(.*\)\s*$/, "").trim();
+}
+
+/** "Indicative ₹3–8 Cr+" → "₹3–8 Cr+". */
+export function venueTariffLabel(venue: WeddingVenue) {
+  return venue.pricePerEvent.replace(/^indicative\s+/i, "").trim();
+}
+
+/** Hero + gallery photos: the venue's own, then sibling venues in the same city (max 3). */
+export function venuePhotos(venue: WeddingVenue, city: string): string[] {
+  const own = [venue.image, ...(venue.gallery ?? [])].filter((u): u is string => Boolean(u));
+  const siblings = weddingCatalogFor(city)
+    .venues.filter((v) => v.id !== venue.id)
+    .map((v) => v.image)
+    .filter((u): u is string => Boolean(u));
+  return Array.from(new Set([...own, ...siblings])).slice(0, 3);
 }

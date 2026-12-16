@@ -5,10 +5,20 @@ import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Button, ChipGroup, ListSkeleton, Screen, SegmentedControl, StatusBadge, toast } from "@/components/ds";
+import {
+  Button,
+  ChipGroup,
+  HeroStats,
+  ListSkeleton,
+  OptionSelect,
+  SegmentedControl,
+  StatusBadge,
+  toast,
+  toneForStatus,
+} from "@/components/ds";
+import { DealerHeader } from "@/features/dealer/DealerHeader";
 import { appAlert } from "@/components/ui/app-alert";
 import { EmptyState } from "@/components/ui/empty-state";
-import { HeaderPillButton } from "@/components/ui/screen-navbar";
 import { Archive, Building2, ClipboardList, Home, Pencil, Plus, Send, Trash2 } from "@/components/ui/icons";
 import { useListings, usePlatform, useSession } from "@/hooks/domain";
 import type { Property, PropertyStatus, PropertyType } from "@/data/types";
@@ -122,89 +132,109 @@ export default function DealerPropertiesScreen() {
     toast("Moved to draft");
   };
 
+  const live = counts.get("Active") ?? 0;
+  const statusFilters = FILTERS.filter((f) => f === "All" || f === filter || (counts.get(f) ?? 0) > 0);
+
   const header = (
-    <View style={styles.header}>
-      {quota && !quota.unlimited ? (
-        <View style={[styles.quota, atCap && styles.quotaWarn]}>
-          <View style={{ flex: 1, gap: spacing.xxs }}>
-            <Text style={styles.quotaTitle}>
-              {atCap ? "No listing slots left" : `${quota.remaining} of ${quota.quota} listing slots left`}
-            </Text>
-            <Text style={styles.meta}>
-              {quota.free} free{quota.purchased ? ` + ${quota.purchased} from packs` : ""} · {quota.used} used
-            </Text>
-          </View>
-          {atCap ? (
-            <Button label="Get more" variant="secondary" onPress={() => router.push("/subscription" as Href)} />
-          ) : null}
+    <View style={styles.headerWrap}>
+      <DealerHeader title="Listings" subtitle={`${live} live listing${live === 1 ? "" : "s"}`}>
+        <HeroStats
+          items={[
+            { label: "Live", value: live, onPress: () => setFilter("Active") },
+            { label: "In review", value: counts.get("Pending Review") ?? 0, onPress: () => setFilter("Pending Review") },
+            { label: "Rejected", value: counts.get("Rejected") ?? 0, onPress: () => setFilter("Rejected") },
+          ]}
+        />
+      </DealerHeader>
+      <View style={styles.controls}>
+        <View style={styles.toolbar}>
+          <Pressable
+            onPress={() => router.push("/dealer-projects" as Href)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.toolBtn, pressed && { backgroundColor: colors.surfaceSubtle }]}
+          >
+            <Building2 size={16} color={colors.ink} />
+            <Text style={styles.toolText}>Projects</Text>
+          </Pressable>
+          {atCap ? null : (
+            <Pressable
+              onPress={() => router.push("/post-property" as Href)}
+              accessibilityRole="button"
+              accessibilityLabel="Add property"
+              style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.85 }]}
+            >
+              <Plus size={20} color={colors.onAccent} />
+            </Pressable>
+          )}
         </View>
-      ) : null}
-      <ChipGroup
-        options={FILTERS}
-        value={filter}
-        onChange={setFilter}
-        labelFor={(f) => {
-          const label = f === "All" ? "All" : (PROPERTY_STATUS_LABEL[f] ?? f);
-          const n = counts.get(f);
-          return n ? `${label} (${n})` : label;
-        }}
-      />
-      {filter !== "Draft" ? (
-        <>
-          <ChipGroup
-            options={TYPE_FILTERS}
-            value={typeFilter}
-            onChange={setTypeFilter}
-            labelFor={(t) => (t === "All" ? "All types" : t)}
-          />
-          <SegmentedControl<SortKey>
-            segments={[
-              { value: "newest", label: "Newest" },
-              { value: "price-desc", label: "Price ↓" },
-              { value: "price-asc", label: "Price ↑" },
-            ]}
-            value={sort}
-            onChange={setSort}
-          />
-        </>
-      ) : null}
+        {quota && !quota.unlimited && atCap ? (
+          <View style={[styles.quota, styles.quotaWarn]}>
+            <View style={{ flex: 1, gap: spacing.xxs }}>
+              <Text style={styles.quotaTitle}>No listing slots left</Text>
+              <Text style={styles.meta}>
+                {quota.free} free{quota.purchased ? ` + ${quota.purchased} from packs` : ""} · {quota.used} used
+              </Text>
+            </View>
+            <Button label="Get more" variant="secondary" onPress={() => router.push("/subscription" as Href)} />
+          </View>
+        ) : null}
+        <ChipGroup
+          options={statusFilters}
+          value={filter}
+          onChange={setFilter}
+          labelFor={(f) => {
+            const label = f === "All" ? "All" : (PROPERTY_STATUS_LABEL[f] ?? f);
+            return `${label} (${counts.get(f) ?? 0})`;
+          }}
+        />
+        {filter !== "Draft" ? (
+          <>
+            <OptionSelect<TypeFilter>
+              options={TYPE_FILTERS}
+              value={typeFilter}
+              onChange={setTypeFilter}
+              labelFor={(t) => (t === "All" ? "All types" : t)}
+              sheetTitle="Property type"
+            />
+            <SegmentedControl<SortKey>
+              segments={[
+                { value: "newest", label: "Newest" },
+                { value: "price-desc", label: "Price ↓" },
+                { value: "price-asc", label: "Price ↑" },
+              ]}
+              value={sort}
+              onChange={setSort}
+            />
+          </>
+        ) : null}
+      </View>
     </View>
   );
 
   return (
-    <Screen
-      title="Listings"
-      subtitle={`${mine.length} listing${mine.length === 1 ? "" : "s"}`}
-      root
-      scroll={false}
-      rightAction={
-        <HeaderPillButton icon={Building2} label="Projects" onPress={() => router.push("/dealer-projects" as Href)} />
-      }
-      actions={
-        atCap
-          ? undefined
-          : [{ icon: Plus, label: "Add property", tone: "accent", onPress: () => router.push("/post-property" as Href) }]
-      }
-    >
+    <View style={styles.root}>
       <FlatList
         data={isApiMode && mineQuery.isPending ? [] : filtered}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
         refreshing={mineQuery.isRefetching}
         onRefresh={isApiMode ? refresh : undefined}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          isApiMode && mineQuery.isPending ? (
-            <ListSkeleton rows={3} />
-          ) : (
-            <EmptyState
-              icon={ClipboardList}
-              title={filter === "All" ? "No listings yet" : `No ${(PROPERTY_STATUS_LABEL[filter as PropertyStatus] ?? filter).toLowerCase()} listings`}
-              message={filter === "Draft" ? "Drafts you save from Add property show up here." : "Add a property to start getting buyer inquiries."}
-              actionLabel={atCap ? undefined : "Add property"}
-              onAction={atCap ? undefined : () => router.push("/post-property" as Href)}
-            />
-          )
+          <View style={styles.pad}>
+            {isApiMode && mineQuery.isPending ? (
+              <ListSkeleton rows={3} />
+            ) : (
+              <EmptyState
+                icon={ClipboardList}
+                title={filter === "All" ? "No listings yet" : `No ${(PROPERTY_STATUS_LABEL[filter as PropertyStatus] ?? filter).toLowerCase()} listings`}
+                message={filter === "Draft" ? "Drafts you save from Add property show up here." : "Add a property to start getting buyer inquiries."}
+                actionLabel={atCap ? undefined : "Add property"}
+                onAction={atCap ? undefined : () => router.push("/post-property" as Href)}
+              />
+            )}
+          </View>
         }
         renderItem={({ item }) => (
           <Pressable
@@ -228,15 +258,19 @@ export default function DealerPropertiesScreen() {
                 )}
               </View>
               <View style={{ flex: 1, gap: spacing.xxs }}>
+                <View style={styles.priceRow}>
+                  <Text style={styles.price} numberOfLines={1}>
+                    {formatPriceWithPeriod(item.price, item.purpose)}
+                  </Text>
+                  <StatusBadge label={PROPERTY_STATUS_LABEL[item.status] ?? item.status} tone={toneForStatus(item.status)} />
+                </View>
                 <Text style={styles.title} numberOfLines={2}>
                   {item.title}
                 </Text>
                 <Text style={styles.meta} numberOfLines={1}>
                   {item.locality}, {item.city}
                 </Text>
-                <Text style={styles.price}>{formatPriceWithPeriod(item.price, item.purpose)}</Text>
               </View>
-              <StatusBadge label={PROPERTY_STATUS_LABEL[item.status] ?? item.status} />
             </View>
             {item.status === "Rejected" && item.rejectionReason ? (
               <Text style={styles.reject} numberOfLines={3}>
@@ -275,13 +309,38 @@ export default function DealerPropertiesScreen() {
           </Pressable>
         )}
       />
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing["3xl"], gap: spacing.md, flexGrow: 1 },
-  header: { gap: spacing.md, marginBottom: spacing.xs },
+  root: { flex: 1, backgroundColor: colors.bg },
+  list: { paddingBottom: spacing["3xl"], gap: spacing.md, flexGrow: 1 },
+  headerWrap: { gap: spacing.lg, marginBottom: spacing.xs },
+  pad: { paddingHorizontal: spacing.xl },
+  controls: { paddingHorizontal: spacing.xl, gap: spacing.md },
+  toolbar: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: spacing.sm },
+  toolBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    height: 44,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  toolText: { ...type.labelM, color: colors.ink },
+  addBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.accent,
+  },
+  priceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   quota: {
     flexDirection: "row",
     alignItems: "center",
@@ -294,6 +353,7 @@ const styles = StyleSheet.create({
   quotaWarn: { backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: colors.warningBorder },
   quotaTitle: { ...type.emphasis, color: colors.ink },
   card: {
+    marginHorizontal: spacing.xl,
     padding: spacing.md,
     gap: spacing.md,
     backgroundColor: colors.surface,
@@ -315,7 +375,7 @@ const styles = StyleSheet.create({
   },
   title: { ...type.emphasis, color: colors.ink },
   meta: { ...type.caption, color: colors.inkMuted },
-  price: { ...type.label, color: colors.accent },
+  price: { ...type.heading, color: colors.accent, flexShrink: 1 },
   reject: { ...type.caption, color: colors.danger },
   actions: { flexDirection: "row", gap: spacing.sm, alignItems: "center" },
   delete: {
