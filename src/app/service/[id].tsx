@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { handleClientError, notifySuccess } from "@/lib/handle-client-error";
 import { Image } from "expo-image";
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   Button,
@@ -18,21 +19,18 @@ import {
   TextField,
   useRequireAuth,
   PhoneField,
+  ProfileHero,
 } from "@/components/ds";
 import { appAlert } from "@/components/ui/app-alert";
 import {
-  CheckCircle,
   Clock,
   Compass,
   Globe,
   Mail,
   MapPin,
   Phone,
-  ShieldCheck,
   Star,
-  User,
 } from "@/components/ui/icons";
-import { serviceIconFor } from "@/components/ui/service-card";
 import { useApp } from "@/context/AppContext";
 import { ApiError } from "@/lib/api/client";
 import { isApiMode } from "@/lib/api/config";
@@ -46,7 +44,6 @@ import {
   apiListServicePortfolio,
   apiListServiceReviews,
 } from "@/lib/api/services/services";
-import { initialsFromName } from "@/lib/format";
 import { isDirectoryVerified, isServiceDirectoryCategory } from "@/lib/is-dealer-category";
 import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
 
@@ -73,6 +70,7 @@ export default function ServiceProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { directoryProfiles, profile: me, userEmail, serviceAccess } = useApp();
   const requireAuth = useRequireAuth();
+  const insets = useSafeAreaInsets();
 
   const cached = useMemo(() => directoryProfiles.find((d) => d.id === id), [directoryProfiles, id]);
   const remote = useQuery({
@@ -83,7 +81,7 @@ export default function ServiceProfileScreen() {
   const partner = remote.data ?? cached;
 
   const [when, setWhen] = useState(tomorrowAt11);
-  const [phone, setPhone] = useState(me?.phone ?? "");
+  const [phone, setPhone] = useState((me?.phone ?? "").replace(/^\s*\+?91[\s-]*/, ""));
   const [message, setMessage] = useState("");
   const [location, setLocation] = useState("");
   const [serviceId, setServiceId] = useState<string | null>(null);
@@ -144,6 +142,13 @@ export default function ServiceProfileScreen() {
       });
       return { ...created, message: created.message ?? null };
     },
+    onSuccess: () => {
+      setMessage("");
+      router.push({
+        pathname: "/services/booking-sent",
+        params: { id, firm: partner?.firmName ?? "" },
+      } as Href);
+    },
     onError: (e) => handleClientError(e, { title: "Couldn't send request", fallback: "Please try again." }),
   });
 
@@ -180,9 +185,7 @@ export default function ServiceProfileScreen() {
     (userEmail && partner.email?.toLowerCase() === userEmail.toLowerCase());
   const verified = isDirectoryVerified(partner);
   const logo = partner.logoUrl || partner.avatarUrl;
-  const cover = partner.coverImageUrl || partner.coverUrl;
   const mapQuery = encodeURIComponent([partner.address, partner.city, "India"].filter(Boolean).join(", "));
-  const CategoryIcon = serviceIconFor(partner.category);
   const services =
     partner.servicesOffered?.length
       ? partner.servicesOffered
@@ -195,6 +198,17 @@ export default function ServiceProfileScreen() {
   const reviews =
     typeof partner.reviewsCount === "number" && partner.reviewsCount > 0 ? partner.reviewsCount : null;
   const phoneDigits = partner.mobile?.replace(/\s/g, "") ?? "";
+
+  const back = () =>
+    router.canGoBack() ? router.back() : router.replace("/(tabs)/services" as Href);
+  const share = () => {
+    Share.share({
+      title: partner.firmName,
+      message: `${partner.firmName} (${partner.category}) on SqftGo${
+        partner.mobile ? ` · ${partner.mobile}` : ""
+      }`,
+    }).catch(() => {});
+  };
 
   const submit = () => {
     requireAuth("Sign in to request a booking with this partner.", () => {
@@ -211,52 +225,25 @@ export default function ServiceProfileScreen() {
   };
 
   return (
-    <Screen title={partner.firmName} subtitle={partner.category} fallbackHref="/(tabs)/services">
-      {cover ? (
-        <View style={styles.cover}>
-          <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <View style={styles.coverScrim} />
-        </View>
-      ) : null}
-
-      <View style={styles.headerCard}>
-        <View style={styles.logo}>
-          {logo ? (
-            <Image source={{ uri: logo }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          ) : (
-            <Text style={styles.initials}>{initialsFromName(partner.firmName || partner.ownerName)}</Text>
-          )}
-        </View>
-        <View style={styles.headerText}>
-          <View style={styles.categoryRow}>
-            <View style={styles.categoryIcon}>
-              <CategoryIcon size={14} color={colors.accent} strokeWidth={2} />
-            </View>
-            <Text style={styles.category}>{partner.category}</Text>
-          </View>
-          <Text style={styles.firm}>{partner.firmName}</Text>
-          {partner.ownerName ? (
-            <View style={styles.ownerRow}>
-              <User size={13} color={colors.inkMuted} />
-              <Text style={styles.owner}>
-                Principal · {partner.ownerName}
-                {partner.city ? ` · ${partner.city}` : ""}
-              </Text>
-            </View>
-          ) : partner.city ? (
-            <Text style={styles.owner}>{partner.city}, Bharat</Text>
-          ) : null}
-          {verified ? (
-            <View style={styles.verified}>
-              <ShieldCheck size={14} color={colors.success} />
-              <Text style={styles.verifiedText}>Verified by SqftGo</Text>
-            </View>
-          ) : (
-            <Text style={styles.directoryBadge}>Directory listing</Text>
-          )}
-        </View>
-      </View>
-
+    <View style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
+      >
+      <ProfileHero
+        onBack={back}
+        onShare={share}
+        avatar="tile"
+        imageUri={logo}
+        name={partner.firmName || partner.ownerName}
+        eyebrow={partner.category}
+        subtitle={partner.ownerName ? `Principal · ${partner.ownerName}` : null}
+        badges={verified ? ["Verified"] : []}
+        location={partner.city ? `${partner.city}, Bharat` : null}
+      />
+      <View style={styles.content}>
       {(phoneDigits || partner.email) && !isOwner ? (
         <View style={styles.quickActions}>
           {phoneDigits ? (
@@ -287,14 +274,14 @@ export default function ServiceProfileScreen() {
       ) : null}
 
       {partner.description ? (
-        <View style={styles.block}>
+        <View style={[styles.card, styles.aboutCard]}>
           <Text style={styles.blockTitle}>About the business</Text>
           <Text style={styles.body}>{partner.description}</Text>
         </View>
       ) : null}
 
       <View style={styles.block}>
-        <Text style={styles.blockTitle}>Business credentials</Text>
+        <Text style={styles.sectionTitle}>Business credentials</Text>
         <View style={styles.credGrid}>
           <View style={styles.credItem}>
             <Text style={styles.credLabel}>Experience</Text>
@@ -376,45 +363,9 @@ export default function ServiceProfileScreen() {
         </View>
       ) : null}
 
-      {!isOwner ? (
-        <View style={styles.card}>
-          <Text style={styles.blockTitle}>Write a review</Text>
-          <View style={styles.chips}>
-            {[5, 4, 3, 2, 1].map((n) => (
-              <Chip
-                key={n}
-                label={`${n}★`}
-                selected={reviewRating === n}
-                onPress={() => setReviewRating(n)}
-              />
-            ))}
-          </View>
-          <TextField
-            label="Your experience"
-            multiline
-            maxLength={2000}
-            value={reviewBody}
-            onChangeText={setReviewBody}
-            placeholder="At least a few words about the service"
-          />
-          <Button
-            label="Submit review"
-            variant="secondary"
-            loading={reviewMutation.isPending}
-            onPress={() => {
-              if (reviewBody.trim().length < 5) {
-                appAlert("Add more detail", "Write at least a short review.");
-                return;
-              }
-              requireAuth("Sign in to leave a review.", () => reviewMutation.mutate());
-            }}
-          />
-        </View>
-      ) : null}
-
       {services.length > 0 ? (
         <View style={styles.block}>
-          <Text style={styles.blockTitle}>Services offered</Text>
+          <Text style={styles.sectionTitle}>Services offered</Text>
           <View style={styles.chips}>
             {services.map((s) => (
               <View key={s} style={styles.chip}>
@@ -437,7 +388,9 @@ export default function ServiceProfileScreen() {
         </View>
       ) : null}
 
-      <ListSection title="Business contacts">
+      <View style={styles.block}>
+      <Text style={styles.sectionTitle}>Business contacts</Text>
+      <ListSection>
         {partner.address || partner.city ? (
           <ListRow
             icon={MapPin}
@@ -463,6 +416,7 @@ export default function ServiceProfileScreen() {
           />
         ) : null}
       </ListSection>
+      </View>
 
       {isOwner ? (
         <View style={styles.card}>
@@ -474,15 +428,6 @@ export default function ServiceProfileScreen() {
               router.push((serviceAccess === "approved" ? "/services/dashboard" : "/services/manage") as Href)
             }
           />
-        </View>
-      ) : booking.isSuccess ? (
-        <View style={[styles.card, styles.success]}>
-          <CheckCircle size={28} color={colors.success} />
-          <Text style={styles.blockTitle}>Request sent</Text>
-          <Text style={styles.muted}>
-            {partner.firmName} will confirm your visit. Track it in your service bookings.
-          </Text>
-          <Button label="View my bookings" variant="secondary" onPress={() => router.push("/my-service-bookings")} />
         </View>
       ) : (
         <View style={styles.card}>
@@ -530,65 +475,54 @@ export default function ServiceProfileScreen() {
           <Button label="Request booking" size="lg" loading={booking.isPending} onPress={submit} />
         </View>
       )}
-    </Screen>
+
+      {!isOwner ? (
+        <View style={styles.card}>
+          <Text style={styles.blockTitle}>Write a review</Text>
+          <View style={styles.chips}>
+            {[5, 4, 3, 2, 1].map((n) => (
+              <Chip
+                key={n}
+                label={`${n}★`}
+                selected={reviewRating === n}
+                onPress={() => setReviewRating(n)}
+              />
+            ))}
+          </View>
+          <TextField
+            label="Your experience"
+            multiline
+            maxLength={2000}
+            value={reviewBody}
+            onChangeText={setReviewBody}
+            placeholder="At least a few words about the service"
+          />
+          <Button
+            label="Submit review"
+            variant="secondary"
+            loading={reviewMutation.isPending}
+            onPress={() => {
+              if (reviewBody.trim().length < 5) {
+                appAlert("Add more detail", "Write at least a short review.");
+                return;
+              }
+              requireAuth("Sign in to leave a review.", () => reviewMutation.mutate());
+            }}
+          />
+        </View>
+      ) : null}
+
+      </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  cover: {
-    height: 120,
-    marginHorizontal: -spacing.lg,
-    marginTop: -spacing.md,
-    marginBottom: spacing.sm,
-    backgroundColor: colors.primary,
-    overflow: "hidden",
-  },
-  coverScrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(27, 56, 100, 0.25)",
-  },
-  headerCard: {
-    flexDirection: "row",
-    gap: spacing.lg,
-    alignItems: "flex-start",
-    padding: spacing.md,
-    borderRadius: radius.xl,
-    borderCurve: "continuous",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    boxShadow: shadow.card,
-  },
-  logo: {
-    width: 76,
-    height: 76,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    overflow: "hidden",
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  initials: { ...type.title, color: colors.onPrimary },
-  headerText: { flex: 1, gap: spacing.xxs },
-  categoryRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  categoryIcon: {
-    width: 22,
-    height: 22,
-    borderRadius: radius.xs,
-    backgroundColor: colors.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  category: { ...type.caption, color: colors.accent, fontWeight: "600" },
-  firm: { ...type.title, color: colors.ink },
-  ownerRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
-  owner: { ...type.body, color: colors.inkSecondary, flex: 1 },
-  verified: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },
-  verifiedText: { ...type.label, color: colors.success },
-  directoryBadge: { ...type.caption, color: colors.inkMuted, marginTop: spacing.xs },
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, gap: spacing.xl },
+  aboutCard: { gap: spacing.sm, boxShadow: undefined },
+  sectionTitle: { ...type.headingL, color: colors.ink },
   quickActions: { flexDirection: "row", gap: spacing.sm },
   quickBtn: {
     flex: 1,
@@ -623,7 +557,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
     borderCurve: "continuous",
-    backgroundColor: colors.surfaceSubtle,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -657,14 +591,13 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chip: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceSubtle,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chipText: { ...type.label, color: colors.inkSecondary },
+  chipText: { ...type.labelM, color: colors.inkSecondary },
   hourRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   hourText: { ...type.body, color: colors.inkSecondary },
   card: {
