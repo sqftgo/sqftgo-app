@@ -1,22 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
   BarChart,
   ChipGroup,
   DonutChart,
   ErrorState,
-  ListRow,
-  ListSection,
   ListSkeleton,
+  OptionSelect,
   Screen,
-  StatTile,
-  StatTileRow,
 } from "@/components/ds";
 import { EmptyState } from "@/components/ui/empty-state";
-import { BarChart3 } from "@/components/ui/icons";
+import { BarChart3, Calendar, ChevronRight, ClipboardList, Home, MessageSquare } from "@/components/ui/icons";
+import { DealerHeader } from "@/features/dealer/DealerHeader";
 import { useApp } from "@/context/AppContext";
 import { formatIndianPrice } from "@/lib/format";
 import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
@@ -125,13 +123,46 @@ export default function DealerAnalyticsScreen() {
     [filteredListings],
   );
 
+  const statTiles = filteredKpis
+    ? [
+        {
+          icon: ClipboardList,
+          label: "Your listings",
+          value: filteredKpis.listings,
+          hint: `${filteredKpis.active} live`,
+          href: "/(dealer)/properties",
+        },
+        { icon: Home, label: "Active live", value: filteredKpis.active, href: "/(dealer)/properties" },
+        { icon: MessageSquare, label: "Inquiries", value: filteredKpis.inquiries, href: "/(dealer)/inquiries" },
+        {
+          icon: Calendar,
+          label: "Site visits",
+          value: filteredKpis.visits ?? "—",
+          hint: filtersActive
+            ? "Not filterable by listing"
+            : `${data?.visitsPending ?? 0} pending · ${data?.visitsConfirmed ?? 0} confirmed`,
+          href: "/manage-visits",
+        },
+      ]
+    : [];
+
   return (
     <Screen
       title="Analytics"
       root
+      variant="navy"
       refreshing={query.isRefetching}
       onRefresh={() => void query.refetch()}
-      contentStyle={{ gap: spacing.lg }}
+      customHeader={
+        <DealerHeader title="Analytics" subtitle="Performance of your listings">
+          {filteredKpis ? (
+            <View style={styles.valueCard}>
+              <Text style={styles.valueLabel}>Inventory value</Text>
+              <Text style={styles.value}>{formatIndianPrice(filteredKpis.value)}</Text>
+            </View>
+          ) : null}
+        </DealerHeader>
+      }
     >
       {query.isPending ? (
         <ListSkeleton rows={4} />
@@ -157,42 +188,41 @@ export default function DealerAnalyticsScreen() {
             labelFor={(s) => (s === "All" ? "All statuses" : s)}
           />
           {typeOptions.length > 1 ? (
-            <ChipGroup options={typeOptions} value={typeFilter} onChange={setTypeFilter} labelFor={(t) => (t === "All" ? "All types" : t)} />
+            <OptionSelect
+              options={typeOptions}
+              value={typeFilter}
+              onChange={setTypeFilter}
+              labelFor={(t) => (t === "All" ? "All types" : t)}
+              sheetTitle="Property type"
+            />
           ) : null}
 
-          {filteredKpis ? (
-            <StatTileRow wrap>
-              <StatTile
-                label="Your listings"
-                value={filteredKpis.listings}
-                hint={`${filteredKpis.active} live`}
-                onPress={() => router.push("/(dealer)/properties")}
-              />
-              <StatTile
-                label="Active live"
-                value={filteredKpis.active}
-                onPress={() => router.push("/(dealer)/properties")}
-              />
-              <StatTile
-                label="Inquiries"
-                value={filteredKpis.inquiries}
-                onPress={() => router.push("/(dealer)/inquiries")}
-              />
-              <StatTile
-                label="Site visits"
-                value={filteredKpis.visits ?? "—"}
-                hint={
-                  filtersActive
-                    ? "Not filterable by listing"
-                    : data.visitsPending > 0
-                      ? `${data.visitsPending} to confirm`
-                      : `${data.visitsConfirmed} confirmed`
-                }
-                onPress={() => router.push("/manage-visits")}
-              />
-              <StatTile label="Inventory value" value={formatIndianPrice(filteredKpis.value)} />
-            </StatTileRow>
-          ) : null}
+          <View style={styles.grid}>
+            {statTiles.map((t) => (
+              <Pressable
+                key={t.label}
+                onPress={() => router.push(t.href as Href)}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.value} ${t.label}`}
+                style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}
+              >
+                <View style={styles.tileHead}>
+                  <View style={styles.tileIcon}>
+                    <t.icon size={16} color={colors.accent} />
+                  </View>
+                  <Text style={styles.tileLabel} numberOfLines={1}>
+                    {t.label}
+                  </Text>
+                </View>
+                <Text style={styles.tileValue}>{t.value}</Text>
+                {t.hint ? (
+                  <Text style={styles.tileHint} numberOfLines={1}>
+                    {t.hint}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
 
           {statusData.length > 0 ? (
             <Panel title="Listings by status">
@@ -202,28 +232,44 @@ export default function DealerAnalyticsScreen() {
 
           {!filtersActive && data.monthlyInquiries.length > 0 ? (
             <Panel title="Inquiries per month">
-              <BarChart data={data.monthlyInquiries.map((m) => ({ label: m.month, value: m.count }))} />
+              <BarChart
+                data={data.monthlyInquiries.map((m) => ({ label: m.month, value: m.count, color: colors.accent }))}
+              />
             </Panel>
           ) : null}
 
-          {cityBreakdown.length > 1 ? (
+          {cityBreakdown.length > 0 ? (
             <Panel title="Listings by city">
-              <BarChart data={cityBreakdown.map((c) => ({ label: c.city, value: c.count }))} />
+              <BarChart data={cityBreakdown.map((c) => ({ label: c.city, value: c.count, color: colors.primary }))} />
             </Panel>
           ) : null}
 
           {topListings.length > 0 ? (
-            <ListSection title="Most inquired">
-              {topListings.map((row) => (
-                <ListRow
+            <View style={styles.panel}>
+              <Text style={styles.eyebrow}>MOST INQUIRED</Text>
+              {topListings.map((row, i) => (
+                <Pressable
                   key={row.id}
-                  title={row.title}
-                  subtitle={`${row.city} · ${row.status}`}
-                  value={`${row.inquiryCount}`}
                   onPress={() => router.push({ pathname: "/property/[id]", params: { id: row.id } })}
-                />
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.rankRow, pressed && { opacity: 0.8 }]}
+                >
+                  <View style={styles.rank}>
+                    <Text style={styles.rankText}>{i + 1}</Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.rankTitle} numberOfLines={2}>
+                      {row.title}
+                    </Text>
+                    <Text style={styles.tileHint} numberOfLines={1}>
+                      {row.city} · {row.status}
+                    </Text>
+                  </View>
+                  <Text style={styles.rankValue}>{row.inquiryCount}</Text>
+                  <ChevronRight size={16} color={colors.inkMuted} />
+                </Pressable>
               ))}
-            </ListSection>
+            </View>
           ) : null}
         </>
       )}
@@ -242,5 +288,53 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     boxShadow: shadow.card,
   },
-  panelTitle: { ...type.emphasis, color: colors.ink },
+  panelTitle: { ...type.headingL, color: colors.ink },
+  valueCard: {
+    backgroundColor: "rgba(255,255,255,0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
+    borderRadius: radius.card,
+    borderCurve: "continuous",
+    padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  valueLabel: { fontSize: 13, color: colors.onPrimarySubtle },
+  value: { fontSize: 30, lineHeight: 36, fontWeight: "700", color: colors.onPrimary },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
+  tile: {
+    flexBasis: "47%",
+    flexGrow: 1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  tileHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  tileIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tileLabel: { ...type.caption, color: colors.inkSecondary, flex: 1 },
+  tileValue: { fontSize: 28, lineHeight: 34, fontWeight: "700", color: colors.ink },
+  tileHint: { ...type.caption, color: colors.inkMuted },
+  eyebrow: { ...type.micro, color: colors.inkMuted, letterSpacing: 0.6 },
+  rankRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  rank: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rankText: { fontSize: 13, fontWeight: "700", color: colors.accent },
+  rankTitle: { ...type.emphasis, color: colors.ink },
+  rankValue: { ...type.heading, color: colors.primary },
 });

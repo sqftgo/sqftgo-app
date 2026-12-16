@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { handleClientError } from "@/lib/handle-client-error";
 import React, { useMemo, useState } from "react";
 import {
@@ -17,6 +17,8 @@ import {
   Button,
   Chip,
   ChatThread,
+  HeroStats,
+  SearchField,
   Composer,
   SegmentedControl,
   StatusBadge,
@@ -25,6 +27,7 @@ import {
   toast,
   type BadgeTone,
 } from "@/components/ds";
+import { DealerHeader, useDealerData } from "@/features/dealer/DealerHeader";
 import { appAlert } from "@/components/ui/app-alert";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -33,14 +36,12 @@ import {
   Mail,
   MessageSquare,
   Phone,
-  Plus,
 } from "@/components/ui/icons";
 import {
   ModalSheet,
   ModalSheetCloseButton,
   ModalSheetHeader,
 } from "@/components/ui/modal-sheet";
-import { ScreenNavbar } from "@/components/ui/screen-navbar";
 import { useApp } from "@/context/AppContext";
 import type { Inquiry, InquiryStatus, MessageThread } from "@/data/types";
 import { formatRelativeTime, initialsFromName } from "@/lib/format";
@@ -81,6 +82,9 @@ export default function DealerInquiriesScreen() {
   );
   const [filter, setFilter] = useState<LeadFilter>("inbox");
   const [search, setSearch] = useState("");
+  const [threadSearch, setThreadSearch] = useState("");
+  const router = useRouter();
+  const visitCount = useDealerData().visits.length;
   const [replyTarget, setReplyTarget] = useState<Inquiry | null>(null);
   const [replyText, setReplyText] = useState("");
   const [replyBusy, setReplyBusy] = useState(false);
@@ -118,6 +122,13 @@ export default function DealerInquiriesScreen() {
     });
   }, [mine, filter, search]);
   const newCount = mine.filter((i) => i.status === "new").length;
+  const threads = useMemo(() => {
+    const q = threadSearch.trim().toLowerCase();
+    if (!q) return messageThreads;
+    return messageThreads.filter((t) =>
+      [t.buyerName, t.buyerEmail, t.propertyTitle, t.lastMessage].some((v) => v?.toLowerCase().includes(q)),
+    );
+  }, [messageThreads, threadSearch]);
   const unreadThreads = messageThreads.filter(
     (t) => (t.unreadCount ?? 0) > 0,
   ).length;
@@ -202,67 +213,62 @@ export default function DealerInquiriesScreen() {
   };
 
   const header = (
-    <View style={styles.header}>
-      <ScreenNavbar
-        title="Inbox"
-        actions={
-          mainTab === "messages"
-            ? [
-                {
-                  icon: Plus,
-                  label: "New message",
-                  tone: "accent",
-                  onPress: () => setComposeOpen(true),
-                },
-              ]
-            : undefined
-        }
-      />
-      <SegmentedControl<MainTab>
-        segments={[
-          { value: "leads", label: "Leads", count: newCount || undefined },
-          {
-            value: "messages",
-            label: "Messages",
-            count: unreadThreads || undefined,
-          },
-        ]}
-        value={mainTab}
-        onChange={setMainTab}
-      />
-      {mainTab === "leads" ? (
-        <View style={styles.leadTools}>
-          <TextField
-            label="Search leads"
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Buyer, listing, or message"
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          <View style={styles.filters}>
-            <Chip
-              label="Inbox"
-              selected={filter === "inbox"}
-              onPress={() => setFilter("inbox")}
+    <View style={styles.headerWrap}>
+      <DealerHeader title="Inbox" subtitle="Inquiries and messages">
+        <HeroStats
+          items={[
+            { label: "Inquiries", value: mine.length, onPress: () => setMainTab("leads") },
+            { label: "New leads", value: newCount, onPress: () => setMainTab("leads") },
+            { label: "Site visits", value: visitCount, onPress: () => router.push("/manage-visits" as Href) },
+          ]}
+        />
+      </DealerHeader>
+      <View style={styles.header}>
+        <SegmentedControl<MainTab>
+          segments={[
+            { value: "leads", label: `Inquiries ${mine.length}` },
+            { value: "messages", label: "Messages", count: unreadThreads || undefined },
+          ]}
+          value={mainTab}
+          onChange={setMainTab}
+        />
+        {mainTab === "leads" ? (
+          <View style={styles.leadTools}>
+            <Text style={styles.searchLabel}>Search leads</Text>
+            <SearchField
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Buyer, listing, or message"
+              autoCapitalize="none"
+              autoCorrect={false}
             />
-            <Chip
-              label="Archived"
-              selected={filter === "archived"}
-              onPress={() => setFilter("archived")}
+            <View style={styles.filters}>
+              <Chip label="Inbox" selected={filter === "inbox"} onPress={() => setFilter("inbox")} />
+              <Chip label="Archived" selected={filter === "archived"} onPress={() => setFilter("archived")} />
+            </View>
+          </View>
+        ) : (
+          <View style={styles.leadTools}>
+            <Text style={styles.searchLabel}>Search leads</Text>
+            <SearchField
+              value={threadSearch}
+              onChangeText={setThreadSearch}
+              placeholder="Search conversations"
+              autoCapitalize="none"
+              autoCorrect={false}
             />
           </View>
-        </View>
-      ) : null}
+        )}
+      </View>
     </View>
   );
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.root}>
-      {header}
+    <View style={styles.root}>
       {mainTab === "leads" ? (
         <FlatList
           data={leads}
+          ListHeaderComponent={header}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.list}
@@ -300,24 +306,26 @@ export default function DealerInquiriesScreen() {
                 }
                 style={[styles.card, item.status === "new" && styles.cardNew]}
               >
-                <View style={styles.cardTop}>
-                  <Text style={styles.cardTitle} numberOfLines={1}>
-                    {item.buyerName || item.buyerEmail}
-                  </Text>
-                  <StatusBadge
-                    label={INQUIRY_STATUS_LABEL[item.status]}
-                    tone={INQUIRY_TONE[item.status]}
-                  />
+                <View style={styles.leadTop}>
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{initialsFromName(item.buyerName || item.buyerEmail) || "?"}</Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.cardTitle} numberOfLines={1}>
+                      {item.buyerName || item.buyerEmail}
+                    </Text>
+                    <Text style={styles.meta} numberOfLines={2}>
+                      {item.propertyTitle}
+                      {item.createdAt ? ` · ${formatRelativeTime(item.createdAt)}` : ""}
+                    </Text>
+                  </View>
+                  <StatusBadge label={INQUIRY_STATUS_LABEL[item.status]} tone={INQUIRY_TONE[item.status]} />
                 </View>
-                <Text style={styles.meta} numberOfLines={1}>
-                  {item.propertyTitle}
-                  {item.createdAt
-                    ? ` · ${formatRelativeTime(item.createdAt)}`
-                    : ""}
-                </Text>
-                <Text style={styles.body} numberOfLines={4}>
-                  {item.message}
-                </Text>
+                <View style={styles.bubble}>
+                  <Text style={styles.bubbleText} numberOfLines={4}>
+                    {item.message}
+                  </Text>
+                </View>
                 {item.replyMessage ? (
                   <Text style={styles.reply} numberOfLines={2}>
                     You replied: {item.replyMessage}
@@ -373,7 +381,13 @@ export default function DealerInquiriesScreen() {
         />
       ) : (
         <FlatList
-          data={messageThreads}
+          data={threads}
+          ListHeaderComponent={header}
+          ListFooterComponent={
+            messageThreads.length > 0 ? (
+              <Button label="Compose message" size="lg" fullWidth onPress={() => setComposeOpen(true)} />
+            ) : null
+          }
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.list}
@@ -427,12 +441,11 @@ export default function DealerInquiriesScreen() {
                     </Text>
                   ) : null}
                   {item.lastMessage ? (
-                    <Text
-                      style={[styles.body, unread && { color: colors.ink }]}
-                      numberOfLines={2}
-                    >
-                      {item.lastMessage}
-                    </Text>
+                    <View style={styles.bubble}>
+                      <Text style={[styles.bubbleText, unread && { color: colors.ink }]} numberOfLines={2}>
+                        {item.lastMessage}
+                      </Text>
+                    </View>
                   ) : null}
                 </View>
                 {unread ? (
@@ -551,21 +564,27 @@ export default function DealerInquiriesScreen() {
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
-    paddingBottom: spacing.md,
+  headerWrap: { gap: spacing.lg, marginHorizontal: -spacing.xl },
+  header: { paddingHorizontal: spacing.xl, gap: spacing.md },
+  searchLabel: { ...type.labelM, color: colors.inkSecondary },
+  leadTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
+  bubble: {
+    marginTop: spacing.sm,
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: radius.md,
+    padding: spacing.md,
   },
-  leadTools: { gap: spacing.sm },
+  bubbleText: { ...type.body, color: colors.inkSecondary },
+  leadTools: { gap: spacing.sm, paddingBottom: spacing.xs },
   filters: { flexDirection: "row", gap: spacing.sm },
   list: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingBottom: spacing["3xl"],
     gap: spacing.md,
     flexGrow: 1,
@@ -612,7 +631,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -620,7 +639,7 @@ const styles = StyleSheet.create({
     ...type.label,
     fontFamily: "Inter_600SemiBold",
     fontWeight: "600",
-    color: colors.primary,
+    color: colors.onPrimary,
   },
   time: { ...type.caption, color: colors.inkMuted },
   unreadDot: {

@@ -1,11 +1,11 @@
 import Constants from "expo-constants";
 import { useRouter, type Href } from "expo-router";
-import React, { useState } from "react";
-import { Linking, StyleSheet, Text } from "react-native";
+import React, { useMemo, useState } from "react";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Toggle } from "@/components/ds/Toggle";
 
-import { EmptyState } from "@/components/ds";
+import { EmptyState, HeroStats } from "@/components/ds";
 import { ListRow, ListSection } from "@/components/ds/ListRow";
 import { Screen } from "@/components/ds/Screen";
 import CitySelectionModal from "@/components/ui/CitySelectionModal";
@@ -25,6 +25,8 @@ import {
   User,
 } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
+import { useMyServiceBookings } from "@/features/activity/BookingsPanel";
+import { initialsFromName } from "@/lib/format";
 import { colors, type } from "@/theme/tokens";
 
 export default function SettingsScreen() {
@@ -38,8 +40,21 @@ export default function SettingsScreen() {
     userEmail,
     isLoggedIn,
     canAccessDealerDashboard,
+    userName,
+    visits,
+    inquiries,
   } = useApp();
   const [cityOpen, setCityOpen] = useState(false);
+  const bookings = useMyServiceBookings(isLoggedIn);
+  const email = userEmail.toLowerCase();
+  const visitCount = useMemo(
+    () => visits.filter((v) => v.buyerEmail.toLowerCase() === email).length,
+    [visits, email],
+  );
+  const inquiryCount = useMemo(
+    () => inquiries.filter((i) => i.buyerEmail.toLowerCase() === email).length,
+    [inquiries, email],
+  );
 
   if (!isLoggedIn) {
     return (
@@ -83,8 +98,44 @@ export default function SettingsScreen() {
     <Toggle value={notifPrefs[key]} onChange={(v) => setNotifPrefs({ [key]: v })} accessibilityLabel={key} />
   );
 
+  const stats = [
+    { label: "Visits", value: visitCount, href: "/my-visits" },
+    { label: "Inquiries", value: inquiryCount, href: "/my-inquiries" },
+    { label: "Bookings", value: bookings.data?.length ?? 0, href: "/my-service-bookings" },
+  ];
+
   return (
-    <Screen title="Settings" fallbackHref={"/(tabs)/profile" as Href}>
+    <Screen
+      title="Settings"
+      variant="navy"
+      fallbackHref={"/(tabs)/profile" as Href}
+      hero={
+        <>
+          <Pressable
+            onPress={() => router.push("/settings/profile" as Href)}
+            accessibilityRole="button"
+            accessibilityLabel="Edit profile"
+            style={styles.profile}
+          >
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initialsFromName(userName || userEmail)}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.name} numberOfLines={1}>
+                {userName || "Your account"}
+              </Text>
+              <Text style={styles.email} numberOfLines={1}>
+                {userEmail}
+              </Text>
+              <Text style={styles.edit}>Edit profile  ›</Text>
+            </View>
+          </Pressable>
+          <HeroStats
+            items={stats.map((s) => ({ ...s, onPress: () => router.push(s.href as Href) }))}
+          />
+        </>
+      }
+    >
       <ListSection title="Account">
         <ListRow
           icon={User}
@@ -135,5 +186,18 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  profile: { flexDirection: "row", alignItems: "center", gap: 14 },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 22, fontWeight: "700", color: colors.primary },
+  name: { fontSize: 18, fontWeight: "700", color: colors.onPrimary },
+  email: { fontSize: 13, color: colors.onPrimarySubtle },
+  edit: { fontSize: 13, fontWeight: "600", color: colors.onPrimaryHighlight },
   version: { ...type.caption, color: colors.inkMuted, textAlign: "center" },
 });

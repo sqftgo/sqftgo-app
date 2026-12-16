@@ -27,6 +27,7 @@ import {
   LogOut,
   Maps,
   MessageSquare,
+  Pencil,
   Plus,
   Settings,
   Shield,
@@ -35,6 +36,7 @@ import {
   Users,
 } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
+import { DealerHeader } from "@/features/dealer/DealerHeader";
 import { useMyServiceBookings } from "@/features/activity/BookingsPanel";
 import { useMyServiceProfile } from "@/hooks/use-my-service-profile";
 import { initialsFromName } from "@/lib/format";
@@ -160,58 +162,51 @@ export default function ProfileScreen() {
   const avatarUri = canAccessDealerDashboard ? (myDirectory?.avatarUrl ?? profile?.avatar) : profile?.avatar;
   const displayName = (canAccessDealerDashboard ? myDirectory?.ownerName : undefined) || userName || userEmail;
 
-  const identity = (
-    <Pressable
-      onPress={() => go(canAccessDealerDashboard ? "/dealer-settings" : "/settings/profile")}
-      accessibilityRole="button"
-      accessibilityLabel="Edit profile"
-      style={({ pressed }) => [styles.identity, pressed && { backgroundColor: colors.surfaceSubtle }]}
-    >
-      <View style={styles.avatar}>
-        {avatarUri ? (
-          <Image source={{ uri: avatarUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
-        ) : (
-          <Text style={styles.initials}>{initialsFromName(displayName)}</Text>
-        )}
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.name} numberOfLines={1}>
-          {displayName}
-        </Text>
-        {canAccessDealerDashboard && myDirectory?.firmName ? (
-          <Text style={styles.sub} numberOfLines={1}>
-            {myDirectory.firmName}
-          </Text>
-        ) : null}
-        <Text style={styles.sub} numberOfLines={1} selectable>
-          {userEmail}
-        </Text>
-        <Text style={styles.editLink}>
-          {canAccessDealerDashboard ? "Edit business profile" : "Edit profile"}
-        </Text>
-      </View>
-    </Pressable>
-  );
-
   if (canAccessDealerDashboard) {
     return (
       <Screen
         title="Profile"
         root
-        actions={[{ icon: Settings, label: "Settings", onPress: () => go("/settings") }]}
+        variant="navy"
+        customHeader={
+          <DealerHeader title="Profile" subtitle="Account and business settings">
+            <View style={styles.dealerCard}>
+              <View style={styles.dealerRow}>
+                <View style={styles.dealerAvatar}>
+                  {avatarUri ? (
+                    <Image source={{ uri: avatarUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+                  ) : (
+                    <Text style={[styles.initials, { color: colors.primary }]}>{initialsFromName(displayName)}</Text>
+                  )}
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.dealerName} numberOfLines={1}>
+                    {displayName}
+                  </Text>
+                  {myDirectory?.firmName ? (
+                    <Text style={styles.dealerSub} numberOfLines={1}>
+                      {myDirectory.firmName}
+                    </Text>
+                  ) : null}
+                  <Text style={styles.dealerSub} numberOfLines={1} selectable>
+                    {userEmail}
+                  </Text>
+                </View>
+              </View>
+              <Button label="Edit business profile" icon={Pencil} onPress={() => go("/dealer-settings")} fullWidth />
+              {myDirectory?.id ? (
+                <Button
+                  label="View public profile"
+                  icon={Eye}
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: "/broker/[id]", params: { id: myDirectory.id } })}
+                  fullWidth
+                />
+              ) : null}
+            </View>
+          </DealerHeader>
+        }
       >
-        {identity}
-
-        {myDirectory?.id ? (
-          <Button
-            label="View public profile"
-            icon={Eye}
-            variant="secondary"
-            onPress={() => router.push({ pathname: "/broker/[id]", params: { id: myDirectory.id } })}
-            fullWidth
-          />
-        ) : null}
-
         <ListSection title="Business">
           <ListRow
             icon={Store}
@@ -219,34 +214,42 @@ export default function ProfileScreen() {
             subtitle="Firm, contact and specialties"
             onPress={() => go("/dealer-settings")}
           />
+          <ListRow icon={Shield} title="KYC & RERA" subtitle="PAN, Aadhaar and RERA ID" onPress={() => go("/dealer-kyc")} />
           <ListRow icon={CreditCard} title="Plans & billing" onPress={() => go("/subscription")} />
           <ListRow
             icon={User}
             title="Personal account"
-            subtitle="Name, password and notifications"
-            onPress={() => go("/settings")}
+            subtitle="Email, security, notifications, privacy"
+            onPress={() => go("/settings/profile")}
           />
         </ListSection>
 
         <ListSection title="Manage" footer="Shortcuts — Inbox and Analytics are also in the dealer tabs.">
           <ListRow icon={Plus} title="Add property" onPress={() => go("/post-property")} />
           <ListRow icon={Building2} title="My projects" onPress={() => go("/dealer-projects")} />
+          <ListRow icon={FileText} title="Drafts" onPress={() => go("/dealer-drafts")} />
+          <ListRow icon={Settings} title="Settings" onPress={() => go("/dealer-preferences")} />
           <ListRow icon={Calendar} title="Site visits" onPress={() => go("/manage-visits")} />
           <ListRow
             icon={MessageSquare}
             title="Inbox"
             value={openLeads > 0 ? String(openLeads) : undefined}
-            onPress={() => go("/(dealer)/inquiries")}
+            onPress={() => router.navigate("/(dealer)/inquiries" as Href)}
           />
-          <ListRow icon={BarChart3} title="Analytics" onPress={() => go("/(dealer)/analytics")} />
+          <ListRow icon={BarChart3} title="Analytics" onPress={() => router.navigate("/(dealer)/analytics" as Href)} />
           {serviceRow}
         </ListSection>
 
         {supportSection}
 
-        <ListSection>
-          <ListRow icon={LogOut} title="Sign out" destructive showChevron={false} onPress={confirmSignOut} />
-        </ListSection>
+        <Pressable
+          onPress={confirmSignOut}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.signOut, pressed && { backgroundColor: colors.dangerSoft }]}
+        >
+          <LogOut size={18} color={colors.danger} />
+          <Text style={[styles.signOutText, { color: colors.danger }]}>Sign out</Text>
+        </Pressable>
       </Screen>
     );
   }
@@ -459,6 +462,28 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  dealerCard: {
+    backgroundColor: "rgba(255,255,255,0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
+    borderRadius: radius.card,
+    borderCurve: "continuous",
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  dealerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  dealerAvatar: {
+    width: 60,
+    height: 60,
+    borderRadius: radius.md,
+    overflow: "hidden",
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dealerName: { fontSize: 18, lineHeight: 24, fontWeight: "700", color: colors.onPrimary },
+  dealerSub: { fontSize: 13, lineHeight: 18, color: colors.onPrimarySubtle },
+
   guestCard: {
     alignItems: "center",
     gap: spacing.md,
@@ -481,37 +506,7 @@ const styles = StyleSheet.create({
   guestTitle: { ...type.title, color: colors.ink, textAlign: "center" },
   guestBody: { ...type.body, color: colors.inkMuted, textAlign: "center" },
   guestActions: { alignSelf: "stretch", gap: spacing.sm, marginTop: spacing.sm },
-  identity: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.lg,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
   initials: { ...type.title, color: colors.onPrimary },
-  name: { ...type.heading, color: colors.ink },
-  sub: { ...type.caption, color: colors.inkMuted },
-  editLink: {
-    ...type.caption,
-    color: colors.accent,
-    fontFamily: "Inter_600SemiBold",
-    fontWeight: "600",
-    marginTop: 2,
-  },
   notice: {
     flexDirection: "row",
     gap: spacing.md,
