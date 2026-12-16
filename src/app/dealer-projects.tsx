@@ -40,15 +40,14 @@ export default function DealerProjectsScreen() {
     queryFn: () => apiListProjects({ mine: true, limit: 100 }),
     enabled: isApiMode,
   });
-  const items = query.data ?? [];
   const [filter, setFilter] = useState<ProjectFilter>(
     FILTERS.includes(params.status as ProjectFilter) ? (params.status as ProjectFilter) : "All",
   );
 
-  const filtered = useMemo(
-    () => (filter === "All" ? items : items.filter((p) => p.status === filter)),
-    [items, filter],
-  );
+  const filtered = useMemo(() => {
+    const items = query.data ?? [];
+    return filter === "All" ? items : items.filter((p) => p.status === filter);
+  }, [query.data, filter]);
 
   const replace = (updated: Project) =>
     queryClient.setQueryData<Project[]>(MINE_KEY, (prev) => prev?.map((p) => (p.id === updated.id ? updated : p)));

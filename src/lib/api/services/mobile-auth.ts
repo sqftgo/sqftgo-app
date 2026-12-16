@@ -1,10 +1,9 @@
-import { getTokens } from "@/lib/api/auth-token";
+import { getTokens, setTokens } from "@/lib/api/auth-token";
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { mobileAuthConfigured, SUPABASE_KEY, SUPABASE_URL } from "@/lib/api/supabase";
 import { nationalDigits, validateMobile } from "@/lib/phone";
 import { parseServiceAccess, type ServiceAccess } from "@/lib/service-access";
 import type { AuthLoginResponse } from "@/lib/api/services/auth";
-import { setTokens } from "@/lib/api/auth-token";
 import { userFacingError } from "@/lib/errors";
 
 export type AccountGate = {

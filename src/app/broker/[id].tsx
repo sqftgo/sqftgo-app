@@ -189,12 +189,12 @@ export default function BrokerDetailScreen() {
       value: v,
       onPress: undefined as undefined | (() => void),
     })),
-  ].filter(Boolean) as Array<{
+  ].filter(Boolean) as {
     icon: typeof MapPin;
     title: string;
     value?: string;
     onPress?: () => void;
-  }>;
+  }[];
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>

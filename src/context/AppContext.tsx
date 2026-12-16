@@ -66,7 +66,7 @@ import {
   mockVerifyRegisterMobileOtp,
 } from "@/lib/mock-auth-mobile-otp";
 import { mockSendMobileOtp, mockVerifyMobileOtp } from "@/lib/mock-mobile-otp";
-import { postAuthDestination, setLastPortal, setPostAuthHref } from "@/lib/post-auth";
+import { postAuthDestination, setLastPortal } from "@/lib/post-auth";
 import { type AuthPortal, type ServiceAccess, serviceProviderDenial } from "@/lib/service-access";
 import {
   apiCreateInquiry,
