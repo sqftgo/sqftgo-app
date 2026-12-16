@@ -4,6 +4,7 @@ import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/ds/Button";
 import { TextField } from "@/components/ds/TextField";
+import { PhoneField } from "@/components/ds/PhoneField";
 import { appAlert } from "@/components/ui/app-alert";
 import { Chip } from "@/components/ui/chip";
 import { CheckCircle2, MessageSquare, Phone } from "@/components/ui/icons";
@@ -180,13 +181,11 @@ export function ContactSheet({
             error={errors.message}
           />
           <TextField label="Full name" required value={name} onChangeText={setName} autoComplete="name" error={errors.name} />
-          <TextField
+          <PhoneField
             label="Phone"
             required
             value={phone}
             onChangeText={setPhone}
-            keyboardType="phone-pad"
-            autoComplete="tel"
             error={errors.phone}
           />
           <TextField

@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Button, TextField } from "@/components/ds";
+import { Button, TextField, PhoneField } from "@/components/ds";
 import { CheckCircle2 } from "@/components/ui/icons";
 import { ModalSheet, ModalSheetHeader } from "@/components/ui/modal-sheet";
 import { useApp } from "@/context/AppContext";
@@ -112,11 +112,9 @@ export function WeddingEnquirySheet({
             <Text style={styles.offline}>Enquiries need a connection to SqftGo servers.</Text>
           ) : null}
           <TextField label="Full name" required value={name} onChangeText={setName} autoComplete="name" error={errors.name} />
-          <TextField
+          <PhoneField
             label="Phone"
             required
-            keyboardType="phone-pad"
-            autoComplete="tel"
             value={phone}
             onChangeText={setPhone}
             error={errors.phone}

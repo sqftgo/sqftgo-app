@@ -2,34 +2,35 @@ import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { useRequireAuth } from "@/components/ds/AuthGate";
 import { ErrorState } from "@/components/ds/ErrorState";
-import { DestinationCard } from "@/components/destinations/destination-card";
+import { HomeCityCard, HomeDealerCard, HomeProjectCard } from "@/components/home/HomeCards";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HomePropertyPick } from "@/components/home/HomePropertyPick";
 import CitySelectionModal from "@/components/ui/CitySelectionModal";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ExpertCard } from "@/components/ui/expert-card";
-import {
-  ArrowRight,
-  Community,
-  Home as HomeIcon,
-  KeyRound,
-  Leaf,
-  MapPin,
-  Plus,
-  Shop,
-} from "@/components/ui/icons";
-import { ProjectCard } from "@/components/ui/project-card";
+import { ArrowRight, Home as HomeIcon, KeyRound, Leaf, Maps, MapPin, Plus } from "@/components/ui/icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useApp } from "@/context/AppContext";
 import { DESTINATIONS } from "@/data/destinations";
 import { apiListProjects } from "@/lib/api/services/projects";
 import type { PurposeFilter } from "@/lib/filters";
 import { isDealerCategory } from "@/lib/is-dealer-category";
-import { colors, layout, radius, shadow, spacing, type } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
+
+/** Figma Home sections: 20pt gutter, 28pt between sections. */
+const GUTTER = spacing.xl;
 
 type BrowseIntent = PurposeFilter | "commercial" | "plot";
 
@@ -43,6 +44,8 @@ function matchesCity(city: string, selected: string) {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const cardWidth = Math.min(width - GUTTER * 2, 520);
   const {
     properties,
     selectedCity,
@@ -117,8 +120,7 @@ export default function HomeScreen() {
   const categories = [
     { id: "buy", label: "Buy", icon: HomeIcon, onPress: () => selectCategory("buy") },
     { id: "rent", label: "Rent", icon: KeyRound, onPress: () => selectCategory("rent") },
-    { id: "plot", label: "Plots", icon: Community, onPress: () => selectCategory("plot") },
-    { id: "commercial", label: "Shops", icon: Shop, onPress: () => selectCategory("commercial") },
+    { id: "plot", label: "Plots", icon: Maps, onPress: () => selectCategory("plot") },
     { id: "farm", label: "Farm", icon: Leaf, onPress: () => selectCategory("farm") },
   ];
 
@@ -147,7 +149,7 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <View style={styles.pad}>
             <SectionHeader
-              title={allIndia ? "Top picks" : `Top picks in ${selectedCity}`}
+              title="Top picks"
               actionLabel={topPicks.length > 0 ? "See all" : undefined}
               onAction={topPicks.length > 0 ? () => goToExplore() : undefined}
             />
@@ -157,8 +159,10 @@ export default function HomeScreen() {
               horizontal
               data={topPicks}
               keyExtractor={(item) => item.id}
-              renderItem={({ item }) => <HomePropertyPick property={item} />}
+              renderItem={({ item }) => <HomePropertyPick property={item} width={cardWidth} />}
               showsHorizontalScrollIndicator={false}
+              snapToInterval={cardWidth + spacing.md}
+              decelerationRate="fast"
               contentContainerStyle={styles.rail}
             />
           ) : catalogLoadFailed ? (
@@ -200,14 +204,7 @@ export default function HomeScreen() {
               const listingCount = properties.filter(
                 (p) => p.status === "Active" && p.city.trim().toLowerCase() === item.name.toLowerCase(),
               ).length;
-              return (
-                <DestinationCard
-                  destination={item}
-                  variant="rail"
-                  listingCount={listingCount}
-                  browseHomes
-                />
-              );
+              return <HomeCityCard destination={item} listingCount={listingCount} />;
             }}
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.rail}
@@ -227,8 +224,10 @@ export default function HomeScreen() {
               horizontal
               data={newProjects}
               keyExtractor={(item) => item.id}
-              renderItem={({ item }) => <ProjectCard project={item} variant="compact" />}
+              renderItem={({ item }) => <HomeProjectCard project={item} style={{ width: cardWidth }} />}
               showsHorizontalScrollIndicator={false}
+              snapToInterval={cardWidth + spacing.md}
+              decelerationRate="fast"
               contentContainerStyle={styles.rail}
             />
           </View>
@@ -239,7 +238,7 @@ export default function HomeScreen() {
             <SectionHeader title="Trusted dealers" actionLabel="View all" onAction={() => router.push("/brokers" as Href)} />
             <View style={{ gap: spacing.md }}>
               {cityExperts.map((expert) => (
-                <ExpertCard key={expert.id} profile={expert} />
+                <HomeDealerCard key={expert.id} profile={expert} />
               ))}
             </View>
           </View>
@@ -253,7 +252,7 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.sellCard, pressed && { opacity: 0.92 }]}
           >
             <View style={styles.sellIcon}>
-              <Plus size={22} color={colors.onAccent} strokeWidth={2.5} />
+              <Plus size={24} color={colors.onAccent} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.sellTitle}>List your property free</Text>
@@ -261,7 +260,7 @@ export default function HomeScreen() {
                 Reach buyers and tenants in {allIndia ? "your city" : selectedCity}
               </Text>
             </View>
-            <ArrowRight size={20} color={colors.onPrimaryMuted} />
+            <ArrowRight size={20} color={colors.onPrimary} />
           </Pressable>
         </View>
       </ScrollView>
@@ -273,29 +272,28 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  scroll: { paddingBottom: spacing.xxl + spacing.lg, gap: layout.sectionGap },
-  pad: { paddingHorizontal: layout.gutter },
+  scroll: { paddingBottom: 48, gap: 28 },
+  pad: { paddingHorizontal: GUTTER },
   section: { gap: spacing.md },
-  rail: { paddingHorizontal: spacing.lg, gap: spacing.md },
+  rail: { paddingHorizontal: GUTTER, gap: spacing.md },
   sellCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     backgroundColor: colors.primary,
-    borderRadius: radius.xl,
+    borderRadius: radius.lg,
     borderCurve: "continuous",
     padding: spacing.lg,
-    boxShadow: shadow.raised,
   },
   sellIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: radius.sm,
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
     borderCurve: "continuous",
     backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
   },
   sellTitle: { ...type.emphasis, color: colors.onPrimary },
-  sellText: { ...type.caption, color: colors.onPrimaryMuted },
+  sellText: { ...type.caption, color: colors.onPrimary },
 });

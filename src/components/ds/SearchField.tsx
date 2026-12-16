@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
 import { Search, X } from "@/components/ui/icons";
-import { colors, radius, spacing, touchTarget, type } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 /** Figma search row — icon + input + optional clear. */
 export function SearchField({
@@ -19,7 +19,9 @@ export function SearchField({
 } & Omit<TextInputProps, "value" | "onChangeText" | "style">) {
   return (
     <View style={styles.wrap}>
-      <Search size={20} color={colors.inkMuted} />
+      <View style={styles.icon}>
+        <Search size={20} color={colors.inkMuted} />
+      </View>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -49,19 +51,21 @@ export function SearchField({
 
 const styles = StyleSheet.create({
   wrap: {
-    minHeight: touchTarget + 8,
+    height: 52,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+    gap: 10,
+    paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
     borderCurve: "continuous",
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
+  icon: { flexShrink: 0 },
   input: {
     flex: 1,
+    minWidth: 0,
     ...type.body,
     color: colors.ink,
     paddingVertical: spacing.sm,

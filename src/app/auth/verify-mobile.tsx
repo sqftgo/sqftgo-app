@@ -13,8 +13,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AppHeader } from "@/components/ds/AppHeader";
 import { Button } from "@/components/ds/Button";
-import { ChevronLeft } from "@/components/ui/icons";
+import { PhoneIncome } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { userFacingError } from "@/lib/errors";
 import { getLastPortal, postAuthDestination } from "@/lib/post-auth";
@@ -119,24 +120,18 @@ export default function VerifyMobileScreen() {
   }
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={styles.root}>
+    <SafeAreaView edges={["bottom"]} style={styles.root}>
+      <AppHeader
+        type="brand"
+        onBack={() => {
+          if (updating && router.canGoBack()) router.back();
+          else signOut();
+        }}
+      />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
-          <View style={styles.topRow}>
-            <Pressable
-              onPress={() => {
-                if (updating && router.canGoBack()) router.back();
-                else signOut();
-              }}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={updating ? "Back" : "Sign out"}
-              style={styles.backBtn}
-            >
-              <ChevronLeft size={18} color={colors.ink} />
-            </Pressable>
-            <Text style={styles.logo}>SqftGo</Text>
-            <View style={styles.headerSpacer} />
+          <View style={styles.iconBadge}>
+            <PhoneIncome size={32} color={colors.primary} />
           </View>
 
           <View style={styles.headingBlock}>
@@ -205,17 +200,19 @@ export default function VerifyMobileScreen() {
             </View>
           ) : (
             <View style={styles.form}>
-              <Text style={styles.label}>Mobile number</Text>
-              <View style={styles.phoneRow}>
+              <Text style={styles.label}>
+                Mobile number <Text style={styles.required}>*</Text>
+              </Text>
+              <View style={styles.phoneBox}>
                 <Pressable
                   onPress={() => setPickerOpen(true)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Country code +${country.code}`}
-                  style={styles.countryBtn}
+                  accessibilityLabel={`Country code +${country.code}, ${country.label}`}
+                  hitSlop={8}
                 >
                   <Text style={styles.countryText}>+{country.code}</Text>
-                  <Text style={styles.countryName} numberOfLines={1}>{country.label}</Text>
                 </Pressable>
+                <View style={styles.phoneDivider} />
                 <TextInput
                   value={mobile}
                   onChangeText={(value) => {
@@ -227,6 +224,7 @@ export default function VerifyMobileScreen() {
                   keyboardType="phone-pad"
                   autoComplete="tel"
                   style={styles.phoneInput}
+                  accessibilityLabel="Mobile number"
                 />
               </View>
             </View>
@@ -236,6 +234,7 @@ export default function VerifyMobileScreen() {
 
           <Button
             label={sent ? "Verify and continue" : "Send WhatsApp code"}
+            size="lg"
             loading={busy !== null}
             onPress={() => void (sent ? verify() : send())}
             fullWidth
@@ -282,53 +281,40 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: {
     flexGrow: 1,
-    paddingHorizontal: spacing.xxl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xxl,
-    gap: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing["3xl"],
+    gap: spacing.xxl,
   },
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  backBtn: {
-    width: touchTarget,
-    height: touchTarget,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+  iconBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.xl,
+    borderCurve: "continuous",
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  headerSpacer: { width: touchTarget },
-  logo: { fontFamily: fonts.logo, fontSize: 22, fontWeight: "600", color: colors.primary },
-  headingBlock: { gap: spacing.xs },
+  headingBlock: { gap: spacing.sm },
   title: { ...type.hero, color: colors.ink },
   subtitle: { ...type.body, color: colors.inkMuted },
-  form: { gap: spacing.lg },
-  label: { ...type.label, color: colors.inkSecondary },
-  phoneRow: { flexDirection: "row", gap: spacing.sm },
-  countryBtn: {
-    width: 108,
-    minHeight: touchTarget + 8,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-  },
-  countryText: { ...type.label, color: colors.ink, fontFamily: fonts.sansSemiBold, fontWeight: "600" },
-  countryName: { ...type.caption, color: colors.inkMuted },
-  phoneInput: {
-    flex: 1,
-    minHeight: touchTarget + 8,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+  form: { gap: spacing.sm },
+  label: { ...type.labelM, color: colors.inkSecondary },
+  required: { color: colors.accent },
+  phoneBox: {
+    height: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    ...type.body,
-    color: colors.ink,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
+  countryText: { ...type.body, color: colors.inkSecondary },
+  phoneDivider: { width: 1, height: 24, backgroundColor: colors.border },
+  phoneInput: { flex: 1, ...type.body, color: colors.ink, paddingVertical: 0, height: "100%" },
   codeRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
   codeCell: {
     flex: 1,
@@ -349,9 +335,9 @@ const styles = StyleSheet.create({
   resend: { alignSelf: "center" },
   resendText: { ...type.label, color: colors.accent, fontFamily: fonts.sansSemiBold, fontWeight: "600" },
   resendDisabled: { color: colors.inkMuted },
-  changeNumber: { ...type.label, color: colors.primary, textAlign: "center" },
+  changeNumber: { ...type.labelStrong, color: colors.primary, textAlign: "center" },
   error: { ...type.body, color: colors.danger },
-  signOut: { alignSelf: "center" },
+  signOut: { alignSelf: "center", paddingVertical: spacing.sm },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
   modalSheet: {
     backgroundColor: colors.surface,

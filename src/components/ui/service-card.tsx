@@ -38,7 +38,7 @@ import {
   Wrench,
   type IconComponent,
 } from "@/components/ui/icons";
-import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 /** Iconoir keys the API (or admin) may send on `serviceType.icon`. */
 const NAMED_ICONS: Record<string, IconComponent> = {
@@ -231,6 +231,7 @@ interface ServiceTileProps {
 }
 
 /** Icon-over-label tile for 4-column category grids. */
+/** Figma Services category item: 64x60 tile (navy when selected) over an 11pt label. */
 export function ServiceTile({ label, icon: Icon, onPress, selected }: ServiceTileProps) {
   return (
     <Pressable
@@ -239,37 +240,32 @@ export function ServiceTile({ label, icon: Icon, onPress, selected }: ServiceTil
       accessibilityLabel={label}
       accessibilityState={{ selected: !!selected }}
       style={({ pressed }) => ({
-        width: "25%",
+        width: 80,
         alignItems: "center",
-        gap: spacing.xs + 2,
-        paddingHorizontal: 2,
-        transform: [{ scale: pressed ? 0.96 : 1 }],
+        gap: spacing.sm,
+        opacity: pressed ? 0.85 : 1,
       })}
     >
       <View
         style={{
-          width: 58,
-          height: 58,
+          width: 64,
+          height: 60,
           borderRadius: radius.lg,
           borderCurve: "continuous",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: selected ? colors.accent : colors.accentSoft,
+          backgroundColor: selected ? colors.primary : colors.surface,
           borderWidth: 1,
-          borderColor: selected ? colors.accent : colors.accentBorder,
-          boxShadow: selected ? shadow.button : shadow.card,
+          borderColor: selected ? colors.primary : colors.border,
         }}
       >
-        <Icon size={24} color={selected ? colors.onAccent : colors.accent} strokeWidth={1.8} />
+        <Icon size={24} color={selected ? colors.onPrimary : colors.primary} />
       </View>
       <Text
         style={{
-          ...type.caption,
-          fontSize: 11.5,
-          lineHeight: 15,
+          ...(selected ? type.micro : type.captionXS),
           textAlign: "center",
-          color: selected ? colors.accent : colors.ink,
-          fontWeight: selected ? "600" : "500",
+          color: selected ? colors.ink : colors.inkSecondary,
         }}
         numberOfLines={2}
       >

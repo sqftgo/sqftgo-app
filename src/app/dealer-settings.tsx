@@ -2,7 +2,9 @@ import { Image } from "expo-image";
 import { handleClientError } from "@/lib/handle-client-error";
 import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { Toggle } from "@/components/ds/Toggle";
 
 import {
   Button,
@@ -15,6 +17,7 @@ import {
   Screen,
   TextField,
   toast,
+  PhoneField,
 } from "@/components/ds";
 import { appAlert } from "@/components/ui/app-alert";
 import { Camera, Eye, Plus, Store } from "@/components/ui/icons";
@@ -262,10 +265,10 @@ export default function BusinessProfileScreen() {
           subtitle={form.listingActive ? "Visible to buyers searching dealers" : "Hidden from the dealer directory"}
           showChevron={false}
           accessory={
-            <Switch
+            <Toggle
               value={form.listingActive}
-              onValueChange={(v) => set("listingActive", v)}
-              trackColor={{ true: colors.accent, false: colors.borderStrong }}
+              onChange={(v) => set("listingActive", v)}
+              accessibilityLabel="Show in directory"
             />
           }
         />
@@ -341,15 +344,12 @@ export default function BusinessProfileScreen() {
           autoCapitalize="words"
           error={errors.ownerName}
         />
-        <TextField
+        <PhoneField
           label="Mobile"
           required
           value={form.mobile}
           onChangeText={(v) => set("mobile", v)}
-          keyboardType="phone-pad"
           maxLength={40}
-          prefix="+91"
-          placeholder="98xxxxxxxx"
           error={errors.mobile}
         />
         <TextField
