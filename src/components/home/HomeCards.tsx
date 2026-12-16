@@ -1,10 +1,11 @@
 import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import React, { memo, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { VerticalGradient, type GradientStop } from "@/components/ds/Gradient";
-import { ArrowRight, Building2, MapPin, ShieldCheck, Star } from "@/components/ui/icons";
+import { appAlert } from "@/components/ui/app-alert";
+import { ArrowRight, Building2, ChatBubble, MapPin, NavArrowRight, Phone, ShieldCheck, Star } from "@/components/ui/icons";
 import type { DestinationHub } from "@/data/destinations";
 import type { Project } from "@/data/project";
 import type { DirectoryProfile } from "@/data/types";
@@ -198,8 +199,21 @@ export const HomeProjectCard = memo(function HomeProjectCard({
 
 const TAG_LIMIT = 2;
 
-/** Figma Card/Dealer v2 — cover with identity, 4 stats, specialities. */
-export const HomeDealerCard = memo(function HomeDealerCard({ profile }: { profile: DirectoryProfile }) {
+function openUrl(url: string, failure: string) {
+  Linking.openURL(url).catch(() => appAlert(failure, "Try again from the profile page."));
+}
+
+/**
+ * Figma Card/Dealer v2 — cover with identity, 4 stats, specialities. `actions` adds the
+ * directory row: View profile, call and WhatsApp (call/chat hide without a phone number).
+ */
+export const HomeDealerCard = memo(function HomeDealerCard({
+  profile,
+  actions,
+}: {
+  profile: DirectoryProfile;
+  actions?: boolean;
+}) {
   const router = useRouter();
   const firm = (profile.firmName || profile.ownerName || "").trim();
   const owner = (profile.ownerName || "").trim();
@@ -222,76 +236,123 @@ export const HomeDealerCard = memo(function HomeDealerCard({ profile }: { profil
     { label: "Team", value: profile.teamSize ? String(profile.teamSize) : "—" },
   ];
 
+  const phone = profile.mobile?.trim() ?? "";
+  const openProfile = () => router.push({ pathname: "/broker/[id]", params: { id: profile.id } });
+  const call = () => openUrl(`tel:${phone.replace(/\s/g, "")}`, "Unable to call");
+  const whatsapp = () =>
+    openUrl(
+      `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+        `Hello${showOwner ? ` ${owner}` : ""}, I found ${firm} on SqftGo and would like to know more.`,
+      )}`,
+      "Unable to open WhatsApp",
+    );
+
+  // The action buttons sit beside the card's main button, not inside it: a button can't hold another on web.
   return (
-    <Pressable
-      onPress={() => router.push({ pathname: "/broker/[id]", params: { id: profile.id } })}
-      accessibilityRole="button"
-      accessibilityLabel={[firm, profile.category, place, verified ? "Verified" : null].filter(Boolean).join(", ")}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-    >
-      <PhotoPanel uri={profile.coverUrl || profile.coverImageUrl} height={208}>
-        <View style={styles.photoTop}>
-          {profile.category ? <PhotoBadge label={profile.category} tone="brand" /> : <View />}
-          {verified ? <TrustPill label="Verified" /> : null}
-        </View>
-        <View style={styles.identity}>
-          <View style={styles.avatar}>
-            {avatar ? (
-              <Image source={{ uri: avatar }} style={StyleSheet.absoluteFill} contentFit="cover" />
-            ) : (
-              <Text style={styles.initials}>{initialsFromName(firm)}</Text>
-            )}
+    <View style={styles.card}>
+      <Pressable
+        onPress={openProfile}
+        accessibilityRole="button"
+        accessibilityLabel={[firm, profile.category, place, verified ? "Verified" : null].filter(Boolean).join(", ")}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <PhotoPanel uri={profile.coverUrl || profile.coverImageUrl} height={208}>
+          <View style={styles.photoTop}>
+            {profile.category ? <PhotoBadge label={profile.category} tone="brand" /> : <View />}
+            {verified ? <TrustPill label="Verified" /> : null}
           </View>
-          <View style={styles.identityCopy}>
-            <Text style={styles.dealerName} numberOfLines={1}>
-              {firm}
-            </Text>
-            {showOwner ? (
-              <Text style={styles.overlayCaption} numberOfLines={1}>
-                {owner}
+          <View style={styles.identity}>
+            <View style={styles.avatar}>
+              {avatar ? (
+                <Image source={{ uri: avatar }} style={StyleSheet.absoluteFill} contentFit="cover" />
+              ) : (
+                <Text style={styles.initials}>{initialsFromName(firm)}</Text>
+              )}
+            </View>
+            <View style={styles.identityCopy}>
+              <Text style={styles.dealerName} numberOfLines={1}>
+                {firm}
               </Text>
-            ) : null}
-            {place ? (
-              <View style={styles.row4}>
-                <MapPin size={12} color={colors.onPrimary} />
-                <Text style={styles.overlayMicro} numberOfLines={1}>
-                  {place}
+              {showOwner ? (
+                <Text style={styles.overlayCaption} numberOfLines={1}>
+                  {owner}
                 </Text>
+              ) : null}
+              {place ? (
+                <View style={styles.row4}>
+                  <MapPin size={12} color={colors.onPrimary} />
+                  <Text style={styles.overlayMicro} numberOfLines={1}>
+                    {place}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        </PhotoPanel>
+
+        <View style={styles.stats}>
+          {stats.map((s) => (
+            <View key={s.label} style={styles.stat}>
+              <View style={styles.row4}>
+                {s.star ? <Star size={16} color={colors.gold} /> : null}
+                <Text style={styles.statValue}>{s.value}</Text>
+              </View>
+              <Text style={styles.statLabel}>{s.label}</Text>
+            </View>
+          ))}
+        </View>
+
+        {tags.length > 0 ? (
+          <View style={styles.tags}>
+            {tags.slice(0, TAG_LIMIT).map((tag) => (
+              <View key={tag} style={styles.tag}>
+                <Text style={styles.tagText} numberOfLines={1}>
+                  {tag}
+                </Text>
+              </View>
+            ))}
+            {extra > 0 ? (
+              <View style={styles.tag}>
+                <Text style={styles.tagText}>+{extra}</Text>
               </View>
             ) : null}
           </View>
-        </View>
-      </PhotoPanel>
-
-      <View style={styles.stats}>
-        {stats.map((s) => (
-          <View key={s.label} style={styles.stat}>
-            <View style={styles.row4}>
-              {s.star ? <Star size={16} color={colors.gold} /> : null}
-              <Text style={styles.statValue}>{s.value}</Text>
-            </View>
-            <Text style={styles.statLabel}>{s.label}</Text>
-          </View>
-        ))}
-      </View>
-
-      {tags.length > 0 ? (
-        <View style={styles.tags}>
-          {tags.slice(0, TAG_LIMIT).map((tag) => (
-            <View key={tag} style={styles.tag}>
-              <Text style={styles.tagText} numberOfLines={1}>
-                {tag}
-              </Text>
-            </View>
-          ))}
-          {extra > 0 ? (
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>+{extra}</Text>
-            </View>
+        ) : null}
+      </Pressable>
+      {actions ? (
+        <View style={styles.actions}>
+          <Pressable
+            onPress={openProfile}
+            accessibilityRole="button"
+            accessibilityLabel={`View ${firm} profile`}
+            style={({ pressed }) => [styles.viewProfile, pressed && { backgroundColor: colors.accentPressed }]}
+          >
+            <Text style={styles.viewProfileText}>View profile</Text>
+            <NavArrowRight size={18} color={colors.onAccent} />
+          </Pressable>
+          {phone ? (
+            <>
+              <Pressable
+                onPress={call}
+                accessibilityRole="button"
+                accessibilityLabel={`Call ${firm}`}
+                style={({ pressed }) => [styles.square, styles.squareNavy, pressed && styles.pressed]}
+              >
+                <Phone size={20} color={colors.primary} />
+              </Pressable>
+              <Pressable
+                onPress={whatsapp}
+                accessibilityRole="button"
+                accessibilityLabel={`WhatsApp ${firm}`}
+                style={({ pressed }) => [styles.square, styles.squareGreen, pressed && styles.pressed]}
+              >
+                <ChatBubble size={20} color={colors.success} />
+              </Pressable>
+            </>
           ) : null}
         </View>
       ) : null}
-    </Pressable>
+    </View>
   );
 });
 
@@ -387,4 +448,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSubtle,
   },
   tagText: { ...type.caption, color: colors.inkSecondary },
+  actions: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: 14, paddingBottom: 14 },
+  viewProfile: {
+    flex: 1,
+    height: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    backgroundColor: colors.accent,
+  },
+  viewProfileText: { ...type.labelStrong, color: colors.onAccent },
+  square: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  squareNavy: { backgroundColor: colors.primarySoft },
+  squareGreen: { backgroundColor: colors.successSoft },
 });

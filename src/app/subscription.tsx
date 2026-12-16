@@ -139,6 +139,7 @@ export default function DealerSubscriptionScreen() {
   return (
     <Screen
       title="Plans & billing"
+      variant="navy"
       refreshing={query.isRefetching}
       onRefresh={() => void query.refetch()}
       contentStyle={{ gap: spacing.xl }}
@@ -167,32 +168,37 @@ export default function DealerSubscriptionScreen() {
             const isCurrent = activePlan?.id === plan.id;
             return (
               <View key={plan.id} style={[styles.plan, plan.highlighted && styles.planHighlighted]}>
-                <View style={styles.statusTop}>
-                  <Text style={styles.planName}>{plan.name}</Text>
-                  {plan.badge ? <StatusBadge label={plan.badge} tone="accent" /> : null}
+                <View style={styles.planTop}>
+                  <View style={styles.statusTop}>
+                    <Text style={styles.planName}>{plan.name}</Text>
+                    {plan.badge ? <StatusBadge label={plan.badge} tone="accent" /> : null}
+                  </View>
+                  <Text style={styles.planPrice}>
+                    {formatPlanPrice(plan.amountPaise)}
+                    <Text style={styles.planPeriod}> {plan.periodLabel}</Text>
+                  </Text>
+                  <Text style={styles.planTagline}>{plan.tagline}</Text>
                 </View>
-                <Text style={styles.planPrice}>
-                  {formatPlanPrice(plan.amountPaise)}
-                  <Text style={styles.planPeriod}> {plan.periodLabel}</Text>
-                </Text>
-                <Text style={styles.statusText}>{plan.tagline}</Text>
-                <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
+                <View style={styles.planBody}>
                   {plan.features.map((f) => (
                     <View key={f} style={styles.feature}>
-                      <Check size={16} color={colors.success} />
+                      <View style={styles.check}>
+                        <Check size={12} color={colors.success} />
+                      </View>
                       <Text style={styles.featureText}>{f}</Text>
                     </View>
                   ))}
+                  <Button
+                    label={isCurrent ? "Current plan" : `Subscribe · ${formatPlanPrice(plan.amountPaise)} ${plan.periodLabel}`}
+                    onPress={() => void startCheckout(plan.id)}
+                    loading={busyPlan === plan.id}
+                    disabled={isCurrent || !overview?.billingEnabled}
+                    variant={isCurrent ? "secondary" : "primary"}
+                    size="lg"
+                    fullWidth
+                    style={{ marginTop: spacing.sm }}
+                  />
                 </View>
-                <Button
-                  label={isCurrent ? "Current plan" : "Subscribe"}
-                  onPress={() => void startCheckout(plan.id)}
-                  loading={busyPlan === plan.id}
-                  disabled={isCurrent || !overview?.billingEnabled}
-                  variant={isCurrent ? "secondary" : "primary"}
-                  fullWidth
-                  style={{ marginTop: spacing.sm }}
-                />
               </View>
             );
           })}
@@ -268,16 +274,26 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     borderCurve: "continuous",
-    padding: spacing.lg,
-    gap: spacing.xs,
+    overflow: "hidden",
     boxShadow: shadow.card,
   },
-  planHighlighted: { borderColor: colors.accentBorder, borderWidth: 1.5 },
-  planName: { ...type.heading, color: colors.ink, flex: 1 },
-  planPrice: { ...type.title, color: colors.ink, fontVariant: ["tabular-nums"] },
-  planPeriod: { ...type.body, color: colors.inkMuted },
+  planHighlighted: { borderColor: colors.primary },
+  planTop: { backgroundColor: colors.primary, padding: spacing.lg, gap: spacing.xs },
+  planBody: { padding: spacing.lg, gap: spacing.md },
+  planName: { ...type.headingL, color: colors.onPrimary, flex: 1 },
+  planPrice: { fontSize: 30, lineHeight: 36, fontWeight: "700", color: colors.onPrimary, fontVariant: ["tabular-nums"] },
+  planPeriod: { ...type.body, color: colors.onPrimarySubtle },
+  planTagline: { ...type.body, color: colors.onPrimarySubtle },
+  check: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.successSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   feature: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   featureText: { ...type.body, color: colors.ink, flex: 1 },
 });

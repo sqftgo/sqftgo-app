@@ -3,12 +3,12 @@ import { handleClientError, notifyInfo } from "@/lib/handle-client-error";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { EmptyState } from "@/components/ds";
+import { EmptyState, FormCard, InfoBanner } from "@/components/ds";
 import { Button } from "@/components/ds/Button";
 import { Screen, useBack } from "@/components/ds/Screen";
 import { TextField } from "@/components/ds/TextField";
 import { toast } from "@/components/ds/Toast";
-import { Lock } from "@/components/ui/icons";
+import { CheckCircle, Lock } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { colors, spacing, type } from "@/theme/tokens";
 
@@ -74,10 +74,19 @@ export default function ChangePasswordScreen() {
   return (
     <Screen
       title="Change password"
+      subtitle="Keep your account safe"
+      variant="navy"
       fallbackHref={"/settings" as Href}
-      footer={<Button label="Update password" loading={saving} onPress={() => void submit()} fullWidth />}
+      hero={
+        <View style={styles.lockWrap}>
+          <View style={styles.lock}>
+            <Lock size={24} color={colors.onPrimaryHighlight} />
+          </View>
+        </View>
+      }
+      footer={<Button label="Update password" size="lg" loading={saving} onPress={() => void submit()} fullWidth />}
     >
-      <View style={{ gap: spacing.lg }}>
+      <FormCard>
         <TextField
           label="Current password"
           value={current}
@@ -108,19 +117,48 @@ export default function ChangePasswordScreen() {
           returnKeyType="go"
           onSubmitEditing={() => void submit()}
         />
-      </View>
+      </FormCard>
 
-      <View style={{ gap: spacing.xs }}>
-        <Text style={styles.caption}>Signed up with Google, or forgot your password?</Text>
+      <InfoBanner>
+        <Text style={styles.bannerText}>Signed up with Google, or forgot your password?</Text>
         <Pressable onPress={() => void sendReset()} hitSlop={8} accessibilityRole="button">
           <Text style={styles.link}>Email me a reset link</Text>
         </Pressable>
-      </View>
+      </InfoBanner>
+
+      <FormCard style={styles.tips}>
+        <Text style={styles.tipsTitle}>A strong password</Text>
+        {TIPS.map((t) => (
+          <View key={t} style={styles.tip}>
+            <CheckCircle size={18} color={colors.success} />
+            <Text style={styles.tipText}>{t}</Text>
+          </View>
+        ))}
+      </FormCard>
     </Screen>
   );
 }
 
+const TIPS = [
+  `Has at least ${MIN_PASSWORD_LENGTH} characters`,
+  "Is different from your other accounts",
+  "Is never shared, even with a dealer",
+];
+
 const styles = StyleSheet.create({
-  caption: { ...type.caption, color: colors.inkMuted },
-  link: { ...type.label, color: colors.accent, fontFamily: "Inter_600SemiBold", fontWeight: "600" },
+  lockWrap: { alignItems: "center" },
+  lock: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bannerText: { ...type.label, color: colors.inkSecondary },
+  link: { ...type.labelM, color: colors.accent, marginTop: spacing.xs },
+  tips: { gap: spacing.sm },
+  tipsTitle: { ...type.labelStrong, color: colors.ink },
+  tip: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  tipText: { ...type.caption, color: colors.inkSecondary },
 });

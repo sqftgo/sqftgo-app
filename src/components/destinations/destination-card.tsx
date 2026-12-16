@@ -1,106 +1,102 @@
-import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
-import React, { memo, useState } from "react";
+import React, { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { ArrowRight, MapPin } from "@/components/ui/icons";
+import { PhotoBadge, PhotoPanel } from "@/components/home/HomeCards";
+import { MapPin, NavArrowRight } from "@/components/ui/icons";
 import type { DestinationHub } from "@/data/destinations";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
-export type DestinationCardVariant = "rail" | "grid" | "featured";
+export type DestinationCardVariant = "grid" | "featured";
 
 function homesLabel(count?: number) {
-  if (typeof count !== "number") return "View city";
-  if (count <= 0) return "Browse homes";
+  if (typeof count !== "number" || count <= 0) return "Browse homes";
   return `${count} home${count === 1 ? "" : "s"}`;
 }
 
+/**
+ * Figma "Card/City featured" (full width, 260pt photo + description body) and
+ * "Card/City v2" (2-up grid, 232pt photo with all text over the scrim).
+ * Tapping opens the city guide (`/destinations/[slug]`).
+ */
 function DestinationCardBase({
   destination,
   variant = "grid",
   listingCount,
-  /** Open Explore for this city instead of the city guide. */
-  browseHomes,
 }: {
   destination: DestinationHub;
   variant?: DestinationCardVariant;
   listingCount?: number;
-  browseHomes?: boolean;
 }) {
   const router = useRouter();
-  const [imageFailed, setImageFailed] = useState(false);
   const featured = variant === "featured";
-  const rail = variant === "rail";
   const label = homesLabel(listingCount);
-
-  const onPress = () => {
-    if (browseHomes) {
-      router.push({
-        pathname: "/(tabs)/explore",
-        params: { city: destination.name },
-      } as Href);
-      return;
-    }
-    router.push(`/destinations/${destination.slug}` as Href);
-  };
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => router.push(`/destinations/${destination.slug}` as Href)}
       accessibilityRole="button"
-      accessibilityLabel={`${destination.name}. ${label}`}
-      style={({ pressed }) => [
-        styles.card,
-        rail && styles.rail,
-        featured && styles.featured,
-        variant === "grid" && styles.grid,
-        pressed && styles.pressed,
-      ]}
+      accessibilityLabel={`${destination.name}, ${destination.title}. ${label}`}
+      style={({ pressed }) => [styles.card, featured ? styles.featured : styles.grid, pressed && styles.pressed]}
     >
-      <View style={[styles.media, featured && styles.mediaFeatured, rail && styles.mediaRail]}>
-        {imageFailed ? (
-          <View style={styles.mediaFallback}>
-            <Text style={styles.mediaFallbackText}>{destination.name.slice(0, 2).toUpperCase()}</Text>
-          </View>
-        ) : (
-          <Image
-            source={{ uri: destination.image }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            transition={200}
-            onError={() => setImageFailed(true)}
-          />
-        )}
-        <View style={styles.region}>
-          <Text style={styles.regionText}>{destination.tag}</Text>
-        </View>
-      </View>
-
-      <View style={[styles.body, featured && styles.bodyFeatured]}>
-        <Text style={[styles.name, featured && styles.nameFeatured]} numberOfLines={1}>
-          {destination.name}
-        </Text>
-        <Text style={styles.nickname} numberOfLines={featured ? 2 : 1}>
-          {destination.title}
-        </Text>
-        {featured ? (
-          <Text style={styles.desc} numberOfLines={2}>
-            {destination.desc}
-          </Text>
-        ) : null}
-        <View style={styles.footer}>
-          <View style={styles.meta}>
-            <MapPin size={12} color={colors.inkMuted} />
-            <Text style={styles.metaText} numberOfLines={1}>
-              {destination.vibe}
+      {featured ? (
+        <>
+          <PhotoPanel uri={destination.image} height={260}>
+            <PhotoBadge label={destination.tag} />
+            <View style={styles.overlay}>
+              <Text style={styles.nameFeatured} numberOfLines={1}>
+                {destination.name}
+              </Text>
+              <Text style={styles.titleFeatured} numberOfLines={1}>
+                {destination.title}
+              </Text>
+            </View>
+          </PhotoPanel>
+          <View style={styles.body}>
+            <Text style={styles.desc} numberOfLines={2}>
+              {destination.desc}
             </Text>
+            <View style={styles.footer}>
+              <View style={styles.locality}>
+                <MapPin size={14} color={colors.inkMuted} />
+                <Text style={styles.localityText} numberOfLines={1}>
+                  {destination.vibe}
+                </Text>
+              </View>
+              <View style={styles.countChip}>
+                <Text style={styles.countChipText}>{label}</Text>
+                <NavArrowRight size={16} color={colors.onAccent} />
+              </View>
+            </View>
           </View>
-          <View style={styles.cta}>
-            <Text style={styles.ctaText}>{label}</Text>
-            <ArrowRight size={14} color={colors.accent} />
+        </>
+      ) : (
+        <PhotoPanel uri={destination.image} height={232} padding={spacing.md}>
+          <PhotoBadge label={destination.tag} />
+          <View style={styles.overlay}>
+            <Text style={styles.nameGrid} numberOfLines={1}>
+              {destination.name}
+            </Text>
+            <Text style={styles.titleGrid} numberOfLines={1}>
+              {destination.title}
+            </Text>
+            <View style={styles.locality}>
+              <MapPin size={12} color={colors.onPrimary} />
+              <Text style={styles.localityOnPhoto} numberOfLines={1}>
+                {destination.vibe}
+              </Text>
+            </View>
+            <View style={styles.gridFooter}>
+              <Text style={styles.gridCount} numberOfLines={1}>
+                {label}
+              </Text>
+              <View style={styles.go}>
+                <NavArrowRight size={16} color={colors.onAccent} />
+              </View>
+            </View>
           </View>
-        </View>
-      </View>
+        </PhotoPanel>
+      )}
     </Pressable>
   );
 }
@@ -110,75 +106,51 @@ export const DestinationCard = memo(DestinationCardBase);
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     borderCurve: "continuous",
     borderWidth: 1,
     borderColor: colors.border,
     overflow: "hidden",
   },
-  rail: { width: 168 },
   /** Pair with hub FlatList `numColumns={2}` + row gap. */
-  grid: { flexGrow: 1, flexBasis: 0, maxWidth: "48.5%" },
+  grid: { flex: 1, maxWidth: "48.5%" },
   featured: { width: "100%" },
   pressed: { opacity: 0.92, transform: [{ scale: 0.985 }] },
-  media: {
-    height: 112,
-    backgroundColor: colors.primary,
-    position: "relative",
+  overlay: { alignSelf: "stretch", gap: spacing.xs },
+  nameFeatured: { ...type.hero, color: colors.onPrimary },
+  titleFeatured: { ...type.label, color: colors.onPrimary },
+  nameGrid: { ...type.title, color: colors.onPrimary },
+  titleGrid: { ...type.caption, color: colors.onPrimary },
+  body: { padding: spacing.lg, gap: spacing.md },
+  desc: { ...type.label, color: colors.inkSecondary },
+  footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  locality: { flexDirection: "row", alignItems: "center", gap: spacing.xs, flexShrink: 1 },
+  localityText: { ...type.caption, color: colors.inkMuted, flexShrink: 1 },
+  localityOnPhoto: { ...type.captionXS, color: colors.onPrimary, flexShrink: 1 },
+  countChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
   },
-  mediaRail: { height: 120 },
-  mediaFeatured: { height: 168 },
-  mediaFallback: {
-    ...StyleSheet.absoluteFillObject,
+  countChipText: { ...type.labelM, color: colors.onAccent },
+  gridFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.xs,
+    paddingTop: 6,
+  },
+  gridCount: { ...type.labelM, color: colors.onPrimary, flexShrink: 1 },
+  go: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.primary,
-  },
-  mediaFallbackText: { ...type.title, color: colors.onPrimary },
-  region: {
-    position: "absolute",
-    top: spacing.sm,
-    left: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    borderRadius: radius.sm,
-    borderCurve: "continuous",
-    backgroundColor: colors.surface,
-  },
-  regionText: {
-    ...type.micro,
-    color: colors.primary,
-    fontFamily: "Inter_600SemiBold",
-    fontWeight: "600",
-  },
-  body: {
-    padding: spacing.md,
-    gap: 3,
-  },
-  bodyFeatured: { padding: spacing.lg, gap: spacing.xs },
-  name: { ...type.emphasis, color: colors.ink },
-  nameFeatured: { ...type.title, color: colors.ink },
-  nickname: { ...type.caption, color: colors.inkMuted },
-  desc: { ...type.body, color: colors.inkSecondary, marginTop: 2 },
-  footer: {
-    marginTop: spacing.sm,
-    gap: spacing.sm,
-  },
-  meta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  metaText: { ...type.caption, color: colors.inkMuted, flex: 1 },
-  cta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  ctaText: {
-    ...type.label,
-    color: colors.accent,
-    fontFamily: "Inter_600SemiBold",
-    fontWeight: "600",
   },
 });

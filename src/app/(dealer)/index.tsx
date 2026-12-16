@@ -1,337 +1,251 @@
+import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { handleClientError } from "@/lib/handle-client-error";
 import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button } from "@/components/ds/Button";
-import { QuickAction, StatTile, StatTileRow } from "@/components/ds/Blocks";
 import { StatusBadge, toneForStatus } from "@/components/ds/StatusBadge";
 import { toast } from "@/components/ds/Toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
-  BarChart3,
   Bell,
   Building2,
   Calendar,
-  MessageSquare,
+  ChevronRight,
+  Inbox,
   Plus,
   ViewGrid,
+  type IconComponent,
 } from "@/components/ui/icons";
 import { NotificationsSheet, useNotifications } from "@/components/ui/notifications-sheet";
-import { ScreenNavbar } from "@/components/ui/screen-navbar";
-import { SectionHeader } from "@/components/ui/section-header";
 import { useApp } from "@/context/AppContext";
-import { formatPriceWithPeriod } from "@/lib/format";
-import {
-  ownedPropertyIds,
-  ownsDirectory,
-  ownsInquiry,
-  ownsProperty,
-  ownsVisit,
-} from "@/lib/ownership";
+import { DealerHeader, useDealerData } from "@/features/dealer/DealerHeader";
+import { parseVisitDate } from "@/features/activity/VisitsPanel";
+import { isApiMode } from "@/lib/api/config";
+import { apiGetListingQuota } from "@/lib/api/services/listing-plans";
+import { formatPriceWithPeriod, initialsFromName } from "@/lib/format";
+import { handleClientError } from "@/lib/handle-client-error";
 import { PROPERTY_STATUS_LABEL, VISIT_STATUS_LABEL } from "@/lib/status-labels";
 import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
 
-function Panel({
-  title,
-  description,
-  actionLabel,
-  onAction,
-  children,
-}: {
-  title: string;
-  description?: string;
-  actionLabel?: string;
-  onAction?: () => void;
-  children: React.ReactNode;
-}) {
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
-    <View style={styles.panel}>
-      <View style={styles.panelHead}>
-        <View style={styles.panelTitles}>
-          <Text style={styles.panelTitle}>{title}</Text>
-          {description ? <Text style={styles.panelDesc}>{description}</Text> : null}
-        </View>
-        {actionLabel && onAction ? (
-          <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
-            <Text style={styles.panelAction}>{actionLabel}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {children}
+    <View style={styles.sectionHead}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {action && onAction ? (
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
+          <Text style={styles.sectionAction}>{action}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
-export default function DealerDashboardScreen() {
+function QuickTile({ icon: Icon, label, onPress }: { icon: IconComponent; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.quick, pressed && { opacity: 0.8 }]}
+    >
+      <View style={styles.quickIcon}>
+        <Icon size={22} color={colors.primary} />
+      </View>
+      <Text style={styles.quickLabel} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export default function DealerOverviewScreen() {
   const router = useRouter();
-  const {
-    properties,
-    inquiries,
-    visits,
-    userEmail,
-    userName,
-    profile,
-    directoryProfiles,
-    updateVisitStatus,
-    refreshMyProperties,
-    refreshVisits,
-    refreshInquiries,
-  } = useApp();
+  const { updateVisitStatus, refreshMyProperties, refreshVisits, refreshInquiries } =
+    useApp();
+  const { firstName, listings, inquiries, visits, newLeads } = useDealerData();
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
+  const quotaQuery = useQuery({
+    queryKey: ["dealer", "listing-quota"],
+    queryFn: apiGetListingQuota,
+    enabled: isApiMode,
+  });
 
-  const ownerOpts = useMemo(
-    () => ({ userId: profile?.id, email: userEmail }),
-    [profile?.id, userEmail],
-  );
+  const active = listings.filter((p) => p.status === "Active").length;
+  const inReview = listings.filter((p) => p.status === "Pending Review").length;
+  const quota = quotaQuery.data;
+  // Dealers are only capped by the server quota; without one (offline demo) there is no slot limit.
+  const unlimited = !quota || quota.unlimited;
+  const total = quota?.quota ?? 0;
+  const used = quota?.used ?? 0;
+  const left = Math.max(0, quota?.remaining ?? 0);
+  const pendingVisits = visits.filter((v) => v.status === "pending");
 
-  const myDirectory = useMemo(() => {
-    if (profile?.directoryProfileId) {
-      const byId = directoryProfiles.find((d) => d.id === profile.directoryProfileId);
-      if (byId) return byId;
-    }
-    return directoryProfiles.find((d) => ownsDirectory(d, ownerOpts));
-  }, [directoryProfiles, profile?.directoryProfileId, ownerOpts]);
-
-  const mine = useMemo(
-    () => properties.filter((p) => ownsProperty(p, ownerOpts)),
-    [properties, ownerOpts],
-  );
-
-  const ownedIds = useMemo(
-    () => ownedPropertyIds(properties, ownerOpts),
-    [properties, ownerOpts],
-  );
-
-  const myInquiries = useMemo(
+  const upcoming = useMemo(
     () =>
-      inquiries
-        .filter((i) => ownsInquiry(i, { email: userEmail, ownedPropertyIds: ownedIds }))
-        .slice()
-        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")),
-    [inquiries, userEmail, ownedIds],
-  );
-
-  const myVisits = useMemo(
-    () => visits.filter((v) => ownsVisit(v, { email: userEmail, ownedPropertyIds: ownedIds })),
-    [visits, userEmail, ownedIds],
-  );
-
-  const activeCount = useMemo(
-    () => mine.filter((p) => p.status === "Active").length,
-    [mine],
-  );
-  const rejectedCount = useMemo(
-    () => mine.filter((p) => p.status === "Rejected").length,
-    [mine],
-  );
-  const newLeadCount = useMemo(
-    () => myInquiries.filter((i) => !i.status || i.status === "new").length,
-    [myInquiries],
-  );
-  const pendingVisitCount = useMemo(
-    () => myVisits.filter((v) => v.status === "pending").length,
-    [myVisits],
-  );
-
-  const upcomingVisits = useMemo(
-    () =>
-      myVisits
+      visits
         .filter((v) => v.status === "pending" || v.status === "confirmed")
-        .slice(0, 5),
-    [myVisits],
+        .sort((a, b) => (parseVisitDate(a.visitDate)?.getTime() ?? 0) - (parseVisitDate(b.visitDate)?.getTime() ?? 0))
+        .slice(0, 3),
+    [visits],
   );
 
-  const recentListings = useMemo(() => mine.slice(0, 4), [mine]);
-  const latestInquiries = useMemo(() => myInquiries.slice(0, 4), [myInquiries]);
-
-  const firstName =
-    myDirectory?.ownerName?.split(" ")[0] ||
-    userName?.split(" ")[0] ||
-    "Dealer";
-
-  const attentionItems = useMemo(() => {
-    const items: { label: string; value: number; href: Href }[] = [];
-    if (newLeadCount > 0) {
-      items.push({ label: "New leads", value: newLeadCount, href: "/(dealer)/inquiries" as Href });
-    }
-    if (pendingVisitCount > 0) {
-      items.push({ label: "Visits to confirm", value: pendingVisitCount, href: "/manage-visits" as Href });
-    }
-    if (rejectedCount > 0) {
-      items.push({
-        label: "Rejected listings",
-        value: rejectedCount,
-        href: "/(dealer)/properties" as Href,
-      });
-    }
-    return items;
-  }, [newLeadCount, pendingVisitCount, rejectedCount]);
+  const attention: { badge: string; title: string; hint: string; href: Href }[] = [];
+  if (newLeads > 0)
+    attention.push({
+      badge: String(newLeads),
+      title: `${newLeads} new lead${newLeads === 1 ? "" : "s"} waiting`,
+      hint: "Reply within a day to keep buyers warm",
+      href: "/(dealer)/inquiries" as Href,
+    });
+  if (pendingVisits.length > 0)
+    attention.push({
+      badge: String(pendingVisits.length),
+      title: `${pendingVisits.length} site visit${pendingVisits.length === 1 ? "" : "s"} to confirm`,
+      hint: "Buyers are waiting on a time",
+      href: "/manage-visits" as Href,
+    });
+  // "Complete KYC" (Figma) is left out while dealer KYC is paused in the app (see dealer-kyc.tsx).
 
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([refreshMyProperties(), refreshVisits(), refreshInquiries()]);
+      await Promise.all([refreshMyProperties(), refreshVisits(), refreshInquiries(), quotaQuery.refetch()]);
     } finally {
       setRefreshing(false);
     }
   };
 
-  const confirmTour = async (visitId: string) => {
-    const result = await updateVisitStatus(visitId, "confirmed");
+  const confirmVisit = async (id: string) => {
+    const result = await updateVisitStatus(id, "confirmed");
     if (!result.ok) {
       handleClientError(result.message ?? "Please try again.", { title: "Couldn't confirm visit" });
       return;
     }
-    toast("Tour confirmed");
+    toast("Visit confirmed");
   };
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.root}>
+    <View style={styles.root}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
       >
-        <View style={styles.pad}>
-          <ScreenNavbar
-            eyebrow="Dealer portal"
-            title={`Welcome back, ${firstName}`}
-            subtitle="Summary of your listings and buyer activity"
-            actions={[
-              {
-                icon: Bell,
-                label: "Notifications",
-                badge: unreadCount > 0,
-                onPress: () => setNotificationsVisible(true),
-              },
-            ]}
-          />
-        </View>
+        <DealerHeader
+          eyebrow="Dealer portal"
+          title={`Hi, ${firstName}`}
+          action={{
+            icon: Bell,
+            label: "Notifications",
+            badge: unreadCount > 0,
+            onPress: () => setNotificationsVisible(true),
+          }}
+        >
+          <View style={styles.hero}>
+            <View style={styles.heroTop}>
+              <View>
+                <Text style={styles.heroLabel}>Active listings</Text>
+                <Text style={styles.heroValue}>{active}</Text>
+              </View>
+              {unlimited ? null : (
+                <Pressable
+                  onPress={() => router.push("/subscription" as Href)}
+                  accessibilityRole="button"
+                  style={styles.slotPill}
+                >
+                  <Text style={styles.slotText}>
+                    {left} slot{left === 1 ? "" : "s"} left
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+            {unlimited ? (
+              inReview ? (
+                <Text style={styles.heroHint}>
+                  {inReview} listing{inReview === 1 ? "" : "s"} in review
+                </Text>
+              ) : null
+            ) : (
+              <>
+                <View style={styles.track}>
+                  <View style={[styles.fill, { width: `${total ? Math.min(100, (used / total) * 100) : 0}%` }]} />
+                </View>
+                <Text style={styles.heroHint}>
+                  {used} of {total} slots used
+                  {inReview ? ` · ${inReview} listing${inReview === 1 ? "" : "s"} in review` : ""}
+                </Text>
+              </>
+            )}
+            <View style={styles.miniRow}>
+              {[
+                { label: "New leads", value: newLeads, href: "/(dealer)/inquiries" },
+                { label: "Site visits", value: visits.length, href: "/manage-visits" },
+                { label: "Inquiries", value: inquiries.length, href: "/(dealer)/inquiries" },
+              ].map((s) => (
+                <Pressable
+                  key={s.label}
+                  onPress={() => router.push(s.href as Href)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${s.value} ${s.label}`}
+                  style={styles.mini}
+                >
+                  <Text style={styles.miniValue}>{s.value}</Text>
+                  <Text style={styles.miniLabel}>{s.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </DealerHeader>
 
-        <View style={styles.pad}>
-          <Button
-            label="List New Property"
-            icon={Plus}
-            onPress={() => router.push("/post-property")}
-            fullWidth
-          />
-        </View>
+        <View style={styles.body}>
+          <View style={styles.quickRow}>
+            <QuickTile icon={Building2} label="Add property" onPress={() => router.push("/post-property")} />
+            <QuickTile icon={Inbox} label="Leads" onPress={() => router.navigate("/(dealer)/inquiries" as Href)} />
+            <QuickTile icon={ViewGrid} label="Projects" onPress={() => router.push("/dealer-projects" as Href)} />
+            <QuickTile icon={Calendar} label="Visits" onPress={() => router.push("/manage-visits" as Href)} />
+          </View>
 
-        {/* KPIs — same three metrics as web */}
-        <View style={styles.pad}>
-          <StatTileRow>
-            <StatTile
-              label="Active listings"
-              value={activeCount}
-              dotColor={colors.success}
-              onPress={() => router.push("/(dealer)/properties" as Href)}
-            />
-            <StatTile
-              label="New leads"
-              value={newLeadCount}
-              dotColor={colors.accent}
-              onPress={() => router.push("/(dealer)/inquiries" as Href)}
-            />
-            <StatTile
-              label={pendingVisitCount > 0 ? `Visits · ${pendingVisitCount} to confirm` : "Site visits"}
-              value={myVisits.length}
-              dotColor={pendingVisitCount > 0 ? colors.warning : colors.primary}
-              onPress={() => router.push("/manage-visits" as Href)}
-            />
-          </StatTileRow>
-        </View>
-
-        {attentionItems.length > 0 ? (
-          <View style={styles.pad}>
-            <Panel title="Needs attention">
-              <View style={styles.attentionList}>
-                {attentionItems.map((item) => (
+          {attention.length > 0 ? (
+            <View style={styles.section}>
+              <SectionTitle title="Needs your attention" />
+              <View style={styles.card}>
+                {attention.map((a, i) => (
                   <Pressable
-                    key={item.label}
-                    onPress={() => router.push(item.href)}
-                    style={({ pressed }) => [styles.attentionRow, pressed && { backgroundColor: colors.surfaceSubtle }]}
+                    key={a.title}
+                    onPress={() => router.push(a.href)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
+                      styles.attnRow,
+                      i > 0 && styles.divider,
+                      pressed && { backgroundColor: colors.surfaceSubtle },
+                    ]}
                   >
-                    <Text style={styles.attentionLabel}>{item.label}</Text>
-                    <View style={styles.attentionBadge}>
-                      <Text style={styles.attentionValue}>{item.value}</Text>
+                    <View style={styles.attnBadge}>
+                      <Text style={styles.attnBadgeText}>{a.badge}</Text>
                     </View>
+                    <View style={styles.flex}>
+                      <Text style={styles.rowTitle}>{a.title}</Text>
+                      <Text style={styles.rowMeta}>{a.hint}</Text>
+                    </View>
+                    <ChevronRight size={18} color={colors.inkMuted} />
                   </Pressable>
                 ))}
               </View>
-            </Panel>
-          </View>
-        ) : null}
-
-        {/* Quick Actions — web parity */}
-        <View style={styles.pad}>
-          <Panel title="Quick Actions">
-            <View style={styles.quickGrid}>
-              <QuickAction
-                label="Add Property"
-                icon={Plus}
-                onPress={() => router.push("/post-property")}
-              />
-              <QuickAction
-                label="Check Leads"
-                icon={MessageSquare}
-                onPress={() => router.push("/(dealer)/inquiries" as Href)}
-              />
-              <QuickAction
-                label="My Projects"
-                icon={ViewGrid}
-                onPress={() => router.push("/dealer-projects" as Href)}
-              />
-              <QuickAction
-                label="Analytics"
-                icon={BarChart3}
-                onPress={() => router.push("/(dealer)/analytics" as Href)}
-              />
             </View>
-          </Panel>
-        </View>
+          ) : null}
 
-        {/* Analytics Summary — web parity */}
-        <View style={styles.pad}>
-          <Panel
-            title="Analytics Summary"
-            description="Your listing performance"
-            actionLabel="Full report"
-            onAction={() => router.push("/(dealer)/analytics" as Href)}
-          >
-            <View style={styles.summaryRows}>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Active listings</Text>
-                <Text style={styles.summaryValue}>{activeCount}</Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Total inquiries</Text>
-                <Text style={styles.summaryValue}>{myInquiries.length}</Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Site visits</Text>
-                <Text style={styles.summaryValue}>{myVisits.length}</Text>
-              </View>
-              <Text style={styles.summaryNote}>Property view tracking is not available yet.</Text>
-            </View>
-          </Panel>
-        </View>
-
-        {/* Recent listings — vertical list with thumbnails like web */}
-        <View style={styles.sectionBlock}>
-          <View style={styles.pad}>
-            <SectionHeader
-              title="My Recent Listings"
-              actionLabel="View all"
-              onAction={() => router.push("/(dealer)/properties" as Href)}
+          <View style={styles.section}>
+            <SectionTitle
+              title="My listings"
+              action="View all"
+              onAction={() => router.navigate("/(dealer)/properties" as Href)}
             />
-          </View>
-          {recentListings.length === 0 ? (
-            <View style={styles.pad}>
+            {listings.length === 0 ? (
               <EmptyState
                 compact
                 icon={Building2}
@@ -340,145 +254,144 @@ export default function DealerDashboardScreen() {
                 actionLabel="Add property"
                 onAction={() => router.push("/post-property")}
               />
-            </View>
-          ) : (
-            <View style={[styles.pad, styles.listingStack]}>
-              {recentListings.map((item) => {
-                const thumb = item.images?.[0];
-                return (
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.carousel}
+                style={styles.bleed}
+              >
+                {listings.slice(0, 6).map((p) => (
                   <Pressable
-                    key={item.id}
-                    onPress={() => router.push(`/edit-property/${item.id}` as Href)}
-                    style={({ pressed }) => [styles.listingRow, pressed && { backgroundColor: colors.surfaceSubtle }]}
+                    key={p.id}
+                    onPress={() =>
+                      router.push(
+                        p.status === "Active"
+                          ? { pathname: "/property/[id]", params: { id: p.id } }
+                          : { pathname: "/edit-property/[id]", params: { id: p.id } },
+                      )
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={p.title}
+                    style={styles.listing}
                   >
-                    <View style={styles.thumb}>
-                      {thumb ? (
-                        <Image source={{ uri: thumb }} style={styles.thumbImg} contentFit="cover" />
+                    <View style={styles.listingImg}>
+                      {p.images[0] ? (
+                        <Image source={{ uri: p.images[0] }} style={StyleSheet.absoluteFill} contentFit="cover" />
                       ) : (
-                        <Building2 size={22} color={colors.inkMuted} />
+                        <Building2 size={28} color={colors.inkMuted} />
                       )}
+                      <View style={styles.listingBadge}>
+                        <StatusBadge label={PROPERTY_STATUS_LABEL[p.status] ?? p.status} tone={toneForStatus(p.status)} />
+                      </View>
                     </View>
-                    <View style={styles.flex}>
-                      <Text style={styles.listingTitle} numberOfLines={1}>
-                        {item.title}
+                    <View style={styles.listingBody}>
+                      <Text style={styles.price} numberOfLines={1}>
+                        {formatPriceWithPeriod(p.price, p.purpose)}
                       </Text>
-                      <Text style={styles.listingMeta} numberOfLines={1}>
-                        {item.locality}, {item.city}
+                      <Text style={styles.rowTitle} numberOfLines={1}>
+                        {p.title}
                       </Text>
-                    </View>
-                    <View style={styles.listingRight}>
-                      <Text style={styles.listingPrice} numberOfLines={1}>
-                        {formatPriceWithPeriod(item.price, item.purpose)}
+                      <Text style={styles.rowMeta} numberOfLines={1}>
+                        {p.locality}, {p.city}
                       </Text>
-                      <StatusBadge
-                        label={PROPERTY_STATUS_LABEL[item.status]}
-                        tone={toneForStatus(item.status)}
-                      />
                     </View>
                   </Pressable>
-                );
-              })}
-            </View>
-          )}
-        </View>
+                ))}
+              </ScrollView>
+            )}
+          </View>
 
-        {/* Upcoming visits — web “Upcoming Property Visits” */}
-        <View style={styles.pad}>
-          <Panel
-            title="Upcoming Property Visits"
-            actionLabel="Manage"
-            onAction={() => router.push("/manage-visits" as Href)}
-          >
-            {upcomingVisits.length === 0 ? (
-              <Text style={styles.emptyInline}>No upcoming tours yet.</Text>
-            ) : (
-              <View style={styles.visitStack}>
-                {upcomingVisits.map((v) => (
-                  <View key={v.id} style={styles.visitCard}>
-                    <Calendar size={16} color={colors.accent} />
-                    <View style={styles.flex}>
-                      <View style={styles.visitTop}>
-                        <Text style={styles.visitName} numberOfLines={1}>
+          <View style={styles.section}>
+            <SectionTitle title="Upcoming visits" action="Manage" onAction={() => router.push("/manage-visits" as Href)} />
+            <View style={styles.card}>
+              {upcoming.length === 0 ? (
+                <Text style={[styles.rowMeta, styles.empty]}>No upcoming visits yet.</Text>
+              ) : (
+                upcoming.map((v, i) => {
+                  const d = parseVisitDate(v.visitDate);
+                  return (
+                    <View key={v.id} style={[styles.visitRow, i > 0 && styles.divider]}>
+                      <View style={styles.dateTile}>
+                        <Text style={styles.dateDay}>{d ? d.getDate() : "–"}</Text>
+                        <Text style={styles.dateMonth}>{d ? MONTHS[d.getMonth()].toUpperCase() : ""}</Text>
+                      </View>
+                      <View style={styles.flex}>
+                        <Text style={styles.rowTitle} numberOfLines={1}>
                           {v.buyerName}
                         </Text>
-                        <StatusBadge
-                          label={VISIT_STATUS_LABEL[v.status]}
-                          tone={toneForStatus(v.status)}
-                        />
+                        <Text style={styles.rowMeta} numberOfLines={2}>
+                          {v.propertyTitle} · {v.visitTime}
+                        </Text>
                       </View>
-                      <Text style={styles.visitMeta}>
-                        {v.visitDate} at {v.visitTime}
-                      </Text>
-                      <Text style={styles.visitProperty} numberOfLines={1}>
-                        Re: {v.propertyTitle}
-                      </Text>
                       {v.status === "pending" ? (
                         <Pressable
-                          onPress={() => void confirmTour(v.id)}
-                          hitSlop={6}
-                          style={styles.confirmBtn}
+                          onPress={() => void confirmVisit(v.id)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Confirm visit with ${v.buyerName}`}
+                          style={styles.confirm}
                         >
-                          <Text style={styles.confirmText}>Confirm Tour</Text>
+                          <Text style={styles.confirmText}>Confirm</Text>
                         </Pressable>
-                      ) : null}
+                      ) : (
+                        <StatusBadge label={VISIT_STATUS_LABEL[v.status]} tone={toneForStatus(v.status)} />
+                      )}
                     </View>
-                  </View>
-                ))}
-              </View>
-            )}
-          </Panel>
-        </View>
-
-        {/* Latest Messages — web inquiries strip */}
-        <View style={styles.sectionBlock}>
-          <View style={styles.pad}>
-            <SectionHeader
-              title="Latest Messages"
-              actionLabel="View all"
-              onAction={() => router.push("/(dealer)/inquiries" as Href)}
-            />
-          </View>
-          {latestInquiries.length === 0 ? (
-            <View style={styles.pad}>
-              <Text style={styles.emptyInline}>No inquiries yet.</Text>
+                  );
+                })
+              )}
             </View>
-          ) : (
-            <View style={[styles.pad, styles.listingStack]}>
-              {latestInquiries.map((inq) => (
-                <Pressable
-                  key={inq.id}
-                  onPress={() => router.push("/(dealer)/inquiries" as Href)}
-                  style={({ pressed }) => [styles.messageRow, pressed && { backgroundColor: colors.surfaceSubtle }]}
-                >
-                  <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>
-                      {(inq.buyerName || "?").charAt(0).toUpperCase()}
-                    </Text>
-                  </View>
-                  <View style={styles.flex}>
-                    <View style={styles.visitTop}>
-                      <Text style={styles.listingTitle} numberOfLines={1}>
+          </View>
+
+          <View style={styles.section}>
+            <SectionTitle
+              title="Latest messages"
+              action="View all"
+              onAction={() => router.navigate("/(dealer)/inquiries" as Href)}
+            />
+            <View style={styles.card}>
+              {inquiries.length === 0 ? (
+                <Text style={[styles.rowMeta, styles.empty]}>No messages yet.</Text>
+              ) : (
+                inquiries.slice(0, 3).map((inq, i) => (
+                  <Pressable
+                    key={inq.id}
+                    onPress={() => router.navigate("/(dealer)/inquiries" as Href)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
+                      styles.msgRow,
+                      i > 0 && styles.divider,
+                      pressed && { backgroundColor: colors.surfaceSubtle },
+                    ]}
+                  >
+                    <View style={styles.avatar}>
+                      <Text style={styles.avatarText}>{initialsFromName(inq.buyerName || "?")}</Text>
+                    </View>
+                    <View style={styles.flex}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>
                         {inq.buyerName}
                       </Text>
-                      {inq.createdAt ? (
-                        <Text style={styles.messageDate}>
-                          {inq.createdAt.slice(0, 10)}
-                        </Text>
-                      ) : null}
+                      <Text style={styles.rowMeta} numberOfLines={2}>
+                        {inq.message}
+                      </Text>
                     </View>
-                    <Text style={styles.visitProperty} numberOfLines={1}>
-                      Re: {inq.propertyTitle}
-                    </Text>
-                    <Text style={styles.messageBody} numberOfLines={2}>
-                      “{inq.message}”
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
+                  </Pressable>
+                ))
+              )}
             </View>
-          )}
+          </View>
         </View>
       </ScrollView>
+
+      <Pressable
+        onPress={() => router.push("/post-property")}
+        accessibilityRole="button"
+        accessibilityLabel="List property"
+        style={({ pressed }) => [styles.fab, pressed && { opacity: 0.9 }]}
+      >
+        <Plus size={18} color={colors.onAccent} />
+        <Text style={styles.fabText}>List property</Text>
+      </Pressable>
 
       <NotificationsSheet
         visible={notificationsVisible}
@@ -488,157 +401,153 @@ export default function DealerDashboardScreen() {
         onMarkRead={markRead}
         onMarkAllRead={markAllRead}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
+const GLASS = "rgba(255,255,255,0.1)";
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  scroll: { paddingBottom: spacing["3xl"], gap: spacing.lg },
-  pad: { paddingHorizontal: spacing.xl },
+  scroll: { paddingBottom: 96 },
   flex: { flex: 1, minWidth: 0 },
-  sectionBlock: { gap: spacing.sm },
+  body: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.xxl },
 
-  panel: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
+  hero: {
+    backgroundColor: GLASS,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "rgba(255,255,255,0.14)",
+    borderRadius: radius.card,
+    borderCurve: "continuous",
     padding: spacing.lg,
     gap: spacing.md,
+  },
+  heroTop: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  heroLabel: { fontSize: 13, color: colors.onPrimarySubtle },
+  heroValue: { fontSize: 44, lineHeight: 52, fontWeight: "700", color: colors.onPrimary },
+  slotPill: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+    marginBottom: spacing.sm,
+  },
+  slotText: { fontSize: 13, fontWeight: "700", color: colors.onAccent },
+  track: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.2)", overflow: "hidden" },
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
+  heroHint: { fontSize: 12, color: colors.onPrimarySubtle },
+  miniRow: { flexDirection: "row", gap: spacing.sm },
+  mini: { flex: 1, backgroundColor: GLASS, borderRadius: radius.md, padding: spacing.md },
+  miniValue: { fontSize: 20, lineHeight: 26, fontWeight: "700", color: colors.onPrimary },
+  miniLabel: { fontSize: 12, color: colors.onPrimarySubtle },
+
+  quickRow: { flexDirection: "row", justifyContent: "space-between" },
+  quick: { alignItems: "center", gap: spacing.sm, width: 84 },
+  quickIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
     boxShadow: shadow.card,
   },
-  panelHead: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: spacing.md,
-  },
-  panelTitles: { flex: 1, gap: 2 },
-  panelTitle: { ...type.heading, color: colors.ink },
-  panelDesc: { ...type.caption, color: colors.inkMuted },
-  panelAction: { ...type.label, color: colors.accent },
+  quickLabel: { ...type.caption, color: colors.ink },
 
-  quickGrid: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
-
-  summaryRows: { gap: spacing.sm },
-  summaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  summaryLabel: { ...type.body, color: colors.inkMuted },
-  summaryValue: { ...type.emphasis, color: colors.accent },
-  summaryNote: { ...type.caption, color: colors.inkMuted, marginTop: spacing.xs },
-
-  listingStack: { gap: spacing.sm },
-  listingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.md,
+  section: { gap: spacing.md },
+  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  sectionTitle: { ...type.headingL, color: colors.ink },
+  sectionAction: { ...type.labelM, color: colors.accent },
+  card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.border,
-    boxShadow: shadow.card,
-  },
-  thumb: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceSubtle,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: "hidden",
+  },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  empty: { padding: spacing.lg },
+  rowTitle: { ...type.emphasis, color: colors.ink },
+  rowMeta: { ...type.caption, color: colors.inkMuted },
+
+  attnRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg },
+  attnBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  thumbImg: { width: "100%", height: "100%" },
-  listingTitle: { ...type.emphasis, color: colors.ink },
-  listingMeta: { ...type.caption, color: colors.inkMuted, marginTop: 2 },
-  listingRight: { alignItems: "flex-end", gap: spacing.xs, maxWidth: 110 },
-  listingPrice: { ...type.caption, color: colors.accent, fontWeight: "700" },
+  attnBadgeText: { fontSize: 13, fontWeight: "700", color: colors.accent },
 
-  visitStack: { gap: spacing.sm },
-  visitCard: {
-    flexDirection: "row",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  visitTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  visitName: { ...type.emphasis, color: colors.ink, flex: 1 },
-  visitMeta: { ...type.caption, color: colors.inkMuted, marginTop: 2 },
-  visitProperty: {
-    ...type.caption,
-    color: colors.accent,
-    fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-    marginTop: 4,
-  },
-  confirmBtn: {
-    alignSelf: "flex-start",
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.sm,
-    backgroundColor: colors.successSoft,
-  },
-  confirmText: { ...type.caption, color: colors.success, fontWeight: "700" },
-
-  messageRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-    padding: spacing.md,
+  bleed: { marginHorizontal: -spacing.xl },
+  carousel: { paddingHorizontal: spacing.xl, gap: spacing.md },
+  listing: {
+    width: 220,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderCurve: "continuous",
     borderWidth: 1,
     borderColor: colors.border,
+    overflow: "hidden",
   },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
-    borderCurve: "continuous",
-    backgroundColor: colors.primarySoft,
+  listingImg: {
+    height: 120,
+    backgroundColor: colors.surfaceSubtle,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { ...type.emphasis, color: colors.primary },
-  messageDate: { ...type.caption, color: colors.inkMuted },
-  messageBody: { ...type.body, color: colors.inkSecondary, marginTop: 4 },
+  listingBadge: { position: "absolute", top: spacing.sm, right: spacing.sm },
+  listingBody: { padding: spacing.md, gap: 2 },
+  price: { ...type.heading, color: colors.accent },
 
-  emptyInline: {
-    ...type.caption,
-    color: colors.inkMuted,
-    textAlign: "center",
-    paddingVertical: spacing.xl,
+  visitRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg },
+  dateTile: {
+    width: 48,
+    height: 52,
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryTint,
+    alignItems: "center",
+    justifyContent: "center",
   },
+  dateDay: { fontSize: 20, lineHeight: 24, fontWeight: "700", color: colors.primary },
+  dateMonth: { fontSize: 10, fontWeight: "700", color: colors.inkSecondary },
+  confirm: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+  },
+  confirmText: { fontSize: 13, fontWeight: "700", color: colors.onAccent },
 
-  attentionList: { gap: spacing.xs },
-  attentionRow: {
+  msgRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, padding: spacing.lg },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 13, fontWeight: "700", color: colors.onPrimary },
+
+  fab: {
+    position: "absolute",
+    right: spacing.xl,
+    bottom: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    height: 52,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+    boxShadow: shadow.card,
   },
-  attentionLabel: { ...type.body, color: colors.ink },
-  attentionBadge: {
-    minWidth: 28,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.xs,
-    backgroundColor: colors.accentSoft,
-    alignItems: "center",
-  },
-  attentionValue: { ...type.label, color: colors.accent },
+  fabText: { fontSize: 15, fontWeight: "700", color: colors.onAccent },
 });

@@ -30,5 +30,6 @@ export async function apiUploadKycDocument(input: {
   return apiFetch<KycDocument>("/api/dealer/kyc/documents", {
     method: "POST",
     body: form,
+    timeoutMs: 120_000,
   });
 }

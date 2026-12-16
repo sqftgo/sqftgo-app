@@ -19,14 +19,14 @@ export default function EditProjectScreen() {
 
   if (query.isPending) {
     return (
-      <Screen title="Edit project" fallbackHref={"/dealer-projects" as Href}>
+      <Screen title="Edit project" variant="navy" fallbackHref={"/dealer-projects" as Href}>
         <ListSkeleton rows={4} />
       </Screen>
     );
   }
   if (!project) {
     return (
-      <Screen title="Edit project" fallbackHref={"/dealer-projects" as Href}>
+      <Screen title="Edit project" variant="navy" fallbackHref={"/dealer-projects" as Href}>
         <ErrorState title="Couldn't load this project" onRetry={() => void query.refetch()} />
       </Screen>
     );

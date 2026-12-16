@@ -10,7 +10,7 @@ import { ShieldCheck } from "@/components/ui/icons";
  */
 export default function DealerKycScreen() {
   return (
-    <Screen title="Dealer KYC" fallbackHref={"/(dealer)" as Href}>
+    <Screen title="Dealer KYC" subtitle="Verify your identity to unlock dealer tools" variant="navy" fallbackHref={"/(dealer)" as Href}>
       <EmptyState
         icon={ShieldCheck}
         title="KYC temporarily unavailable"

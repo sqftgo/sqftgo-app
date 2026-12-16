@@ -2,15 +2,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { handleClientError } from "@/lib/handle-client-error";
 import { useRouter, type Href } from "expo-router";
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
 import {
   Button,
   Checkbox,
-  ChipGroup,
   CityField,
   EmptyState,
+  FormCard,
+  HeroNote,
+  HeroStats,
   ListSkeleton,
+  OptionSelect,
   Screen,
   TextField,
   toast,
@@ -22,7 +25,7 @@ import { useMyServiceProfile } from "@/hooks/use-my-service-profile";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { isApiMode } from "@/lib/api/config";
 import { apiSubmitServiceVerification } from "@/lib/api/services/services";
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { colors, type } from "@/theme/tokens";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -56,7 +59,7 @@ export default function RegisterServiceScreen() {
     city: selectedCity === "All India" ? "" : selectedCity,
     address: "",
     email: userEmail ?? "",
-    mobile: me?.phone ?? "",
+    mobile: (me?.phone ?? "").replace(/^\s*\+?91[\s-]*/, ""),
     description: "",
     offerings: "",
     registrationId: "",
@@ -168,7 +171,23 @@ export default function RegisterServiceScreen() {
     <Screen
       title="List your business"
       subtitle="Reach people moving to your city"
+      variant="navy"
       fallbackHref="/(tabs)/services"
+      hero={
+        <>
+          <Text style={styles.heroTitle}>Get discovered by new homeowners</Text>
+          <HeroStats
+            items={[
+              { label: "Your City", value: 1 },
+              { label: "Take bookings", value: 2 },
+              { label: "Get verified", value: 3 },
+            ]}
+          />
+          <HeroNote>
+            Your profile is visible right away. Add your registration or GST ID for the verified badge.
+          </HeroNote>
+        </>
+      }
       footer={
         <Button
           label="Create service profile"
@@ -180,76 +199,75 @@ export default function RegisterServiceScreen() {
         />
       }
     >
-      <View style={styles.note}>
-        <Text style={styles.noteText}>
-          Your profile is visible right away. Add your business registration or GST ID and our team
-          will review it for the verified badge.
-        </Text>
-      </View>
-
-      <TextField label="Business name" required value={form.firmName} onChangeText={set("firmName")} error={errors.firmName} />
-      <TextField label="Owner's full name" required value={form.ownerName} onChangeText={set("ownerName")} error={errors.ownerName} />
-
-      <View style={styles.field}>
-        <Text style={styles.label}>
-          What do you offer? <Text style={styles.required}>*</Text>
-        </Text>
+      <FormCard title="Business">
+        <TextField label="Business name" required value={form.firmName} onChangeText={set("firmName")} error={errors.firmName} />
+        <TextField label="Owner's full name" required value={form.ownerName} onChangeText={set("ownerName")} error={errors.ownerName} />
         {typesLoading ? (
           <ListSkeleton rows={1} />
         ) : types.length ? (
-          <ChipGroup
+          <OptionSelect
+            label="What do you offer?"
+            required
+            placeholder="Select a service"
             options={types.map((t) => t.name)}
             value={typeName}
             onChange={(v) => {
               setTypeName(v);
               setErrors((e) => ({ ...e, serviceType: undefined }));
             }}
+            error={errors.serviceType}
           />
         ) : (
           <Text style={styles.muted}>Service categories aren&apos;t available right now. Try again later.</Text>
         )}
-        {errors.serviceType ? <Text style={styles.error}>{errors.serviceType}</Text> : null}
-      </View>
+        <CityField required value={form.city} onChange={(c) => set("city")(c)} error={errors.city} />
+        <TextField label="Business address" required value={form.address} onChangeText={set("address")} error={errors.address} />
+      </FormCard>
 
-      <CityField required value={form.city} onChange={(c) => set("city")(c)} error={errors.city} />
-      <TextField label="Business address" required value={form.address} onChangeText={set("address")} error={errors.address} />
-      <TextField
-        label="Email"
-        required
-        keyboardType="email-address"
-        autoCapitalize="none"
-        value={form.email}
-        onChangeText={set("email")}
-        error={errors.email}
-      />
-      <PhoneField
-        label="Mobile"
-        required
-        value={form.mobile}
-        onChangeText={set("mobile")}
-        error={errors.mobile}
-      />
-      <TextField
-        label="About your work"
-        required
-        multiline
-        maxLength={5000}
-        value={form.description}
-        onChangeText={set("description")}
-        error={errors.description}
-      />
-      <TextField
-        label="Services offered"
-        hint="Separate with commas, e.g. Modular kitchen, Full home interiors"
-        value={form.offerings}
-        onChangeText={set("offerings")}
-      />
-      <TextField
-        label="Business registration or GST ID"
-        autoCapitalize="characters"
-        value={form.registrationId}
-        onChangeText={set("registrationId")}
-      />
+      <FormCard title="Contact">
+        <TextField
+          label="Email"
+          required
+          keyboardType="email-address"
+          autoCapitalize="none"
+          value={form.email}
+          onChangeText={set("email")}
+          error={errors.email}
+        />
+        <PhoneField
+          label="Mobile"
+          required
+          value={form.mobile}
+          onChangeText={set("mobile")}
+          error={errors.mobile}
+          hint=""
+        />
+      </FormCard>
+
+      <FormCard title="Your work">
+        <TextField
+          label="About your work"
+          required
+          multiline
+          maxLength={5000}
+          value={form.description}
+          onChangeText={set("description")}
+          error={errors.description}
+        />
+        <TextField
+          label="Services offered"
+          hint="Separate with commas, e.g. Modular kitchen, Full home interiors"
+          value={form.offerings}
+          onChangeText={set("offerings")}
+        />
+        <TextField
+          label="Business registration or GST ID"
+          autoCapitalize="characters"
+          value={form.registrationId}
+          onChangeText={set("registrationId")}
+        />
+      </FormCard>
+
       <Checkbox
         label="I confirm these details are accurate and agree to SqftGo verification."
         checked={agreed}
@@ -260,11 +278,6 @@ export default function RegisterServiceScreen() {
 }
 
 const styles = StyleSheet.create({
-  note: { padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.infoSoft },
-  noteText: { ...type.body, color: colors.inkSecondary },
-  field: { gap: spacing.sm },
-  label: { ...type.label, color: colors.inkSecondary },
-  required: { color: colors.danger },
+  heroTitle: { fontSize: 20, lineHeight: 26, fontWeight: "700", color: colors.onPrimary },
   muted: { ...type.body, color: colors.inkMuted },
-  error: { ...type.caption, color: colors.danger },
 });

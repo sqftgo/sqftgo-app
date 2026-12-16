@@ -10,13 +10,15 @@ import { StatusBadge } from "@/components/ds/StatusBadge";
 import { toast } from "@/components/ds/Toast";
 import { appAlert } from "@/components/ui/app-alert";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Calendar } from "@/components/ui/icons";
+import { Calendar, Phone } from "@/components/ui/icons";
+import { parseVisitDate } from "@/features/activity/VisitsPanel";
 import { useApp } from "@/context/AppContext";
 import type { VisitStatus } from "@/data/types";
 import { ownedPropertyIds, ownsVisit } from "@/lib/ownership";
 import { VISIT_STATUS_LABEL } from "@/lib/status-labels";
 import { VISIT_BADGE_TONE } from "@/lib/status-tones";
 import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export default function ManageVisitsScreen() {
   const router = useRouter();
@@ -82,15 +84,16 @@ export default function ManageVisitsScreen() {
     <Screen
       title="Site visits"
       subtitle="Confirm, complete, or cancel buyer visit requests"
+      variant="navy"
       scroll={false}
       fallbackHref={"/(dealer)" as Href}
-      contentStyle={{ paddingHorizontal: 0, paddingTop: spacing.sm, gap: 0 }}
+      contentStyle={{ paddingHorizontal: 0, paddingTop: spacing.lg, gap: 0 }}
     >
-      <View style={{ paddingHorizontal: spacing.lg, marginBottom: spacing.md }}>
+      <View style={{ paddingHorizontal: spacing.xl, marginBottom: spacing.md }}>
         <SegmentedControl
           segments={[
-            { value: "open", label: "Open", count: openCount },
-            { value: "all", label: "All", count: mine.length },
+            { value: "open", label: `Open ${openCount}` },
+            { value: "all", label: `All ${mine.length}` },
           ]}
           value={filter}
           onChange={setFilter}
@@ -101,7 +104,7 @@ export default function ManageVisitsScreen() {
         data={list}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: spacing.xl,
           paddingBottom: spacing["4xl"],
           gap: spacing.md,
           flexGrow: 1,
@@ -115,20 +118,30 @@ export default function ManageVisitsScreen() {
             onAction={() => router.push("/(dealer)" as Href)}
           />
         }
-        renderItem={({ item }) => (
+        renderItem={({ item }) => {
+          const d = parseVisitDate(item.visitDate);
+          return (
           <View style={styles.card}>
             <View style={styles.cardHeader}>
-              <Text style={styles.cardTitle} numberOfLines={2}>
-                {item.propertyTitle}
-              </Text>
               <StatusBadge label={VISIT_STATUS_LABEL[item.status]} tone={VISIT_BADGE_TONE[item.status]} />
+              <Text style={styles.meta}>
+                {item.visitDate} · {item.visitTime}
+              </Text>
             </View>
-            <Text style={styles.meta}>
-              {item.buyerName} · {item.buyerEmail}
-            </Text>
-            <Text style={styles.when}>
-              {item.visitDate} · {item.visitTime}
-            </Text>
+            <View style={styles.row}>
+              <View style={styles.dateTile}>
+                <Text style={styles.dateMonth}>{d ? MONTHS[d.getMonth()].toUpperCase() : "—"}</Text>
+                <Text style={styles.dateDay}>{d ? d.getDate() : "—"}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.cardTitle} numberOfLines={2}>
+                  {item.propertyTitle}
+                </Text>
+                <Text style={styles.meta} numberOfLines={1}>
+                  {item.buyerName}
+                </Text>
+              </View>
+            </View>
             {item.status === "pending" || item.status === "confirmed" ? (
               <View style={styles.actions}>
                 {item.status === "pending" ? (
@@ -150,15 +163,17 @@ export default function ManageVisitsScreen() {
                 {item.buyerPhone ? (
                   <Button
                     label="Call"
+                    icon={Phone}
                     size="sm"
                     variant="secondary"
                     onPress={() => void Linking.openURL(`tel:${item.buyerPhone}`)}
                   />
                 ) : null}
+                <View style={{ flex: 1 }} />
                 <Button
                   label="Cancel"
                   size="sm"
-                  variant="secondary"
+                  variant="tertiary"
                   loading={busyId === item.id}
                   onPress={() =>
                     appAlert("Cancel visit", "Mark this visit as cancelled?", [
@@ -174,7 +189,8 @@ export default function ManageVisitsScreen() {
               </View>
             ) : null}
           </View>
-        )}
+          );
+        }}
       />
     </Screen>
   );
@@ -187,17 +203,29 @@ const styles = {
     borderColor: colors.border,
     borderRadius: radius.lg,
     borderCurve: "continuous" as const,
-    padding: spacing.md,
-    gap: spacing.sm,
+    padding: spacing.lg,
+    gap: spacing.md,
     boxShadow: shadow.card,
   },
   cardHeader: {
     flexDirection: "row" as const,
     justifyContent: "space-between" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
   },
-  cardTitle: { ...type.emphasis, color: colors.ink, flex: 1 },
+  row: { flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.md },
+  dateTile: {
+    width: 52,
+    height: 56,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentSoft,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+  },
+  dateMonth: { fontSize: 11, fontWeight: "700" as const, color: colors.accent },
+  dateDay: { fontSize: 22, lineHeight: 26, fontWeight: "700" as const, color: colors.accent },
+  cardTitle: { ...type.heading, color: colors.ink },
   meta: { ...type.caption, color: colors.inkMuted },
   when: { ...type.body, color: colors.ink },
-  actions: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: spacing.sm },
+  actions: { flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.sm },
 };

@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Button, ChipGroup, CityField, MultiChipGroup, PhotoGridUploader, Screen, TextField } from "@/components/ds";
+import { Button, ChipGroup, CityField, FormCard, MultiChipGroup, PhotoGridUploader, Screen, TextField } from "@/components/ds";
 import { DateField } from "@/components/ds/DateField";
 import { ChevronDown, ChevronUp } from "@/components/ui/icons";
 import type { Project, ProjectInput, ProjectLifecycle, ProjectOwnershipRole, ProjectStatus } from "@/data/project";
 import type { PropertyType } from "@/data/types";
 import { useAmenities } from "@/hooks/use-amenities";
-import { colors, spacing, touchTarget, type } from "@/theme/tokens";
+import { colors, radius, spacing, touchTarget, type } from "@/theme/tokens";
 
 import { LISTING_TYPES } from "./listing-draft";
 
@@ -233,6 +233,7 @@ export function ProjectForm({
   return (
     <Screen
       title={screenTitle}
+      variant="navy"
       fallbackHref="/dealer-projects"
       footer={
         <View style={styles.footer}>
@@ -340,7 +341,7 @@ export function ProjectForm({
         </View>
       </Section>
 
-      <View style={styles.section}>
+      <View style={styles.seo}>
         <Pressable
           onPress={() => setSeoOpen((o) => !o)}
           style={styles.disclosure}
@@ -368,12 +369,7 @@ export function ProjectForm({
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {children}
-    </View>
-  );
+  return <FormCard title={title}>{children}</FormCard>;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -386,8 +382,17 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.lg },
-  sectionTitle: { ...type.heading, color: colors.ink },
+  seo: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.card,
+    borderCurve: "continuous",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    gap: spacing.lg,
+  },
+  sectionTitle: { ...type.headingL, color: colors.ink },
   field: { gap: spacing.sm },
   label: { ...type.label, color: colors.inkSecondary },
   errorSummary: { ...type.caption, color: colors.danger },

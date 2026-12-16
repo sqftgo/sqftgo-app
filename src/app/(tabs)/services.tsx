@@ -6,6 +6,10 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, ErrorState, IconButton, ListSkeleton, SearchField, useRequireAuth } from "@/components/ds";
+import {
+  ServiceCategorySheet,
+  type ServiceCategorySheetTarget,
+} from "@/components/services/ServiceCategorySheet";
 import CitySelectionModal from "@/components/ui/CitySelectionModal";
 import { RemovableFilterChip } from "@/components/ui/chip";
 import { ExpertCard } from "@/components/ui/expert-card";
@@ -24,7 +28,7 @@ import type { DirectoryProfile } from "@/data/types";
 import { useMyServiceProfile } from "@/hooks/use-my-service-profile";
 import { useServiceTypes } from "@/hooks/use-service-types";
 import { isApiMode } from "@/lib/api/config";
-import { apiListServicePartners } from "@/lib/api/services/services";
+import { apiListServicePartners, type ServiceType } from "@/lib/api/services/services";
 import { isDirectoryVerified, isServiceDirectoryCategory } from "@/lib/is-dealer-category";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
@@ -69,10 +73,12 @@ export default function ServicesTabScreen() {
   const [query, setQuery] = useState("");
   const [cityModalVisible, setCityModalVisible] = useState(false);
   const [activeType, setActiveType] = useState<string>("all");
+  const [sheetTarget, setSheetTarget] = useState<ServiceCategorySheetTarget | null>(null);
 
   const city = selectedCity && selectedCity.toLowerCase() !== "all india" ? selectedCity : undefined;
   const search = query.trim();
   const activeTypeMeta = types.find((t) => t.id === activeType);
+  const sheetType = sheetTarget?.kind === "category" ? sheetTarget.type : undefined;
 
   const partnersQuery = useQuery({
     queryKey: ["service-partners", city ?? "all", search, activeType],
@@ -111,6 +117,36 @@ export default function ServicesTabScreen() {
     if (process.env.EXPO_OS === "ios") Haptics.selectionAsync();
     setActiveType(id);
   };
+
+  const openAllSheet = () => {
+    if (process.env.EXPO_OS === "ios") Haptics.selectionAsync();
+    setSheetTarget({ kind: "all" });
+  };
+
+  const openCategorySheet = (t: ServiceType) => {
+    if (process.env.EXPO_OS === "ios") Haptics.selectionAsync();
+    setSheetTarget({ kind: "category", type: t });
+  };
+
+  const closeSheet = () => setSheetTarget(null);
+
+  const findPartners = (typeId: string) => {
+    handleSelectType(typeId);
+    closeSheet();
+  };
+
+  const sheetPartners = useMemo(() => {
+    if (!sheetType) return [] as DirectoryProfile[];
+    const base = isApiMode
+      ? (partnersQuery.data ?? [])
+      : directoryProfiles.filter(
+          (p) =>
+            isServiceDirectoryCategory(p.category) &&
+            p.listingActive !== false &&
+            (!city || p.city.trim().toLowerCase() === city.toLowerCase()),
+        );
+    return base.filter((p) => matchesType(p, sheetType.id, sheetType.name));
+  }, [sheetType, isApiMode, partnersQuery.data, directoryProfiles, city]);
 
   const clearFilters = () => {
     if (process.env.EXPO_OS === "ios") Haptics.selectionAsync();
@@ -245,7 +281,7 @@ export default function ServicesTabScreen() {
                       label="All"
                       icon={ALL_SERVICES_ICON}
                       selected={activeType === "all"}
-                      onPress={() => handleSelectType("all")}
+                      onPress={openAllSheet}
                     />,
                     ...types.map((t) => (
                       <ServiceTile
@@ -253,7 +289,7 @@ export default function ServicesTabScreen() {
                         label={t.name}
                         icon={serviceIconFor(t.name, t.icon)}
                         selected={activeType === t.id}
-                        onPress={() => handleSelectType(activeType === t.id ? "all" : t.id)}
+                        onPress={() => openCategorySheet(t)}
                       />
                     )),
                   ]}
@@ -303,6 +339,17 @@ export default function ServicesTabScreen() {
         renderItem={({ item }) => <ExpertCard profile={item} />}
       />
       <CitySelectionModal visible={cityModalVisible} onClose={() => setCityModalVisible(false)} />
+      <ServiceCategorySheet
+        visible={sheetTarget != null}
+        target={sheetTarget}
+        city={city}
+        partnerCount={sheetPartners.length}
+        samplePartnerName={sheetPartners[0]?.firmName}
+        types={types}
+        onClose={closeSheet}
+        onFindPartners={findPartners}
+        onSelectCategory={openCategorySheet}
+      />
     </View>
   );
 }

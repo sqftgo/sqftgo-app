@@ -1,7 +1,7 @@
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
-import { apiFetch } from "@/lib/api/client";
+import { ApiError, apiFetch } from "@/lib/api/client";
 import { userFacingError } from "@/lib/errors";
 import { clearTokens, setTokens } from "@/lib/api/auth-token";
 import { API_BASE_URL } from "@/lib/api/config";
@@ -12,8 +12,12 @@ export interface AuthMeResponse {
   email: string;
   name: string;
   phone?: string;
+  countryCode?: string | null;
+  mobileVerified?: boolean;
+  mobileVerifiedAt?: string | null;
   bio?: string;
   city?: string;
+  cityId?: string | null;
   avatarUrl?: string | null;
   role: UserRole | "admin";
   status: AccountStatus;
@@ -26,14 +30,48 @@ export interface AuthMeResponse {
   accessToken?: string;
   refreshToken?: string;
   expiresAt?: number;
+  /** BFF sometimes nests listing fields under `profile`. */
+  profile?: {
+    listingStatus?: ListerStatus;
+    listingVerifiedAt?: string | null;
+    avatar?: string | null;
+    phone?: string;
+    countryCode?: string | null;
+    mobileVerified?: boolean;
+    mobileVerifiedAt?: string | null;
+    city?: string;
+    cityId?: string | null;
+    bio?: string;
+  } | null;
 }
 
 export interface AuthLoginResponse extends AuthMeResponse {
   accessToken: string;
 }
 
+/** Lift nested BFF `profile` fields onto the flat shape the app expects. */
+export function normalizeAuthUser<T extends AuthMeResponse>(res: T): T {
+  const profile = res.profile;
+  if (!profile || typeof profile !== "object") return res;
+  return {
+    ...res,
+    phone: res.phone ?? profile.phone,
+    countryCode: res.countryCode ?? profile.countryCode,
+    mobileVerified: res.mobileVerified ?? profile.mobileVerified,
+    mobileVerifiedAt: res.mobileVerifiedAt ?? profile.mobileVerifiedAt,
+    bio: res.bio ?? profile.bio,
+    city: res.city ?? profile.city,
+    cityId: res.cityId ?? profile.cityId,
+    avatarUrl: res.avatarUrl ?? profile.avatar ?? null,
+    listingStatus: res.listingStatus ?? profile.listingStatus,
+    listingVerifiedAt: res.listingVerifiedAt ?? profile.listingVerifiedAt,
+  };
+}
+
 async function storeSessionTokens(res: AuthMeResponse) {
-  if (!res.accessToken) return;
+  if (!res.accessToken) {
+    throw new ApiError("Sign-in did not return a session. Please try again.", 502);
+  }
   await setTokens({
     accessToken: res.accessToken,
     refreshToken: res.refreshToken ?? null,
@@ -42,11 +80,15 @@ async function storeSessionTokens(res: AuthMeResponse) {
 }
 
 export async function apiLogin(email: string, password: string): Promise<AuthLoginResponse> {
-  const res = await apiFetch<AuthLoginResponse>("/api/auth/login", {
-    method: "POST",
-    body: { email, password },
-    public: true,
-  });
+  const res = normalizeAuthUser(
+    await apiFetch<AuthLoginResponse>("/api/auth/login", {
+      method: "POST",
+      body: { email, password },
+      public: true,
+      // Never retry credential POSTs — a timed-out success can lock out or duplicate sessions.
+      timeoutMs: 20_000,
+    }),
+  );
   await storeSessionTokens(res);
   return res;
 }
@@ -77,16 +119,19 @@ export async function apiSignup(input: {
       ...(input.cityId ? { cityId: input.cityId } : {}),
     },
     public: true,
+    // Signup is not idempotent — do not retry after timeout/5xx.
+    timeoutMs: 25_000,
   });
   if ("status" in res && res.status === "confirm_email") {
     return res;
   }
-  await storeSessionTokens(res as AuthLoginResponse);
-  return res as AuthLoginResponse;
+  const session = normalizeAuthUser(res as AuthLoginResponse);
+  await storeSessionTokens(session);
+  return session;
 }
 
 export async function apiMe(): Promise<AuthMeResponse> {
-  return apiFetch<AuthMeResponse>("/api/auth/me");
+  return normalizeAuthUser(await apiFetch<AuthMeResponse>("/api/auth/me", { retries: 1 }));
 }
 
 export async function apiLogout(): Promise<void> {

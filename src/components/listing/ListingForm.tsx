@@ -5,16 +5,17 @@ import {
   Button,
   ChipGroup,
   CityField,
+  FormCard,
+  HeroProgress,
   ListRow,
   ListSection,
   MultiChipGroup,
+  OptionSelect,
   PhotoGridUploader,
   Screen,
   SegmentedControl,
-  Stepper,
   TextField,
 } from "@/components/ds";
-import { ChevronRight } from "@/components/ui/icons";
 import { useAmenities } from "@/hooks/use-amenities";
 import type { PropertyStatus } from "@/data/types";
 import { formatPriceWithPeriod } from "@/lib/format";
@@ -51,6 +52,16 @@ const STEP_LABEL: Record<ListingStep | "review", string> = {
 };
 const WIZARD: (ListingStep | "review")[] = [...LISTING_STEPS, "review"];
 
+/** Figma progress hint under the step bar. */
+const STEP_HINT: Record<ListingStep | "review", string> = {
+  basics: "A clear title helps buyers find you.",
+  location: "Nearby landmarks help buyers judge the location.",
+  details: "Size, rooms and furnishing set expectations.",
+  price: "Honest pricing gets more serious inquiries.",
+  media: "Bright photos get more inquiries.",
+  review: "Check everything, then submit for review.",
+};
+
 type Action = { label: string; status: ListingSaveStatus; primary?: boolean };
 
 /** Actions per current status, matching what the web lets owners do. */
@@ -78,6 +89,8 @@ export function ListingForm({
   banner,
   blocked,
   onSave,
+  subtitle,
+  hero,
 }: {
   mode: "create" | "edit";
   screenTitle: string;
@@ -89,6 +102,10 @@ export function ListingForm({
   /** Disables saving (e.g. no listing slots left). */
   blocked?: boolean;
   onSave: (payload: ListingPayload, status: ListingSaveStatus) => Promise<boolean>;
+  /** Navy header subtitle. */
+  subtitle?: string;
+  /** Edit mode: content inside the navy header (listing summary). */
+  hero?: React.ReactNode;
 }) {
   const [draft, setDraft] = useState<ListingDraft>(initial);
   const [errors, setErrors] = useState<DraftErrors>({});
@@ -146,9 +163,12 @@ export function ListingForm({
           maxLength={LIMITS.title}
           {...text("title")}
         />
-        <Field label="Property type">
-          <ChipGroup options={LISTING_TYPES} value={draft.type} onChange={(v) => set("type", v)} />
-        </Field>
+        <OptionSelect
+          label="Property type"
+          options={LISTING_TYPES}
+          value={draft.type}
+          onChange={(v) => set("type", v)}
+        />
         <Field label="Listing for">
           <SegmentedControl
             segments={LISTING_PURPOSES.map((p) => ({ value: p, label: PURPOSE_LABEL[p] }))}
@@ -342,6 +362,9 @@ export function ListingForm({
     return (
       <Screen
         title={screenTitle}
+        subtitle={subtitle}
+        variant="navy"
+        hero={hero}
         fallbackHref="/my-listings"
         footer={
           <View style={styles.footer}>
@@ -362,10 +385,9 @@ export function ListingForm({
       >
         {banner}
         {LISTING_STEPS.map((s) => (
-          <View key={s} style={styles.section}>
-            <Text style={styles.sectionTitle}>{STEP_LABEL[s]}</Text>
+          <FormCard key={s} title={STEP_LABEL[s]}>
             {sections[s]}
-          </View>
+          </FormCard>
         ))}
       </Screen>
     );
@@ -379,6 +401,16 @@ export function ListingForm({
   return (
     <Screen
       title={screenTitle}
+      subtitle={subtitle ?? `Free · about ${WIZARD.length} short steps`}
+      variant="navy"
+      hero={
+        <HeroProgress
+          label={`Step ${step + 1} of ${WIZARD.length} · ${STEP_LABEL[current]}`}
+          done={step + 1}
+          total={WIZARD.length}
+          hint={STEP_HINT[current]}
+        />
+      }
       fallbackHref="/my-listings"
       rightAction={
         step > 0 ? (
@@ -411,7 +443,6 @@ export function ListingForm({
             <Button
               label="Continue"
               size="lg"
-              icon={ChevronRight}
               disabled={busy !== null}
               onPress={next}
               style={styles.primary}
@@ -420,9 +451,12 @@ export function ListingForm({
         </View>
       }
     >
-      <Stepper steps={WIZARD.map((s) => STEP_LABEL[s])} current={step} />
       {banner}
-      <View style={styles.section}>{current === "review" ? review : sections[current]}</View>
+      {current === "review" ? (
+        <View style={styles.section}>{review}</View>
+      ) : (
+        <FormCard>{sections[current]}</FormCard>
+      )}
     </Screen>
   );
 }
@@ -459,5 +493,5 @@ const styles = StyleSheet.create({
   secondary: { flex: 1 },
   primary: { flex: 1.4 },
   headerBtn: { minHeight: touchTarget, justifyContent: "center", paddingHorizontal: spacing.xs },
-  headerBtnText: { ...type.label, color: colors.accent },
+  headerBtnText: { ...type.labelM, color: colors.onPrimaryHighlight },
 });

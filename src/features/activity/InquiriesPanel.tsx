@@ -15,7 +15,7 @@ function formatDate(iso: string): string {
 }
 
 /** Buyer inquiries — Figma Card/Inquiry v2 (`InquiryCard`). */
-export function InquiriesPanel() {
+export function InquiriesPanel({ footer }: { footer?: React.ReactElement } = {}) {
   const router = useRouter();
   const { inquiries, properties, userEmail, refreshInquiries } = useApp();
   const [refreshing, setRefreshing] = useState(false);
@@ -46,6 +46,7 @@ export function InquiriesPanel() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
+        ListFooterComponent={mine.length > 0 ? footer : undefined}
         ListHeaderComponent={
           mine.length > 0 ? (
             <View style={styles.banner}>

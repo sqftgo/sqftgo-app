@@ -19,11 +19,15 @@ export class ApiError extends Error {
   }
 }
 
-type ApiFetchOptions = Omit<RequestInit, "body"> & {
+type ApiFetchOptions = Omit<RequestInit, "body" | "signal"> & {
   body?: unknown;
   token?: string | null;
   /** Skip Authorization header */
   public?: boolean;
+  /** Abort the request after this many ms (default 25s). */
+  timeoutMs?: number;
+  /** Extra attempts after transient network / 5xx / 429 failures. */
+  retries?: number;
 };
 
 type SessionEvent = "expired" | "suspended";
@@ -108,6 +112,27 @@ async function resolveAccessToken(): Promise<string | null> {
   return accessToken;
 }
 
+const DEFAULT_TIMEOUT_MS = 25_000;
+
+function isTransientStatus(status: number): boolean {
+  // Do not retry 429 — that worsens rate limits. Callers surface Retry-After instead.
+  return status === 0 || status === 408 || status === 502 || status === 503 || status === 504;
+}
+
+/** Parse Retry-After as delay seconds; ignore HTTP-date values. */
+function retryAfterSeconds(header: string | null): number | null {
+  if (!header) return null;
+  const asInt = Number.parseInt(header.trim(), 10);
+  if (Number.isFinite(asInt) && String(asInt) === header.trim() && asInt >= 0) {
+    return asInt;
+  }
+  return null;
+}
+
+async function sleep(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function apiFetch<T = unknown>(
   path: string,
   options: ApiFetchOptions = {},
@@ -116,7 +141,15 @@ export async function apiFetch<T = unknown>(
     throw new ApiError("API base URL is not configured", 0);
   }
 
-  const { body, token, public: isPublic, headers: initHeaders, ...rest } = options;
+  const {
+    body,
+    token,
+    public: isPublic,
+    headers: initHeaders,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    retries = 0,
+    ...rest
+  } = options;
   const url = buildUrl(path);
 
   const send = async (accessToken: string | null) => {
@@ -128,64 +161,98 @@ export async function apiFetch<T = unknown>(
       headers["Content-Type"] = "application/json";
     }
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-    return fetch(url, {
-      ...rest,
-      headers,
-      body:
-        body === undefined
-          ? undefined
-          : body instanceof FormData
-            ? body
-            : JSON.stringify(body),
-    });
+
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer =
+      controller && timeoutMs > 0
+        ? setTimeout(() => controller.abort(), timeoutMs)
+        : null;
+    try {
+      return await fetch(url, {
+        ...rest,
+        signal: controller?.signal,
+        headers,
+        body:
+          body === undefined
+            ? undefined
+            : body instanceof FormData
+              ? body
+              : JSON.stringify(body),
+      });
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   };
 
-  let accessToken = isPublic ? null : (token ?? (await resolveAccessToken()));
-  let res: Response;
-  try {
-    res = await send(accessToken);
-  } catch {
-    throw new ApiError("You appear to be offline. Check your connection and try again.", 0);
-  }
+  const attempt = async (): Promise<T> => {
+    let accessToken = isPublic ? null : (token ?? (await resolveAccessToken()));
+    let res: Response;
+    try {
+      res = await send(accessToken);
+    } catch (e) {
+      const aborted =
+        (e instanceof Error && e.name === "AbortError") ||
+        (typeof DOMException !== "undefined" && e instanceof DOMException && e.name === "AbortError");
+      if (aborted) {
+        throw new ApiError("Request timed out. Please try again.", 408);
+      }
+      throw new ApiError("You appear to be offline. Check your connection and try again.", 0);
+    }
 
-  if (res.status === 401 && accessToken && token == null) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      accessToken = refreshed;
-      res = await send(refreshed);
+    if (res.status === 401 && accessToken && token == null) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) {
+        accessToken = refreshed;
+        res = await send(refreshed);
+      }
+    }
+
+    const parsed = await parseBody(res);
+
+    if (!res.ok) {
+      const obj =
+        typeof parsed === "object" && parsed !== null
+          ? (parsed as Record<string, unknown>)
+          : null;
+      let message =
+        (typeof obj?.error === "string" && obj.error) ||
+        (typeof obj?.message === "string" && obj.message) ||
+        `Request failed (${res.status})`;
+
+      if (res.status === 429) {
+        const retry = retryAfterSeconds(res.headers.get("retry-after"));
+        message = retry != null
+          ? `Too many attempts. Try again in ${retry} seconds.`
+          : "Too many attempts. Please wait a moment and try again.";
+      }
+      if (res.status === 403 && !isPublic && /suspend/i.test(message)) {
+        emitSessionEvent("suspended");
+      }
+
+      if (__DEV__) {
+        console.error(`[API ${res.status}] ${options.method ?? "GET"} ${url}`, parsed);
+      }
+
+      throw new ApiError(message, res.status, parsed);
+    }
+
+    return parsed as T;
+  };
+
+  let lastError: unknown;
+  const maxAttempts = Math.max(0, retries) + 1;
+  for (let i = 0; i < maxAttempts; i++) {
+    try {
+      return await attempt();
+    } catch (e) {
+      lastError = e;
+      const status = e instanceof ApiError ? e.status : 0;
+      const canRetry = i < maxAttempts - 1 && isTransientStatus(status);
+      if (!canRetry) throw e;
+      await sleep(400 * (i + 1));
     }
   }
-
-  const parsed = await parseBody(res);
-
-  if (!res.ok) {
-    const obj =
-      typeof parsed === "object" && parsed !== null
-        ? (parsed as Record<string, unknown>)
-        : null;
-    let message =
-      (typeof obj?.error === "string" && obj.error) ||
-      (typeof obj?.message === "string" && obj.message) ||
-      `Request failed (${res.status})`;
-
-    if (res.status === 429) {
-      const retry = res.headers.get("retry-after");
-      message = retry
-        ? `Too many attempts. Try again in ${retry} seconds.`
-        : "Too many attempts. Please wait a moment and try again.";
-    }
-    if (res.status === 403 && !isPublic && /suspend/i.test(message)) {
-      emitSessionEvent("suspended");
-    }
-
-    if (__DEV__) {
-      console.error(`[API ${res.status}] ${options.method ?? "GET"} ${url}`, parsed);
-    }
-
-    throw new ApiError(message, res.status, parsed);
-  }
-
-  return parsed as T;
+  throw lastError;
 }
 
 /** User-facing message for any thrown value (sanitized). */

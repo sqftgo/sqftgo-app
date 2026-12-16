@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { handleClientError } from "@/lib/handle-client-error";
+import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -11,6 +12,7 @@ import { Lock } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { ApiError } from "@/lib/api/client";
 import { apiGetProperty } from "@/lib/api/services/properties";
+import { formatPriceWithPeriod } from "@/lib/format";
 import { ownsProperty } from "@/lib/ownership";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
@@ -90,7 +92,31 @@ export default function EditPropertyScreen() {
   };
 
   const rejected = property.status === "Rejected";
-  const banner = (
+  const live = property.status === "Active";
+  const hero = (
+    <View style={styles.summary}>
+      <View style={styles.thumb}>
+        {property.images[0] ? (
+          <Image source={{ uri: property.images[0] }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : null}
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={styles.statusRow}>
+          <View style={[styles.dot, { backgroundColor: live ? "#7BD88F" : colors.onPrimaryHighlight }]} />
+          <Text style={[styles.statusText, { color: live ? "#7BD88F" : colors.onPrimaryHighlight }]}>
+            {property.status.toUpperCase()}
+          </Text>
+        </View>
+        <Text style={styles.summaryTitle} numberOfLines={1}>
+          {property.title}
+        </Text>
+        <Text style={styles.summaryMeta} numberOfLines={1}>
+          {formatPriceWithPeriod(property.price, property.purpose)} · {property.locality}, {property.city}
+        </Text>
+      </View>
+    </View>
+  );
+  const banner = live ? null : (
     <View style={[styles.banner, rejected && styles.bannerWarn]}>
       <StatusBadge label={property.status} />
       <Text style={styles.bannerText}>
@@ -112,6 +138,8 @@ export default function EditPropertyScreen() {
       status={property.status}
       banner={banner}
       onSave={onSave}
+      subtitle={live ? "Changes go live right away" : undefined}
+      hero={hero}
     />
   );
 }
@@ -126,4 +154,26 @@ const styles = StyleSheet.create({
   },
   bannerWarn: { backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: colors.warningBorder },
   bannerText: { ...type.body, color: colors.inkSecondary },
+  summary: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: 14,
+    borderCurve: "continuous",
+    backgroundColor: "rgba(255,255,255,0.12)",
+  },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.16)",
+  },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  statusText: { fontSize: 11, fontWeight: "700", letterSpacing: 0.4 },
+  summaryTitle: { fontSize: 15, fontWeight: "700", color: colors.onPrimary },
+  summaryMeta: { fontSize: 12, color: colors.onPrimarySubtle },
 });

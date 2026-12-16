@@ -2,23 +2,21 @@ import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { ErrorState, ListSkeleton, useRequireAuth } from "@/components/ds";
+import { Chip, ErrorState, ListSkeleton, Screen, SearchField, useRequireAuth } from "@/components/ds";
+import { HomeDealerCard } from "@/components/home/HomeCards";
 import CitySelectionModal from "@/components/ui/CitySelectionModal";
-import { Chip, RemovableFilterChip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ExpertCard } from "@/components/ui/expert-card";
-import { Briefcase, MapPin, Search, Store, X } from "@/components/ui/icons";
-import { HeaderPillButton, ScreenNavbar } from "@/components/ui/screen-navbar";
+import { Briefcase, MapPin, NavArrowRight, Store } from "@/components/ui/icons";
+import { HeaderPillButton } from "@/components/ui/screen-navbar";
 import { useApp } from "@/context/AppContext";
 import { directoryCategories } from "@/data/directory";
 import type { DirectoryCategory, DirectoryProfile } from "@/data/types";
 import { isApiMode } from "@/lib/api/config";
 import { apiListDealerDirectory } from "@/lib/api/services/dealers";
 import { isDealerCategory, isDirectoryVerified } from "@/lib/is-dealer-category";
-import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 type CategoryFilter = DirectoryCategory | "all";
 
@@ -115,172 +113,80 @@ export default function DealersDirectoryScreen() {
     });
   };
 
+  const subtitle = loading
+    ? `Looking up dealers in ${selectedCity}…`
+    : `${dealers.length} dealer${dealers.length === 1 ? "" : "s"} in ${selectedCity}`;
+
+  // Figma 03 · Dealers: header with city pill, search, category chips, Card/Dealer v2 list, pro banner.
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View
-        style={{
-          paddingHorizontal: spacing.lg,
-          gap: spacing.md,
-          paddingBottom: spacing.sm,
-          paddingTop: spacing.xs,
-        }}
-      >
-        <ScreenNavbar
-          title="Dealers"
-          subtitle={
-            loading
-              ? `Looking up dealers in ${selectedCity}…`
-              : dealers.length === 1
-                ? `1 dealer in ${selectedCity}`
-                : `${dealers.length} dealers in ${selectedCity}`
-          }
-          onBack={() => (router.canGoBack() ? router.back() : router.replace("/" as Href))}
-          rightAction={
-            <HeaderPillButton
-              icon={MapPin}
-              label={selectedCity}
-              dropdown
-              accessibilityLabel={`Change city, currently ${selectedCity}`}
-              onPress={() => setCityModalVisible(true)}
-            />
-          }
+    <Screen
+      title="Dealers"
+      subtitle={subtitle}
+      fallbackHref={"/" as Href}
+      scroll={false}
+      contentStyle={styles.screen}
+      rightAction={
+        <HeaderPillButton
+          icon={MapPin}
+          label={selectedCity}
+          dropdown
+          accessibilityLabel={`Change city, currently ${selectedCity}`}
+          onPress={() => setCityModalVisible(true)}
         />
-
-        <View style={{ gap: spacing.sm }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              backgroundColor: colors.surface,
-              borderRadius: radius.md,
-              borderCurve: "continuous",
-              borderWidth: 1,
-              borderColor: colors.borderStrong,
-              paddingHorizontal: spacing.md,
-              height: 46,
-              gap: spacing.sm,
-              boxShadow: shadow.card,
-            }}
-          >
-            <Search size={17} color={colors.inkMuted} />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search by name, firm, or specialty"
-              placeholderTextColor={colors.inkMuted}
-              returnKeyType="search"
-              style={{
-                flex: 1,
-                ...type.body,
-                fontSize: 14,
-                color: colors.ink,
-                padding: 0,
-              }}
-            />
-            {query ? (
-              <Pressable
-                onPress={() => setQuery("")}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Clear search"
-              >
-                <X size={16} color={colors.inkMuted} />
-              </Pressable>
-            ) : null}
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: spacing.xs, paddingVertical: 2 }}
-          >
-            <Chip
-              label="All dealers"
-              selected={category === "all"}
-              onPress={() => setCategoryFilter("all")}
-            />
-            {directoryCategories.map((cat) => (
-              <Chip
-                key={cat.id}
-                label={cat.label}
-                selected={category === cat.id}
-                onPress={() => setCategoryFilter(category === cat.id ? "all" : cat.id)}
-              />
-            ))}
-          </ScrollView>
-
-          {hasActiveFilters ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: spacing.sm, paddingVertical: 2 }}
-            >
-              {categoryLabel ? (
-                <RemovableFilterChip label={categoryLabel} onRemove={() => setCategoryFilter("all")} />
-              ) : null}
-              {search ? (
-                <RemovableFilterChip label={`“${search}”`} onRemove={() => setQuery("")} />
-              ) : null}
-            </ScrollView>
-          ) : null}
-        </View>
-      </View>
-
+      }
+    >
       <FlatList
         data={loading ? [] : dealers}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <ExpertCard profile={item} />}
+        renderItem={({ item }) => <HomeDealerCard profile={item} actions />}
         refreshing={dealersQuery.isRefetching}
         onRefresh={isApiMode ? () => void dealersQuery.refetch() : undefined}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{
-          paddingHorizontal: spacing.lg,
-          paddingTop: spacing.xs,
-          paddingBottom: spacing.xxl + spacing.lg,
-          gap: spacing.md,
-          flexGrow: 1,
-        }}
+        contentContainerStyle={styles.list}
         ListHeaderComponent={
-          <View style={{ gap: spacing.md, marginBottom: spacing.xs }}>
-            {userRole !== "broker" ? (
-              <Pressable
-                onPress={openRegister}
-                accessibilityRole="button"
-                style={({ pressed }) => ({
-                  backgroundColor: colors.accent,
-                  borderRadius: radius.md,
-                  borderCurve: "continuous",
-                  padding: spacing.md,
-                  opacity: pressed ? 0.9 : 1,
-                })}
-              >
-                <Text
-                  style={{
-                    ...type.caption,
-                    fontWeight: "700",
-                    color: colors.onAccent,
-                    marginBottom: 4,
-                  }}
-                >
-                  Are you a Real Estate Professional?
-                </Text>
-                <Text style={{ ...type.body, fontSize: 13, color: "rgba(255,255,255,0.85)" }}>
-                  Grow your business with SqftGo — list properties and get verified.
-                </Text>
-              </Pressable>
-            ) : null}
+          <View style={styles.header}>
+            <SearchField value={query} onChangeText={setQuery} placeholder="Search by name, firm, or specialty" />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.chipsRail}
+              contentContainerStyle={styles.chips}
+            >
+              <Chip label="All" selected={category === "all"} onPress={() => setCategoryFilter("all")} />
+              {directoryCategories.map((cat) => (
+                <Chip
+                  key={cat.id}
+                  label={cat.label}
+                  selected={category === cat.id}
+                  onPress={() => setCategoryFilter(category === cat.id ? "all" : cat.id)}
+                />
+              ))}
+            </ScrollView>
             {!loading && dealers.length > 0 ? (
-              <Text style={{ ...type.caption, color: colors.inkMuted }}>
-                {categoryLabel ? categoryLabel : "All dealers"}
-                {" · "}
-                verified partners shown first
+              <Text style={styles.caption}>
+                {categoryLabel ?? "All dealers"} · verified partners shown first
               </Text>
             ) : null}
             {loading ? <ListSkeleton rows={3} /> : null}
           </View>
+        }
+        ListFooterComponent={
+          userRole !== "broker" ? (
+            <Pressable
+              onPress={openRegister}
+              accessibilityRole="button"
+              accessibilityLabel="Are you a Real Estate Professional? Register as a dealer"
+              style={({ pressed }) => [styles.banner, pressed && { opacity: 0.92 }]}
+            >
+              <View style={styles.bannerCopy}>
+                <Text style={styles.bannerTitle}>Are you a Real Estate Professional?</Text>
+                <Text style={styles.bannerBody}>Grow your business with SqftGo list properties and get verified.</Text>
+              </View>
+              <NavArrowRight size={20} color={colors.onPrimary} />
+            </Pressable>
+          ) : null
         }
         ListEmptyComponent={
           loading ? null : dealersQuery.isError ? (
@@ -298,6 +204,33 @@ export default function DealersDirectoryScreen() {
       />
 
       <CitySelectionModal visible={cityModalVisible} onClose={() => setCityModalVisible(false)} />
-    </SafeAreaView>
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0 },
+  list: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
+    flexGrow: 1,
+  },
+  header: { gap: spacing.md },
+  chipsRail: { marginHorizontal: -spacing.xl },
+  chips: { gap: spacing.sm, paddingHorizontal: spacing.xl },
+  caption: { ...type.caption, color: colors.inkMuted },
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    backgroundColor: colors.primary,
+  },
+  bannerCopy: { flex: 1, gap: spacing.xs },
+  bannerTitle: { ...type.labelStrong, color: colors.onPrimary },
+  bannerBody: { ...type.caption, color: colors.onPrimary },
+});

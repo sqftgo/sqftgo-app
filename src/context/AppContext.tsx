@@ -594,15 +594,19 @@ function sessionFromApiUser(user: AuthMeResponse, previous?: Session): Session {
   if (user.role === "admin") return { ...GUEST_SESSION };
   const carry = previous?.isLoggedIn && previous.accountId === user.id ? previous : undefined;
   const apiAccess = dealerAccessFromRole(user.role, user.dealerAccess);
+  const mobileVerified =
+    typeof user.mobileVerified === "boolean"
+      ? user.mobileVerified
+      : (carry?.mobileVerified ?? false);
   return {
     isLoggedIn: true,
     accountId: user.id,
     email: user.email,
     name: user.name,
     phone: user.phone,
-    countryCode: carry?.countryCode,
-    mobileVerified: carry?.mobileVerified ?? Boolean(user.phone),
-    mobileVerifiedAt: carry?.mobileVerifiedAt,
+    countryCode: user.countryCode ?? carry?.countryCode,
+    mobileVerified,
+    mobileVerifiedAt: user.mobileVerifiedAt ?? carry?.mobileVerifiedAt,
     authProvider: carry?.authProvider ?? "email",
     serviceAccess: carry?.serviceAccess ?? "unknown",
     role: user.role,
@@ -701,11 +705,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [lastActionError, setLastActionErrorState] = useState<string | null>(null);
   // Callers read the failure right after `await`, before the state update renders.
   const lastActionErrorRef = useRef<string | null>(null);
+  /** Bumps to drop in-flight hydrate writes after sign-out / account switch. */
+  const hydrateGenRef = useRef(0);
+  const sessionAccountIdRef = useRef(session.accountId);
+  sessionAccountIdRef.current = session.accountId;
   const setLastActionError = useCallback((message: string | null) => {
     lastActionErrorRef.current = message;
     setLastActionErrorState(message);
   }, []);
   const getLastActionError = useCallback(() => lastActionErrorRef.current, []);
+  const invalidateHydrate = useCallback(() => {
+    hydrateGenRef.current += 1;
+  }, []);
 
   const persistProperties = useCallback((next: Property[]) => {
     AsyncStorage.setItem(STORAGE_KEYS.properties, JSON.stringify(next)).catch(() => {});
@@ -758,8 +769,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [persistAccounts],
   );
 
-  const hydrateFromApi = useCallback(async (role?: UserRole | null) => {
+  const hydrateFromApi = useCallback(async (role?: UserRole | null, accountId?: string) => {
     if (!isApiMode) return;
+    const gen = ++hydrateGenRef.current;
+    const expectedAccountId = accountId ?? sessionAccountIdRef.current;
     try {
       const [
         publicList,
@@ -788,6 +801,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           apiListThreads().catch(() => [] as MessageThread[]),
           apiGetPlatformSettings().catch(() => DEFAULT_PLATFORM_SETTINGS),
         ]);
+
+      // Drop stale results after sign-out, account switch, or a newer hydrate.
+      if (gen !== hydrateGenRef.current) return;
+      if (expectedAccountId && sessionAccountIdRef.current !== expectedAccountId) return;
 
       setPlatformSettings(settings);
       setCatalogLoadFailed(publicList === null);
@@ -979,7 +996,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   AsyncStorage.setItem(STORAGE_KEYS.session, JSON.stringify(refreshed)).catch(
                     () => {},
                   );
-                  await hydrateFromApi(refreshed.role);
+                  await hydrateFromApi(refreshed.role, refreshed.accountId);
                 }
               } catch (e) {
                 if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
@@ -1174,7 +1191,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       persistSession(next);
       setHasCompletedOnboardingState(true);
       AsyncStorage.setItem(STORAGE_KEYS.onboarding, "true").catch(() => {});
-      await hydrateFromApi(next.role);
+      // Hydration must not block or fail sign-in (catalog endpoints can 5xx independently).
+      void hydrateFromApi(next.role, next.accountId);
       return {
         ok: true,
         role: res.role,
@@ -1188,6 +1206,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (!isApiMode) return;
     return onSessionEvent((event) => {
+      invalidateHydrate();
       persistSession(GUEST_SESSION);
       setInquiries([]);
       setVisits([]);
@@ -1202,7 +1221,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         router.replace({ pathname: "/auth", params: { mode: "sign-in" } } as unknown as Href);
       });
     });
-  }, [persistSession]);
+  }, [persistSession, invalidateHydrate]);
 
   const signIn = useCallback(
     async (email: string, password: string, portal: AuthPortal = "user"): Promise<AuthResult> => {
@@ -1215,7 +1234,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return {
             ok: false,
             code: status === 401 ? "invalid" : status === 403 ? "suspended" : "network",
-            message: userFacingError(e, "Sign in failed."),
+            message: userFacingError(e, "Sign in failed.", { authCredential: true }),
           };
         }
       }
@@ -1380,7 +1399,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return {
             ok: false,
             code: status === 401 ? "invalid" : status === 403 ? "suspended" : "network",
-            message: userFacingError(e, "Sign in failed."),
+            message: userFacingError(e, "Sign in failed.", { authCredential: true }),
           };
         }
       }
@@ -1491,7 +1510,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
           return await completeApiSignIn(res, input.intent === "dealer" ? "dealer" : "user", false);
         } catch (e) {
-          const msg = userFacingError(e, "Sign up failed.");
+          const msg = userFacingError(e, "Sign up failed.", {
+            authCredential: true,
+            credentialFallback: "Couldn't create your account. Please try again.",
+          });
           return {
             ok: false,
             code: msg.toLowerCase().includes("exist") ? "exists" : "network",
@@ -1537,6 +1559,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const signOut = useCallback(() => {
+    invalidateHydrate();
     if (isApiMode) {
       apiLogout().catch(() => {});
       setInquiries([]);
@@ -1554,7 +1577,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     queueMicrotask(() => {
       router.replace({ pathname: "/auth", params: { mode: "sign-in" } } as unknown as Href);
     });
-  }, [persistSession]);
+  }, [persistSession, invalidateHydrate]);
 
   const refreshSessionFromApi = useCallback(async () => {
     if (!isApiMode || !session.isLoggedIn) return;
@@ -1564,8 +1587,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         signOut();
         return;
       }
-      persistSession((await withAccountGate(sessionFromApiUser(me, session))).session);
-      await hydrateFromApi(me.role === "broker" ? "broker" : "user");
+      const next = (await withAccountGate(sessionFromApiUser(me, session))).session;
+      persistSession(next);
+      await hydrateFromApi(me.role === "broker" ? "broker" : "user", next.accountId);
     } catch {
       // keep current session
     }

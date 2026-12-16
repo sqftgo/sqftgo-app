@@ -1,21 +1,23 @@
-import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/ds/Button";
+import { HeroScreen } from "@/components/ds/HeroScreen";
+import { IconButton } from "@/components/ds/IconButton";
+import { PhotoHero } from "@/components/ds/PhotoHero";
 import { ErrorState } from "@/components/ds/ErrorState";
 import { Screen } from "@/components/ds/Screen";
 import { Skeleton } from "@/components/ds/Skeleton";
 import { appAlert } from "@/components/ui/app-alert";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Building2, MessageSquare, Phone, Share2 } from "@/components/ui/icons";
+import { Building2, CheckCircle, MapPin, MessageSquare, Phone, Share2 } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import type { Project } from "@/data/project";
 import { apiGetProject } from "@/lib/api/services/projects";
 import { userFacingError } from "@/lib/errors";
-import { formatPriceWithPeriod } from "@/lib/format";
-import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
+import { formatPriceWithPeriod, initialsFromName } from "@/lib/format";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 function digits(phone: string) {
   return phone.replace(/[^\d+]/g, "");
@@ -114,27 +116,34 @@ export default function ProjectDetailScreen() {
         }`
       : "Price on request";
 
-  return (
-    <Screen title={project.title} fallbackHref={"/projects" as Href}>
-      {cover ? (
-        <Image
-          source={{ uri: cover }}
-          style={styles.cover}
-          contentFit="cover"
-          accessibilityLabel={`${project.title} cover photo`}
-        />
-      ) : (
-        <View style={styles.coverPlaceholder}>
-          <Building2 size={36} color={colors.inkMuted} />
-        </View>
-      )}
+  const place = [project.locality, project.city].filter(Boolean).join(", ");
+  const initials = initialsFromName(project.contactName || project.title);
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/projects" as Href));
+  const browse = () => {
+    if (project.city) setSelectedCity(project.city);
+    router.push({ pathname: "/listings", params: { city: project.city } } as Href);
+  };
 
-      <View style={styles.headerRow}>
-        <View style={{ flex: 1, gap: spacing.xs }}>
+  return (
+    <HeroScreen
+      hero={
+        <PhotoHero
+          uri={cover}
+          onBack={back}
+          title={project.title.replace(/\s*-\s*Demo Project$/i, "")}
+          subtitle={[project.lifecycle, place].filter(Boolean).join(" · ")}
+        />
+      }
+      footer={<Button label={`Browse listings in ${project.city}`} size="lg" onPress={browse} style={{ flex: 1 }} />}
+      contentStyle={styles.content}
+    >
+      <View style={{ gap: spacing.sm }}>
+        <Text style={styles.price}>{priceLabel}</Text>
+        <View style={styles.metaRow}>
+          <MapPin size={16} color={colors.inkMuted} />
           <Text style={styles.meta}>
-            {project.locality}, {project.city} · {project.lifecycle} · {project.ownershipRole}
+            {[place, project.ownershipRole].filter(Boolean).join(" · ")}
           </Text>
-          <Text style={styles.price}>{priceLabel}</Text>
         </View>
         <Pressable
           onPress={shareProject}
@@ -144,108 +153,116 @@ export default function ProjectDetailScreen() {
           style={styles.shareBtn}
         >
           <Share2 size={16} color={colors.accent} />
-          <Text style={{ ...type.label, color: colors.accent }}>Share</Text>
+          <Text style={styles.shareText}>Share</Text>
         </Pressable>
       </View>
 
-      <Text style={styles.description}>{project.description}</Text>
+      {project.description ? (
+        <View style={styles.card}>
+          <Text style={styles.description}>{project.description}</Text>
+        </View>
+      ) : null}
 
       {project.configurations?.length ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Configurations</Text>
-          <Text style={styles.sectionBody}>{project.configurations.join(" · ")}</Text>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Configurations</Text>
+          <View style={styles.chips}>
+            {project.configurations.map((c) => (
+              <View key={c} style={styles.chip}>
+                <Text style={styles.chipText}>{c}</Text>
+              </View>
+            ))}
+          </View>
         </View>
       ) : null}
 
       {project.amenities?.length ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Amenities</Text>
-          <Text style={styles.sectionBody}>{project.amenities.join(" · ")}</Text>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Amenities</Text>
+          <View style={styles.amenities}>
+            {project.amenities.map((a) => (
+              <View key={a} style={styles.amenity}>
+                <CheckCircle size={18} color={colors.success} />
+                <Text style={styles.amenityText}>{a}</Text>
+              </View>
+            ))}
+          </View>
         </View>
       ) : null}
 
-      <View style={styles.contactCard}>
-        <Text style={styles.contactName}>{project.contactName}</Text>
-        {hasPhone ? (
-          <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
-            <Button
-              label={project.contactPhone}
-              icon={Phone}
-              variant="tertiary"
-              size="md"
-              onPress={() => Linking.openURL(`tel:${phone}`)}
-              style={{ alignSelf: "flex-start", paddingHorizontal: 0 }}
-            />
-            <Button
-              label="WhatsApp"
-              icon={MessageSquare}
-              variant="secondary"
-              size="md"
-              onPress={openWhatsApp}
-            />
+      {project.contactName || hasPhone ? (
+        <View style={[styles.card, styles.contactCard]}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initials}</Text>
           </View>
-        ) : null}
-      </View>
-
-      <Button
-        label={`Browse listings in ${project.city}`}
-        onPress={() => {
-          if (project.city) setSelectedCity(project.city);
-          router.push({
-            pathname: "/(tabs)/explore",
-            params: { purpose: "buy" },
-          } as Href);
-        }}
-        fullWidth
-      />
-    </Screen>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.contactName} numberOfLines={1}>
+              {project.contactName}
+            </Text>
+            {hasPhone ? <Text style={styles.contactPhone}>{project.contactPhone}</Text> : null}
+          </View>
+          {hasPhone ? (
+            <>
+              <IconButton
+                icon={Phone}
+                variant="navy"
+                accessibilityLabel={`Call ${project.contactName}`}
+                onPress={() => Linking.openURL(`tel:${phone}`)}
+              />
+              <IconButton
+                icon={MessageSquare}
+                accessibilityLabel="WhatsApp"
+                onPress={openWhatsApp}
+                style={{ backgroundColor: colors.successSoft, borderWidth: 0 }}
+              />
+            </>
+          ) : null}
+        </View>
+      ) : null}
+    </HeroScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  cover: {
-    width: "100%",
-    height: 220,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceSubtle,
-  },
-  coverPlaceholder: {
-    height: 180,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceSubtle,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: spacing.md,
-  },
-  shareBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-  },
-  meta: { ...type.caption, color: colors.inkMuted },
-  price: { ...type.heading, color: colors.accent },
-  description: { ...type.body, color: colors.inkSecondary, lineHeight: 22 },
-  section: { gap: spacing.xs },
-  sectionLabel: { ...type.label, color: colors.inkMuted },
-  sectionBody: { ...type.body, color: colors.ink },
-  contactCard: {
+  content: { gap: spacing.md },
+  price: { fontSize: 26, lineHeight: 32, fontWeight: "700", color: colors.accent },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  meta: { ...type.label, color: colors.inkMuted, flexShrink: 1 },
+  shareBtn: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingVertical: 4 },
+  shareText: { ...type.labelM, color: colors.accent },
+  card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderCurve: "continuous",
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.lg,
-    gap: spacing.xs,
-    boxShadow: shadow.card,
+    gap: spacing.md,
   },
+  cardTitle: { ...type.heading, color: colors.ink },
+  description: { ...type.label, color: colors.inkSecondary },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  chip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceSubtle,
+  },
+  chipText: { ...type.labelM, color: colors.inkSecondary },
+  amenities: { flexDirection: "row", flexWrap: "wrap", rowGap: spacing.md },
+  amenity: { width: "50%", flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  amenityText: { ...type.label, color: colors.inkSecondary },
+  contactCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { ...type.labelStrong, color: colors.onPrimary },
   contactName: { ...type.emphasis, color: colors.ink },
+  contactPhone: { ...type.label, color: colors.inkMuted },
 });

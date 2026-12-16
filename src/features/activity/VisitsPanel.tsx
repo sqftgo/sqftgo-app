@@ -47,20 +47,10 @@ function formatVisitDate(iso: string): string {
   return date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 }
 
-/** Buyer site visits — Figma Card/Visit v2 (`VisitCard`). */
-export function VisitsPanel() {
-  const router = useRouter();
-  const { visits, userEmail, properties, rescheduleVisit, cancelVisit, refreshVisits } = useApp();
-  const [tab, setTab] = useState<Tab>("upcoming");
-  const [refreshing, setRefreshing] = useState(false);
-  const [editing, setEditing] = useState<SiteVisit | null>(null);
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const propertyById = useMemo(() => new Map(properties.map((p) => [p.id, p])), [properties]);
+/** The signed-in buyer's visits split into upcoming (soonest first) and past. */
+export function useMyVisits() {
+  const { visits, userEmail } = useApp();
   const today = toIsoDate(new Date());
-
   const mine = useMemo(
     () => visits.filter((v) => v.buyerEmail.toLowerCase() === userEmail.toLowerCase()),
     [visits, userEmail],
@@ -73,6 +63,24 @@ export function VisitsPanel() {
     () => mine.filter((v) => !isUpcoming(v, today)).sort((a, b) => b.visitDate.localeCompare(a.visitDate)),
     [mine, today],
   );
+  return { upcoming, past, today };
+}
+
+export { formatVisitDate, parseVisitDate };
+
+/** Buyer site visits — Figma Card/Visit v2 (`VisitCard`). */
+export function VisitsPanel({ footer }: { footer?: React.ReactElement } = {}) {
+  const router = useRouter();
+  const { properties, rescheduleVisit, cancelVisit, refreshVisits } = useApp();
+  const [tab, setTab] = useState<Tab>("upcoming");
+  const [refreshing, setRefreshing] = useState(false);
+  const [editing, setEditing] = useState<SiteVisit | null>(null);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const propertyById = useMemo(() => new Map(properties.map((p) => [p.id, p])), [properties]);
+  const { upcoming, past, today } = useMyVisits();
   const list = tab === "upcoming" ? upcoming : past;
 
   const onRefresh = async () => {
@@ -147,6 +155,7 @@ export function VisitsPanel() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
+        ListFooterComponent={list.length > 0 ? footer : undefined}
         ListEmptyComponent={
           <EmptyState
             icon={Calendar}

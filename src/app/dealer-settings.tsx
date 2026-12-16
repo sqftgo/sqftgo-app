@@ -8,12 +8,14 @@ import { Toggle } from "@/components/ds/Toggle";
 
 import {
   Button,
-  ChipGroup,
   CityField,
   EmptyState,
+  FormCard,
+  IconButton,
   ListRow,
   ListSection,
   MultiChipGroup,
+  OptionSelect,
   Screen,
   TextField,
   toast,
@@ -181,18 +183,20 @@ export default function BusinessProfileScreen() {
   return (
     <Screen
       title="Business profile"
+      variant="navy"
       fallbackHref={"/(tabs)/profile" as Href}
       rightAction={
-        <Button
-          label="Preview"
-          variant="tertiary"
+        <IconButton
           icon={Eye}
+          variant="glass"
+          accessibilityLabel="Preview public profile"
           onPress={() => router.push({ pathname: "/broker/[id]", params: { id: mine.id } })}
         />
       }
       footer={
         <Button
           label="Save business profile"
+          size="lg"
           loading={saving}
           disabled={Boolean(uploading)}
           onPress={() => void save()}
@@ -252,7 +256,7 @@ export default function BusinessProfileScreen() {
               {form.firmName.trim() || "Your firm name"}
             </Text>
             <Text style={styles.ownerPreview} numberOfLines={1}>
-              {form.ownerName.trim() ? `Owner · ${form.ownerName.trim()}` : "Owner name"}
+              {form.ownerName.trim() ? `Principal: ${form.ownerName.trim()}` : "Owner name"}
             </Text>
             <Text style={styles.caption}>Tap cover or logo to update photos.</Text>
           </View>
@@ -274,8 +278,7 @@ export default function BusinessProfileScreen() {
         />
       </ListSection>
 
-      <View style={styles.group}>
-        <Text style={styles.heading}>Firm</Text>
+      <FormCard title="Firm">
         <TextField
           label="Firm name"
           required
@@ -285,10 +288,12 @@ export default function BusinessProfileScreen() {
           placeholder="e.g. Lakeside Realty"
           error={errors.firmName}
         />
-        <View style={styles.fieldBlock}>
-          <Text style={styles.label}>Business type</Text>
-          <ChipGroup options={DEALER_CATEGORIES} value={form.category} onChange={(c) => set("category", c)} />
-        </View>
+        <OptionSelect
+          label="Business type"
+          options={DEALER_CATEGORIES}
+          value={form.category}
+          onChange={(c) => set("category", c)}
+        />
         <CityField value={form.city} onChange={(c) => set("city", c)} required error={errors.city} />
         <TextField
           label="Office address"
@@ -331,10 +336,9 @@ export default function BusinessProfileScreen() {
           maxLength={5000}
           placeholder="What you specialise in and the areas you cover"
         />
-      </View>
+      </FormCard>
 
-      <View style={styles.group}>
-        <Text style={styles.heading}>Contact</Text>
+      <FormCard title="Contact">
         <TextField
           label="Owner / representative"
           required
@@ -363,20 +367,18 @@ export default function BusinessProfileScreen() {
           hint="Shown to customers on your profile."
           error={errors.email}
         />
-      </View>
+      </FormCard>
 
-      <View style={styles.group}>
-        <Text style={styles.heading}>Specialties</Text>
+      <FormCard title="Specialties">
         <Text style={styles.caption}>Pick the work buyers should associate with your firm.</Text>
         <MultiChipGroup
           options={SPECIALTIES}
           value={form.specialties}
           onChange={(next) => set("specialties", next)}
         />
-      </View>
+      </FormCard>
 
-      <View style={styles.group}>
-        <Text style={styles.heading}>Business hours</Text>
+      <FormCard title="Business hours">
         <TextField
           label="Monday – Friday"
           value={form.hoursWeekdays}
@@ -395,7 +397,7 @@ export default function BusinessProfileScreen() {
           onChangeText={(v) => set("hoursSunday", v)}
           placeholder="Closed / By appointment"
         />
-      </View>
+      </FormCard>
     </Screen>
   );
 }
@@ -459,9 +461,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   caption: { ...type.caption, color: colors.inkMuted },
-  group: { gap: spacing.lg },
-  heading: { ...type.heading, color: colors.ink },
-  label: { ...type.label, color: colors.inkSecondary },
-  fieldBlock: { gap: spacing.sm },
   row: { flexDirection: "row", gap: spacing.md },
 });

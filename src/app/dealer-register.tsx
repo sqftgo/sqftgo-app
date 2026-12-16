@@ -3,8 +3,20 @@ import { handleClientError } from "@/lib/handle-client-error";
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { Button, ChipGroup, CityField, ListRow, ListSection, Screen, TextField, PhoneField } from "@/components/ds";
-import { Briefcase, Clock } from "@/components/ui/icons";
+import {
+  Button,
+  CityField,
+  FormCard,
+  HeroFeature,
+  HeroNote,
+  ListRow,
+  ListSection,
+  OptionSelect,
+  PhoneField,
+  Screen,
+  TextField,
+} from "@/components/ds";
+import { Briefcase, Clock, Home, Inbox, Shield } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import type { DirectoryCategory } from "@/data/types";
 import { colors, radius, spacing, type } from "@/theme/tokens";
@@ -85,38 +97,62 @@ export default function DealerRegisterScreen() {
   return (
     <Screen
       title="Become a dealer"
-      footer={<Button label="Submit for review" onPress={() => void handleSubmit()} loading={busy} fullWidth />}
+      variant="navy"
+      fallbackHref={"/(tabs)/profile" as Href}
+      hero={
+        <View style={styles.hero}>
+          <Text style={styles.heroTitle}>Grow your business on SqftGo</Text>
+          <HeroFeature icon={Home} label="List properties for sale and rent" />
+          <HeroFeature icon={Inbox} label="Receive buyer inquiries" />
+          <HeroFeature icon={Shield} label="Show a verified profile" />
+          <HeroNote>Our team reviews every dealer, usually within a few working days.</HeroNote>
+        </View>
+      }
+      footer={
+        <Button label="Submit for review" size="lg" onPress={() => void handleSubmit()} loading={busy} fullWidth />
+      }
     >
-      <Text style={styles.body}>
-        Tell us about your business. The SqftGo team reviews every dealer before listing tools unlock, usually within
-        a few working days.
-      </Text>
-
-      <View style={styles.group}>
-        <Text style={styles.label}>Business type</Text>
-        <ChipGroup options={DEALER_CATEGORIES} value={category} onChange={setCategory} />
-      </View>
-
-      <View style={styles.group}>
-        <TextField label="Firm name" required value={firmName} onChangeText={setFirmName} placeholder="e.g. Lakeside Realty" error={show(errors.firmName)} />
-        <TextField label="Owner name" required value={ownerName} onChangeText={setOwnerName} autoComplete="name" error={show(errors.ownerName)} />
-        <PhoneField
-          label="Mobile"
-          required
-          value={mobile}
-          onChangeText={setMobile}
-          error={show(errors.mobile)}
+      <FormCard title="Business details">
+        <OptionSelect
+          label="Business type"
+          options={DEALER_CATEGORIES}
+          value={category}
+          onChange={setCategory}
         />
-      </View>
-
-      <View style={styles.group}>
-        <CityField value={city} onChange={(c) => setCity(c)} required />
-        {show(errors.city) ? <Text style={styles.error}>{errors.city}</Text> : null}
-        <TextField label="Office address" required value={address} onChangeText={setAddress} error={show(errors.address)} />
-      </View>
-
-      <View style={styles.group}>
-        <TextField label="RERA ID" value={reraId} onChangeText={setReraId} hint="Optional. Shown on your profile when provided." />
+        <TextField
+          label="Firm name"
+          required
+          value={firmName}
+          onChangeText={setFirmName}
+          placeholder="e.g. Lakeside Realty"
+          error={show(errors.firmName)}
+        />
+        <TextField
+          label="Owner name"
+          required
+          value={ownerName}
+          onChangeText={setOwnerName}
+          autoComplete="name"
+          error={show(errors.ownerName)}
+        />
+        <PhoneField label="Mobile" required value={mobile} onChangeText={setMobile} error={show(errors.mobile)} hint="" />
+        <View style={{ gap: spacing.xs }}>
+          <CityField value={city} onChange={(c) => setCity(c)} required />
+          {show(errors.city) ? <Text style={styles.error}>{errors.city}</Text> : null}
+        </View>
+        <TextField
+          label="Office address"
+          required
+          value={address}
+          onChangeText={setAddress}
+          error={show(errors.address)}
+        />
+        <TextField
+          label="RERA ID"
+          value={reraId}
+          onChangeText={setReraId}
+          hint="Optional. Shown on your profile when provided."
+        />
         <TextField
           label="About your firm"
           value={description}
@@ -124,7 +160,7 @@ export default function DealerRegisterScreen() {
           placeholder="What you specialise in, areas you cover"
           multiline
         />
-      </View>
+      </FormCard>
 
       <ListSection>
         <ListRow
@@ -140,9 +176,9 @@ export default function DealerRegisterScreen() {
 
 const styles = StyleSheet.create({
   body: { ...type.body, color: colors.inkSecondary },
-  group: { gap: spacing.md },
-  label: { ...type.label, color: colors.inkSecondary },
   error: { ...type.caption, color: colors.danger },
+  hero: { gap: spacing.md },
+  heroTitle: { fontSize: 20, lineHeight: 26, fontWeight: "700", color: colors.onPrimary },
   notice: {
     backgroundColor: colors.warningSoft,
     borderRadius: radius.lg,

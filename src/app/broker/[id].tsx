@@ -1,41 +1,37 @@
 import { useQuery } from "@tanstack/react-query";
-import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useMemo } from "react";
 import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { BottomActionBar } from "@/components/ds/Blocks";
 import { Button } from "@/components/ds/Button";
 import { ErrorState } from "@/components/ds/ErrorState";
 import { ListRow, ListSection } from "@/components/ds/ListRow";
+import { ProfileHero } from "@/components/ds/ProfileHero";
 import { Skeleton } from "@/components/ds/Skeleton";
+import { HomePropertyPick } from "@/components/home/HomePropertyPick";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   Briefcase,
   Building2,
   ChevronLeft,
   Clock,
-  FileCheck,
+  FileText,
   Mail,
   MapPin,
   MessageSquare,
+  NavArrowRight,
   Phone,
-  Share2,
-  ShieldCheck,
-  User,
   Users,
 } from "@/components/ui/icons";
 import { appAlert } from "@/components/ui/app-alert";
-import { PropertyCard } from "@/components/ui/property-card";
 import { useApp } from "@/context/AppContext";
 import { isApiMode } from "@/lib/api/config";
 import { apiGetDealer } from "@/lib/api/services/dealers";
-import { initialsFromName } from "@/lib/format";
 import { isDirectoryVerified } from "@/lib/is-dealer-category";
 import { filterDealerListings } from "@/lib/ownership";
-import { colors, radius, shadow, spacing, touchTarget, type } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 const HOURS_LABEL: Record<string, string> = {
   weekdays: "Mon – Fri",
@@ -61,7 +57,6 @@ function formatPlace(address?: string | null, city?: string | null): string {
 
 export default function BrokerDetailScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { directoryProfiles, properties } = useApp();
 
@@ -121,7 +116,6 @@ export default function BrokerDetailScreen() {
   const phone = broker.mobile?.trim();
   const email = broker.email?.trim();
   const logo = broker.logoUrl || broker.avatarUrl;
-  const cover = broker.coverImageUrl || broker.coverUrl;
   const firm = (broker.firmName || broker.ownerName).trim();
   const owner = (broker.ownerName || "").trim();
   const showOwner = Boolean(owner && owner.toLowerCase() !== firm.toLowerCase());
@@ -162,23 +156,6 @@ export default function BrokerDetailScreen() {
       "Unable to open mail",
     );
 
-  const credentials = [
-    broker.experience?.trim()
-      ? { icon: Briefcase, title: "Experience", value: broker.experience.trim() }
-      : null,
-    broker.teamSize
-      ? { icon: Users, title: "Team size", value: String(broker.teamSize) }
-      : null,
-    {
-      icon: Building2,
-      title: "Active listings",
-      value: String(listings.length),
-    },
-    broker.reraId?.trim()
-      ? { icon: FileCheck, title: "RERA ID", value: broker.reraId.trim() }
-      : null,
-  ].filter((c): c is { icon: typeof Briefcase; title: string; value: string } => c !== null);
-
   const officeRows = [
     place ? { icon: MapPin, title: place, onPress: undefined as undefined | (() => void) } : null,
     phone ? { icon: Phone, title: phone, onPress: call } : null,
@@ -196,93 +173,60 @@ export default function BrokerDetailScreen() {
     onPress?: () => void;
   }[];
 
+  const glance = [
+    { icon: Briefcase, label: "Experience", value: broker.experience?.trim() || "—" },
+    { icon: Users, label: "Team size", value: broker.teamSize ? String(broker.teamSize) : "—" },
+    { icon: Building2, label: "Active listings", value: String(listings.length) },
+    { icon: FileText, label: "RERA ID", value: broker.reraId?.trim() || "—" },
+  ];
+  const preview = listings.slice(0, 2);
+  const openAll = () => router.push(`/broker-listings/${broker.id}` as Href);
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingBottom: (phone || email ? 96 : spacing.xl) + insets.bottom,
-        }}
-      >
-        <View style={[styles.cover, { height: 160 + insets.top }]}>
-          {cover ? (
-            <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          ) : null}
-          <View style={styles.coverShade} />
-        </View>
-
-        <View style={styles.headerCard}>
-          <View style={styles.logo}>
-            {logo ? (
-              <Image
-                source={{ uri: logo }}
-                style={{ width: "100%", height: "100%" }}
-                contentFit="cover"
-              />
-            ) : (
-              <Text style={styles.initials}>{initialsFromName(firm)}</Text>
-            )}
-          </View>
-          <Text style={styles.category}>{broker.category}</Text>
-          <Text style={styles.firm}>{firm}</Text>
-          {showOwner ? (
-            <View style={styles.ownerRow}>
-              <User size={14} color={colors.inkMuted} />
-              <Text style={styles.owner}>Owner · {owner}</Text>
-            </View>
-          ) : null}
-          {verified || broker.reraId ? (
-            <View style={styles.badgeRow}>
-              {verified ? (
-                <View style={styles.badge}>
-                  <ShieldCheck size={12} color={colors.success} />
-                  <Text style={styles.badgeText}>Verified</Text>
-                </View>
-              ) : null}
-              {broker.reraId?.trim() ? (
-                <View style={styles.badge}>
-                  <FileCheck size={12} color={colors.success} />
-                  <Text style={styles.badgeText}>RERA</Text>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-          {place ? (
-            <View style={styles.cityRow}>
-              <MapPin size={14} color={colors.inkMuted} />
-              <Text style={styles.city}>{place}</Text>
-            </View>
-          ) : null}
-        </View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: spacing.xxl }}>
+        <ProfileHero
+          onBack={back}
+          onShare={share}
+          imageUri={logo}
+          name={firm}
+          eyebrow={broker.category}
+          subtitle={showOwner ? `Principal · ${owner}` : null}
+          badges={[verified ? "Verified" : null, broker.reraId?.trim() ? "RERA" : null].filter(
+            (b): b is string => Boolean(b),
+          )}
+          location={broker.city ? `${broker.city}, Bharat` : null}
+        />
 
         <View style={styles.body}>
           {broker.description?.trim() ? (
-            <View style={{ gap: spacing.sm }}>
-              <Text style={styles.sectionTitle}>About</Text>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>About</Text>
               <Text style={styles.desc} selectable>
                 {broker.description.trim()}
               </Text>
             </View>
           ) : null}
 
-          {credentials.length > 0 ? (
-            <ListSection title="At a glance">
-              {credentials.map((c) => (
-                <ListRow
-                  key={c.title}
-                  icon={c.icon}
-                  title={c.title}
-                  value={c.value}
-                  showChevron={false}
-                />
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>At a glance</Text>
+            <View style={styles.grid}>
+              {glance.map((g) => (
+                <View key={g.label} style={styles.tile}>
+                  <g.icon size={20} color={colors.accent} />
+                  <Text style={styles.tileValue} numberOfLines={1}>
+                    {g.value}
+                  </Text>
+                  <Text style={styles.tileLabel}>{g.label}</Text>
+                </View>
               ))}
-            </ListSection>
-          ) : null}
+            </View>
+          </View>
 
           {specialties.length > 0 ? (
-            <View style={{ gap: spacing.sm }}>
+            <View style={styles.section}>
               <Text style={styles.sectionTitle}>Specialties</Text>
               <View style={styles.chips}>
                 {specialties.map((s) => (
@@ -295,70 +239,70 @@ export default function BrokerDetailScreen() {
           ) : null}
 
           {officeRows.length > 0 ? (
-            <ListSection title="Contact & office">
-              {officeRows.map((row) => (
-                <ListRow
-                  key={`${row.title}-${row.value ?? ""}`}
-                  icon={row.icon}
-                  title={row.title}
-                  value={"value" in row ? row.value : undefined}
-                  onPress={row.onPress}
-                  showChevron={Boolean(row.onPress)}
-                />
-              ))}
-            </ListSection>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Contact & office</Text>
+              <ListSection>
+                {officeRows.map((row) => (
+                  <ListRow
+                    key={`${row.title}-${row.value ?? ""}`}
+                    icon={row.icon}
+                    title={row.title}
+                    value={row.value}
+                    onPress={row.onPress}
+                    showChevron={Boolean(row.onPress)}
+                  />
+                ))}
+              </ListSection>
+            </View>
           ) : null}
 
-          <View style={{ gap: spacing.md }}>
+          <View style={styles.section}>
             <Text style={styles.sectionTitle}>
               Listings{listings.length > 0 ? ` · ${listings.length}` : ""}
             </Text>
             {listings.length === 0 ? (
               <Text style={styles.muted}>No active listings from this dealer right now.</Text>
             ) : (
-              listings.map((p) => <PropertyCard key={p.id} property={p} />)
+              <>
+                {preview.map((p) => (
+                  <HomePropertyPick key={p.id} property={p} />
+                ))}
+                {listings.length > preview.length ? (
+                  <Button
+                    label={`View all ${listings.length} listings`}
+                    variant="secondary"
+                    trailingIcon={NavArrowRight}
+                    onPress={openAll}
+                    fullWidth
+                  />
+                ) : null}
+              </>
             )}
           </View>
         </View>
       </ScrollView>
 
-      <View style={[styles.topBar, { top: insets.top + spacing.sm }]}>
-        <Pressable
-          onPress={back}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={styles.roundBtn}
-        >
-          <ChevronLeft size={22} color={colors.ink} />
-        </Pressable>
-        <Pressable
-          onPress={share}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Share profile"
-          style={styles.roundBtn}
-        >
-          <Share2 size={18} color={colors.ink} />
-        </Pressable>
-      </View>
-
       {phone || email ? (
-        <BottomActionBar style={styles.footer}>
+        <SafeAreaView edges={["bottom"]} style={styles.footer}>
           {phone ? (
-            <>
-              <Button label="Call" icon={Phone} variant="secondary" onPress={call} style={{ flex: 1 }} />
-              <Button
-                label="WhatsApp"
-                icon={MessageSquare}
-                onPress={whatsapp}
-                style={{ flex: 1.3 }}
-              />
-            </>
-          ) : (
-            <Button label="Email" icon={Mail} onPress={mail} fullWidth />
-          )}
-        </BottomActionBar>
+            <Pressable onPress={call} accessibilityRole="button" style={styles.callBtn}>
+              <Phone size={16} color={colors.ink} />
+              <Text style={styles.callText}>Call</Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={email ? mail : whatsapp}
+            accessibilityRole="button"
+            style={styles.greenBtn}
+          >
+            {email ? (
+              <Mail size={18} color={colors.onPrimary} />
+            ) : (
+              <MessageSquare size={18} color={colors.onPrimary} />
+            )}
+            <Text style={styles.greenText}>{email ? "Email" : "WhatsApp"}</Text>
+          </Pressable>
+        </SafeAreaView>
       ) : null}
     </View>
   );
@@ -378,110 +322,79 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     zIndex: 2,
   },
-  cover: { backgroundColor: colors.primary },
-  coverShade: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(15, 30, 54, 0.25)",
-  },
-  headerCard: {
-    marginTop: -48,
-    marginHorizontal: spacing.lg,
-    padding: spacing.xl,
-    paddingTop: 0,
-    alignItems: "center",
-    gap: spacing.xxs,
+  body: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, gap: spacing.xl },
+  card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderCurve: "continuous",
     borderWidth: 1,
     borderColor: colors.border,
-    boxShadow: shadow.card,
-  },
-  logo: {
-    width: 80,
-    height: 80,
-    marginTop: -40,
-    marginBottom: spacing.sm,
     borderRadius: radius.lg,
     borderCurve: "continuous",
-    borderWidth: 3,
-    borderColor: colors.surface,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
+    padding: spacing.lg,
+    gap: spacing.md,
   },
-  initials: { ...type.title, color: colors.onPrimary },
-  category: {
-    ...type.micro,
-    color: colors.accent,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  firm: { ...type.title, color: colors.ink, textAlign: "center" },
-  ownerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    marginTop: 2,
-  },
-  owner: { ...type.body, color: colors.inkSecondary },
-  badgeRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-    justifyContent: "center",
-  },
-  badge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.sm,
+  cardTitle: { ...type.heading, color: colors.ink },
+  desc: { ...type.label, color: colors.inkSecondary },
+  section: { gap: spacing.md },
+  sectionTitle: { ...type.headingL, color: colors.ink },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  tile: {
+    flexBasis: "48%",
+    flexGrow: 1,
+    gap: 6,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
     borderCurve: "continuous",
-    backgroundColor: colors.successSoft,
   },
-  badgeText: { ...type.micro, color: colors.success, fontWeight: "700" },
-  cityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    marginTop: spacing.xs,
-  },
-  city: { ...type.caption, color: colors.inkMuted, textAlign: "center" },
-  body: { padding: spacing.lg, gap: spacing.xxl },
-  sectionTitle: { ...type.heading, color: colors.ink },
-  desc: { ...type.body, color: colors.inkSecondary },
+  tileValue: { ...type.labelStrong, color: colors.ink },
+  tileLabel: { ...type.caption, color: colors.inkMuted },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chip: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.sm,
-    borderCurve: "continuous",
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chipText: { ...type.label, color: colors.ink },
+  chipText: { ...type.labelM, color: colors.inkSecondary },
   muted: { ...type.body, color: colors.inkMuted },
-  topBar: {
-    position: "absolute",
-    left: spacing.lg,
-    right: spacing.lg,
+  footer: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: 4,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
-  roundBtn: {
-    width: touchTarget,
-    height: touchTarget,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    backgroundColor: "rgba(255,255,255,0.94)",
+  callBtn: {
+    flex: 1,
+    height: 48,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: shadow.card,
+    gap: 6,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
   },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  callText: { ...type.labelM, color: colors.ink },
+  greenBtn: {
+    flex: 1,
+    height: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    backgroundColor: colors.success,
+  },
+  greenText: { ...type.labelStrong, color: colors.onPrimary },
 });

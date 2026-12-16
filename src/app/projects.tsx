@@ -1,18 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { type Href } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import React from "react";
-import { FlatList, RefreshControl } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 
-import { ErrorState, ListSkeleton, Screen } from "@/components/ds";
+import { Button, ErrorState, ListSkeleton, Screen } from "@/components/ds";
+import { HomeProjectCard } from "@/components/home/HomeCards";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Building2 } from "@/components/ui/icons";
-import { ProjectCard } from "@/components/ui/project-card";
+import { Building2, Calendar } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { isApiMode } from "@/lib/api/config";
 import { apiListProjects } from "@/lib/api/services/projects";
-import { colors, spacing } from "@/theme/tokens";
+import { colors, radius, spacing, type } from "@/theme/tokens";
 
 export default function ProjectsBrowseScreen() {
+  const router = useRouter();
   const { selectedCity } = useApp();
   const city = selectedCity && selectedCity.toLowerCase() !== "all india" ? selectedCity : undefined;
   const query = useQuery({
@@ -22,7 +23,7 @@ export default function ProjectsBrowseScreen() {
   });
 
   return (
-    <Screen title="Projects" subtitle={city ? `Builder launches in ${city}` : "Builder launches"} scroll={false} contentStyle={{ paddingHorizontal: spacing.lg }} fallbackHref={"/" as Href}>
+    <Screen title="Projects" subtitle={city ? `Projects from our partners in ${city}` : "Projects from our partners"} scroll={false} contentStyle={{ paddingHorizontal: spacing.xl }} fallbackHref={"/" as Href}>
       {query.isPending && isApiMode ? (
         <ListSkeleton rows={3} />
       ) : query.isError ? (
@@ -31,14 +32,28 @@ export default function ProjectsBrowseScreen() {
         <FlatList
           data={query.data ?? []}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <ProjectCard project={item} />}
+          renderItem={({ item }) => <HomeProjectCard project={item} />}
           refreshControl={
             isApiMode ? (
               <RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.accent} />
             ) : undefined
           }
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ gap: spacing.md, flexGrow: 1, paddingTop: spacing.sm, paddingBottom: spacing.xxl }}
+          contentContainerStyle={{ gap: spacing.lg, flexGrow: 1, paddingTop: spacing.lg, paddingBottom: spacing.xxl }}
+          ListFooterComponent={
+            <View style={styles.builder}>
+              <View style={styles.builderIcon}>
+                <Calendar size={32} color={colors.accent} />
+              </View>
+              <Text style={styles.builderTitle}>Are you a builder?</Text>
+              <Text style={styles.builderBody}>List your project to reach buyers in your city.</Text>
+              <Button
+                label="Post a project"
+                onPress={() => router.push("/post-project" as Href)}
+                style={styles.builderBtn}
+              />
+            </View>
+          }
           ListEmptyComponent={
             <EmptyState
               icon={Building2}
@@ -51,3 +66,28 @@ export default function ProjectsBrowseScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  builder: {
+    alignItems: "center",
+    gap: spacing.md,
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: 36,
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  builderIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  builderTitle: { ...type.heading, color: colors.ink, textAlign: "center" },
+  builderBody: { ...type.label, color: colors.inkMuted, textAlign: "center" },
+  builderBtn: { height: 44, paddingHorizontal: spacing.md, borderRadius: radius.md },
+});
