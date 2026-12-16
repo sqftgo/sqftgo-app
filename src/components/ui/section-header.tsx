@@ -20,7 +20,9 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
         alignItems: "center",
       }}
     >
-      <Text style={{ ...type.heading, color: colors.ink }}>{title}</Text>
+      <Text style={{ ...type.headingL, color: colors.ink, flexShrink: 1 }} accessibilityRole="header">
+        {title}
+      </Text>
       {actionLabel && onAction && (
         <Pressable
           onPress={onAction}
@@ -33,8 +35,8 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
             opacity: pressed ? 0.6 : 1,
           })}
         >
-          <Text style={{ ...type.label, color: colors.accent }}>{actionLabel}</Text>
-          <ChevronRight size={14} color={colors.accent} />
+          <Text style={{ ...type.labelM, color: colors.accent }}>{actionLabel}</Text>
+          <ChevronRight size={16} color={colors.accent} />
         </Pressable>
       )}
     </View>

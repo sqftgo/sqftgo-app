@@ -17,6 +17,7 @@ import {
   Skeleton,
   TextField,
   useRequireAuth,
+  PhoneField,
 } from "@/components/ds";
 import { appAlert } from "@/components/ui/app-alert";
 import {
@@ -508,10 +509,9 @@ export default function ServiceProfileScreen() {
             onChangeText={setLocation}
             placeholder="Address for the visit, if it is not at the business"
           />
-          <TextField
+          <PhoneField
             label="Contact phone"
             required
-            keyboardType="phone-pad"
             value={phone}
             onChangeText={(v) => {
               setPhone(v);

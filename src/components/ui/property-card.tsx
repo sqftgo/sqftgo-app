@@ -17,7 +17,7 @@ interface PropertyCardProps {
   hideShortlist?: boolean;
 }
 
-function ShortlistHeart({ propertyId }: { propertyId: string }) {
+export function ShortlistHeart({ propertyId, inline }: { propertyId: string; inline?: boolean }) {
   const { isShortlisted, toggleShortlist } = useShortlist();
   const saved = isShortlisted(propertyId);
   return (
@@ -30,7 +30,7 @@ function ShortlistHeart({ propertyId }: { propertyId: string }) {
       accessibilityRole="button"
       accessibilityLabel={saved ? "Remove from shortlist" : "Save to shortlist"}
       hitSlop={8}
-      style={styles.heartBtn}
+      style={[styles.heartBtn, inline && styles.heartInline]}
     >
       <Heart
         size={16}
@@ -268,6 +268,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     boxShadow: shadow.card,
   },
+  heartInline: { position: "relative", top: 0, right: 0, width: 28, height: 28, boxShadow: undefined },
   mediaFallback: {
     backgroundColor: colors.surfaceSubtle,
     alignItems: "center",

@@ -9,7 +9,6 @@ import {
   View,
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { SearchX } from "@/components/ui/icons";
 
@@ -20,9 +19,9 @@ import CitySelectionModal from "@/components/ui/CitySelectionModal";
 import { usePropertySearch } from "@/hooks/use-property-search";
 import { RemovableFilterChip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ExploreNavbar, ResultSummary } from "@/components/ui/explore-navbar";
+import { ExploreCityHeader, ExploreNavbar, ResultSummary } from "@/components/ui/explore-navbar";
 import { FilterSheet } from "@/components/ui/filter-sheet";
-import { PropertyCard } from "@/components/ui/property-card";
+import { HomePropertyPick } from "@/components/home/HomePropertyPick";
 import { useApp } from "@/context/AppContext";
 import {
   BHK_OPTIONS,
@@ -38,7 +37,7 @@ import {
   type PurposeFilter,
 } from "@/lib/filters";
 import { useListingFilters } from "@/hooks/useListingFilters";
-import { colors, layout, spacing, type } from "@/theme/tokens";
+import { colors, spacing, type } from "@/theme/tokens";
 
 const PURPOSE_LABELS: Record<Exclude<PurposeFilter, "all">, string> = {
   buy: "Buy",
@@ -103,8 +102,8 @@ function QuickFilters({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: layout.gutter }}
-        style={{ marginHorizontal: -layout.gutter, flexGrow: 0 }}
+        contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.xl }}
+        style={{ marginHorizontal: -spacing.xl, flexGrow: 0 }}
       >
         {QUICK_INTENTS.map((item) => (
           <Chip
@@ -360,8 +359,9 @@ export default function ExploreScreen() {
   };
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={{ paddingHorizontal: layout.gutter, paddingTop: spacing.xs, paddingBottom: spacing.md, gap: spacing.md }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ExploreCityHeader city={selectedCity} onPressCity={openCityPicker} />
+      <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.md }}>
         <ExploreNavbar
           city={selectedCity}
           query={filters.query}
@@ -376,7 +376,7 @@ export default function ExploreScreen() {
       <FlatList
         data={results}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <PropertyCard property={item} variant="overlay" />}
+        renderItem={({ item }) => <HomePropertyPick property={item} showSave />}
         onEndReached={search.loadMore}
         onEndReachedThreshold={0.6}
         refreshControl={
@@ -397,7 +397,7 @@ export default function ExploreScreen() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: spacing.xl,
           paddingBottom: spacing["3xl"],
           gap: spacing.md,
           flexGrow: 1,
@@ -455,6 +455,6 @@ export default function ExploreScreen() {
       />
 
       <CitySelectionModal visible={cityModalVisible} onClose={() => setCityModalVisible(false)} />
-    </SafeAreaView>
+    </View>
   );
 }

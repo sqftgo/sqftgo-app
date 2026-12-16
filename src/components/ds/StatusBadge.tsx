@@ -1,13 +1,20 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, radius, spacing, type } from "@/theme/tokens";
+import { colors, radius, type } from "@/theme/tokens";
 
-export type BadgeTone = "neutral" | "info" | "success" | "warning" | "danger" | "accent";
+/**
+ * Figma 05 · Badge tones: Info (navy tint), Warning, Success, Brand (solid terracotta),
+ * Neutral (white — `light`, for use over photos). `neutral` is the on-surface grey variant,
+ * `danger` and `accent` cover states the library doesn't draw.
+ */
+export type BadgeTone = "neutral" | "light" | "info" | "success" | "warning" | "danger" | "accent" | "brand";
 
 const TONES: Record<BadgeTone, { bg: string; fg: string }> = {
   neutral: { bg: colors.surfaceSubtle, fg: colors.inkSecondary },
-  info: { bg: colors.infoSoft, fg: colors.info },
+  light: { bg: colors.surface, fg: colors.ink },
+  info: { bg: colors.primarySoft, fg: colors.primary },
+  brand: { bg: colors.accent, fg: colors.onAccent },
   success: { bg: colors.successSoft, fg: colors.success },
   warning: { bg: colors.warningSoft, fg: colors.warning },
   danger: { bg: colors.dangerSoft, fg: colors.danger },
@@ -38,8 +45,8 @@ export function StatusBadge({ label, tone }: { label: string; tone?: BadgeTone }
 const styles = StyleSheet.create({
   badge: {
     alignSelf: "flex-start",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: radius.full,
   },
   text: { ...type.micro },

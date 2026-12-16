@@ -14,10 +14,20 @@ import {
 import type { IconComponent } from "@/components/ui/icons";
 import { colors, radius, spacing, touchTarget, type } from "@/theme/tokens";
 
-export type ButtonVariant = "primary" | "secondary" | "tertiary" | "destructive";
+/**
+ * Figma 04 · Buttons:
+ * - `primary`   → Button/Primary (terracotta fill)
+ * - `secondary` → Button/Secondary, Button/Small Style=Outline
+ * - `tinted`    → Button/Small Style=Tinted (terracotta tint)
+ * - `tertiary`  → Button/Small Style=Ghost
+ * - `destructive` → danger tint (not in the library; for irreversible actions)
+ */
+export type ButtonVariant = "primary" | "secondary" | "tinted" | "tertiary" | "destructive";
+/** lg = 52 (Primary/Secondary), md = 44 (inline CTAs), sm = 40 (Button/Small). */
 export type ButtonSize = "sm" | "md" | "lg";
 
-const HEIGHT: Record<ButtonSize, number> = { sm: 34, md: touchTarget, lg: 52 };
+const HEIGHT: Record<ButtonSize, number> = { sm: 40, md: touchTarget, lg: 52 };
+const RADIUS: Record<ButtonSize, number> = { sm: radius.md, md: radius.lg, lg: radius.lg };
 
 export interface ButtonProps {
   label: string;
@@ -25,6 +35,8 @@ export interface ButtonProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: IconComponent;
+  /** Icon after the label, e.g. ArrowRight on Button/Secondary. */
+  trailingIcon?: IconComponent;
   loading?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
@@ -40,6 +52,7 @@ const VARIANTS: Record<
 > = {
   primary: { bg: colors.accent, bgPressed: colors.accentPressed, fg: colors.onAccent, border: colors.accent },
   secondary: { bg: colors.surface, bgPressed: colors.surfaceSubtle, fg: colors.ink, border: colors.borderStrong },
+  tinted: { bg: colors.accentSoft, bgPressed: colors.accentBorder, fg: colors.accent, border: "transparent" },
   tertiary: { bg: "transparent", bgPressed: colors.accentSoft, fg: colors.accent, border: "transparent" },
   destructive: { bg: colors.dangerSoft, bgPressed: "rgba(194, 65, 45, 0.16)", fg: colors.danger, border: "transparent" },
 };
@@ -50,6 +63,7 @@ export function Button({
   variant = "primary",
   size = "lg",
   icon: Icon,
+  trailingIcon: TrailingIcon,
   loading = false,
   disabled = false,
   fullWidth = false,
@@ -85,8 +99,8 @@ export function Button({
           backgroundColor: pressed ? v.bgPressed : v.bg,
           borderColor: v.border,
           opacity: disabled ? 0.45 : 1,
-          paddingHorizontal: variant === "tertiary" || size === "sm" ? spacing.md : spacing.xl,
-          borderRadius: size === "sm" ? radius.sm : radius.md,
+          paddingHorizontal: size === "lg" ? spacing.lg : spacing.md,
+          borderRadius: RADIUS[size],
         },
         fullWidth && styles.full,
         style,
@@ -96,13 +110,11 @@ export function Button({
         <ActivityIndicator color={v.fg} />
       ) : (
         <View style={styles.row}>
-          {Icon ? <Icon size={size === "sm" ? 15 : 18} color={v.fg} strokeWidth={2} /> : null}
-          <Text
-            style={[size === "lg" ? type.emphasis : size === "sm" ? type.caption : type.label, styles.label, { color: v.fg }]}
-            numberOfLines={1}
-          >
+          {Icon ? <Icon size={size === "lg" ? 20 : 16} color={v.fg} strokeWidth={2} /> : null}
+          <Text style={[size === "lg" ? type.emphasis : type.labelM, { color: v.fg }]} numberOfLines={1}>
             {label}
           </Text>
+          {TrailingIcon ? <TrailingIcon size={size === "lg" ? 20 : 16} color={v.fg} strokeWidth={2} /> : null}
         </View>
       )}
     </Pressable>
@@ -111,7 +123,7 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderCurve: "continuous",
     borderWidth: 1,
     alignItems: "center",
@@ -119,5 +131,4 @@ const styles = StyleSheet.create({
   },
   full: { alignSelf: "stretch" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  label: { fontFamily: "Inter_600SemiBold", fontWeight: "600" },
 });

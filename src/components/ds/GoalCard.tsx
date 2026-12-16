@@ -2,10 +2,13 @@ import * as Haptics from "expo-haptics";
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
-import type { IconComponent } from "@/components/ui/icons";
+import { CheckDouble, type IconComponent } from "@/components/ui/icons";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
-/** Figma Goal card — selectable role/intent row used in onboarding. */
+/**
+ * Figma Goal card — selectable role/intent row used in onboarding. Selected: terracotta
+ * tint and border, filled icon tile and a double-tick check; idle: white with a square radio.
+ */
 export function GoalCard({
   title,
   description,
@@ -28,22 +31,22 @@ export function GoalCard({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={title}
-      style={({ pressed }) => [
-        styles.card,
-        selected && styles.cardSelected,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.card, selected && styles.cardSelected, pressed && styles.pressed]}
     >
-      <View style={[styles.iconWrap, selected && styles.iconWrapSelected]}>
-        <Icon size={22} color={selected ? colors.accent : colors.inkSecondary} />
+      <View style={[styles.iconTile, selected && styles.iconTileSelected]}>
+        <Icon size={20} color={selected ? colors.onAccent : colors.primary} />
       </View>
       <View style={styles.copy}>
-        <Text style={[styles.title, selected && styles.titleSelected]}>{title}</Text>
+        <Text style={styles.title}>{title}</Text>
         {description ? <Text style={styles.desc}>{description}</Text> : null}
       </View>
-      <View style={[styles.radio, selected && styles.radioSelected]}>
-        {selected ? <View style={styles.radioDot} /> : null}
-      </View>
+      {selected ? (
+        <View style={styles.radioSelected}>
+          <CheckDouble size={20} color={colors.onAccent} />
+        </View>
+      ) : (
+        <View style={styles.radio} />
+      )}
     </Pressable>
   );
 }
@@ -53,20 +56,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    padding: spacing.md,
-    minHeight: 78,
+    padding: spacing.lg,
     borderRadius: radius.lg,
     borderCurve: "continuous",
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   cardSelected: {
+    borderWidth: 1.5,
     borderColor: colors.accent,
     backgroundColor: colors.accentSoft,
   },
   pressed: { opacity: 0.92 },
-  iconWrap: {
+  iconTile: {
     width: 44,
     height: 44,
     borderRadius: radius.md,
@@ -75,25 +78,23 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surfaceSubtle,
   },
-  iconWrapSelected: { backgroundColor: colors.surface },
-  copy: { flex: 1, gap: 2 },
+  iconTileSelected: { backgroundColor: colors.accent },
+  copy: { flex: 1, gap: spacing.xs },
   title: { ...type.emphasis, color: colors.ink },
-  titleSelected: { color: colors.ink },
   desc: { ...type.caption, color: colors.inkMuted },
   radio: {
     width: 22,
     height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
+    borderRadius: radius.xxs,
+    borderWidth: 1.5,
     borderColor: colors.borderStrong,
+  },
+  radioSelected: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.xxs,
+    backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
-  },
-  radioSelected: { borderColor: colors.accent },
-  radioDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: colors.accent,
   },
 });
