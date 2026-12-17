@@ -45,6 +45,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ffd7664e-02c7-47c3-a57a-23604652668c"
+      },
+      "router": {}
+    },
+    "owner": "sqftgo"
   }
 }
