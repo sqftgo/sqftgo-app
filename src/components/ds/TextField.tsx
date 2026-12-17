@@ -10,6 +10,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import { useKeyboardScrollOnFocus } from "@/components/ds/keyboard-scroll";
 import { Eye, EyeOff } from "@/components/ui/icons";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
@@ -49,6 +50,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
 ) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
+  const ensureVisible = useKeyboardScrollOnFocus();
   const borderColor = error ? colors.danger : focused ? colors.accent : colors.border;
 
   return (
@@ -79,6 +81,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
           accessibilityHint={error ?? hint}
           onFocus={(e) => {
             setFocused(true);
+            ensureVisible?.(e);
             onFocus?.(e);
           }}
           onBlur={(e) => {

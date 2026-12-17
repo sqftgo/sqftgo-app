@@ -1,12 +1,14 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppHeader } from "@/components/ds/AppHeader";
 import { Button } from "@/components/ds/Button";
+import { KeyboardScrollProvider } from "@/components/ds/keyboard-scroll";
 import { TextField } from "@/components/ds/TextField";
 import { useApp } from "@/context/AppContext";
+import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
 import { handleClientError, notifyInfo } from "@/lib/handle-client-error";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
@@ -22,6 +24,8 @@ export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState(typeof params.email === "string" ? params.email : "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
 
   const back = () => {
     if (router.canGoBack()) router.back();
@@ -55,8 +59,16 @@ export default function ForgotPasswordScreen() {
   return (
     <View style={styles.root}>
       <AppHeader type="back" title="Forgot password?" onBack={back} />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
+        <KeyboardScrollProvider ensureVisible={ensureVisible}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
+        >
           <View style={styles.card}>
             <Text style={styles.cardNote}>We&apos;ll send you a reset link.</Text>
             <TextField
@@ -87,6 +99,7 @@ export default function ForgotPasswordScreen() {
             </Pressable>
           </View>
         </ScrollView>
+        </KeyboardScrollProvider>
 
         <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
           <Button label="Send reset link" size="lg" loading={busy} onPress={() => void send()} fullWidth />

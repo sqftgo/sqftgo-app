@@ -1,8 +1,7 @@
 import { useRouter, type Href } from "expo-router";
-import React from "react";
+import React, { useRef } from "react";
 import {
   KeyboardAvoidingView,
-  Platform,
   Text,
   RefreshControl,
   ScrollView,
@@ -14,8 +13,10 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconButton } from "@/components/ds/IconButton";
+import { KeyboardScrollProvider } from "@/components/ds/keyboard-scroll";
 import { NavArrowLeft } from "@/components/ui/icons";
 import { ScreenNavbar, type HeaderAction } from "@/components/ui/screen-navbar";
+import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
 import { colors, spacing } from "@/theme/tokens";
 
 export interface ScreenProps {
@@ -71,6 +72,8 @@ export function Screen({
   const back = useBack(fallbackHref);
   const insets = useSafeAreaInsets();
   const navy = variant === "navy";
+  const scrollRef = useRef<ScrollView>(null);
+  const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
 
   // Figma account header: navy block, back + white titles, optional hero, 28 bottom radius.
   const navyHeader = customHeader ?? (
@@ -108,30 +111,36 @@ export function Screen({
 
   return (
     <View style={styles.root}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
+      {/* Edge-to-edge Android no longer resizes for IME — padding on both platforms. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         {header}
         {scroll ? (
-          <ScrollView
-            style={styles.flex}
-            contentContainerStyle={navy ? undefined : [styles.content, contentStyle]}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              onRefresh ? (
-                <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.accent} />
-              ) : undefined
-            }
-          >
-            {navy ? (
-              <>
-                {navyHeader}
-                <View style={[styles.content, styles.navyContent, contentStyle]}>{children}</View>
-              </>
-            ) : (
-              children
-            )}
-          </ScrollView>
+          <KeyboardScrollProvider ensureVisible={ensureVisible}>
+            <ScrollView
+              ref={scrollRef}
+              style={styles.flex}
+              contentContainerStyle={navy ? undefined : [styles.content, contentStyle]}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              showsVerticalScrollIndicator={false}
+              onScroll={onScroll}
+              scrollEventThrottle={scrollEventThrottle}
+              refreshControl={
+                onRefresh ? (
+                  <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.accent} />
+                ) : undefined
+              }
+            >
+              {navy ? (
+                <>
+                  {navyHeader}
+                  <View style={[styles.content, styles.navyContent, contentStyle]}>{children}</View>
+                </>
+              ) : (
+                children
+              )}
+            </ScrollView>
+          </KeyboardScrollProvider>
         ) : (
           <View style={[styles.flex, contentStyle]}>{children}</View>
         )}

@@ -1,13 +1,15 @@
 import { useMutation } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams, useRouter, type Href } from "expo-router";
-import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, IconButton, PhoneField, TextField, useBack } from "@/components/ds";
+import { KeyboardScrollProvider } from "@/components/ds/keyboard-scroll";
 import { X } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { findWeddingVenue, venueTariffLabel } from "@/data/wedding-venues";
+import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
 import { isApiMode } from "@/lib/api/config";
 import { apiCreateEnquiry } from "@/lib/api/services/enquiries";
 import { userFacingError } from "@/lib/errors";
@@ -36,6 +38,8 @@ export default function VenueEnquireSheet() {
   const [guests, setGuests] = useState("");
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<Errors>({});
+  const scrollRef = useRef<ScrollView>(null);
+  const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
 
   const send = useMutation({
     mutationFn: () => {
@@ -80,7 +84,7 @@ export default function VenueEnquireSheet() {
   return (
     <View style={styles.root}>
       <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close enquiry" />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.avoid}>
+      <KeyboardAvoidingView behavior="padding" style={styles.avoid}>
         <View style={[styles.sheet, { maxHeight: "100%" }]}>
           <View style={styles.header}>
             <View style={styles.titles}>
@@ -95,10 +99,15 @@ export default function VenueEnquireSheet() {
             <IconButton icon={X} onPress={close} accessibilityLabel="Close" />
           </View>
 
+          <KeyboardScrollProvider ensureVisible={ensureVisible}>
           <ScrollView
+            ref={scrollRef}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             contentContainerStyle={[styles.form, { paddingBottom: spacing.xl + insets.bottom }]}
             showsVerticalScrollIndicator={false}
+            onScroll={onScroll}
+            scrollEventThrottle={scrollEventThrottle}
           >
             <View style={styles.note}>
               <Text style={styles.noteText}>
@@ -171,6 +180,7 @@ export default function VenueEnquireSheet() {
               onPress={submit}
             />
           </ScrollView>
+          </KeyboardScrollProvider>
         </View>
       </KeyboardAvoidingView>
     </View>

@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,8 +14,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppHeader } from "@/components/ds/AppHeader";
 import { Button } from "@/components/ds/Button";
+import { KeyboardScrollProvider } from "@/components/ds/keyboard-scroll";
 import { PhoneIncome } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
+import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
 import { userFacingError } from "@/lib/errors";
 import { getLastPortal, postAuthDestination } from "@/lib/post-auth";
 import { COUNTRY_CODES, formatMobile, validateMobile } from "@/lib/phone";
@@ -48,6 +49,8 @@ export default function VerifyMobileScreen() {
   const [error, setError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const inputRef = useRef<TextInput>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
 
   useEffect(() => {
     if (secondsLeft <= 0) return;
@@ -128,8 +131,16 @@ export default function VerifyMobileScreen() {
           else signOut();
         }}
       />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
+        <KeyboardScrollProvider ensureVisible={ensureVisible}>
+        <ScrollView
+          ref={scrollRef}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={styles.scroll}
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
+        >
           <View style={styles.iconBadge}>
             <PhoneIncome size={32} color={colors.primary} />
           </View>
@@ -165,6 +176,7 @@ export default function VerifyMobileScreen() {
                     if (error) setError(null);
                     if (next.length === CODE_LENGTH) void verify(next);
                   }}
+                  onFocus={ensureVisible}
                   keyboardType="number-pad"
                   textContentType="oneTimeCode"
                   autoComplete="sms-otp"
@@ -219,6 +231,7 @@ export default function VerifyMobileScreen() {
                     setMobile(value.replace(/[^\d\s]/g, ""));
                     if (error) setError(null);
                   }}
+                  onFocus={ensureVisible}
                   placeholder={country.code === "91" ? "98765 43210" : "Mobile number"}
                   placeholderTextColor={colors.placeholder}
                   keyboardType="phone-pad"
@@ -245,6 +258,7 @@ export default function VerifyMobileScreen() {
             </Pressable>
           ) : null}
         </ScrollView>
+        </KeyboardScrollProvider>
       </KeyboardAvoidingView>
 
       <Modal visible={pickerOpen} animationType="slide" transparent onRequestClose={() => setPickerOpen(false)}>
