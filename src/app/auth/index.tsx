@@ -5,7 +5,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,6 +18,7 @@ import { AppHeader } from "@/components/ds/AppHeader";
 import { CityField } from "@/components/ds/CityField";
 
 import { Button } from "@/components/ds/Button";
+import { KeyboardScrollProvider } from "@/components/ds/keyboard-scroll";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { TextField } from "@/components/ds/TextField";
 import { appAlert } from "@/components/ui/app-alert";
@@ -26,6 +26,7 @@ import { MapPin } from "@/components/ui/icons";
 import { figmaOnboarding } from "@/constants/figma-assets";
 import { useApp } from "@/context/AppContext";
 import { useCities } from "@/hooks/use-cities";
+import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
 import { userFacingError } from "@/lib/errors";
 import { COUNTRY_CODES, formatMobile, nationalDigits, validateMobile } from "@/lib/phone";
 import type { AuthPortal } from "@/lib/service-access";
@@ -82,6 +83,8 @@ export default function AuthScreen() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const otpInputRef = useRef<TextInput>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
   /** Prevents double OTP verify from auto-submit + button press. */
   const otpVerifyLock = useRef(false);
   const [errors, setErrors] = useState<{
@@ -434,14 +437,16 @@ export default function AuthScreen() {
   return (
     <SafeAreaView edges={["bottom"]} style={styles.root}>
       <AppHeader type="brand" onBack={close} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.flex}
-      >
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
+        <KeyboardScrollProvider ensureVisible={ensureVisible}>
         <ScrollView
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
         >
           <View style={styles.hero}>
             <Image
@@ -546,6 +551,7 @@ export default function AuthScreen() {
                       void (isSignUp ? verifyRegisterOtp(next) : verifyLoginOtp(next));
                     }
                   }}
+                  onFocus={ensureVisible}
                   keyboardType="number-pad"
                   textContentType="oneTimeCode"
                   autoComplete="sms-otp"
@@ -615,6 +621,7 @@ export default function AuthScreen() {
                       setMobile(value.replace(/[^\d\s]/g, ""));
                       if (formError) setFormError(null);
                     }}
+                    onFocus={ensureVisible}
                     placeholder={country.code === "91" ? "98765 43210" : "Mobile number"}
                     placeholderTextColor={colors.placeholder}
                     keyboardType="phone-pad"
@@ -685,6 +692,7 @@ export default function AuthScreen() {
                               setMobile(value.replace(/[^\d\s]/g, ""));
                               if (errors.mobile) setErrors((e) => ({ ...e, mobile: undefined }));
                             }}
+                            onFocus={ensureVisible}
                             placeholder={country.code === "91" ? "98765 43210" : "Mobile number"}
                             placeholderTextColor={colors.placeholder}
                             keyboardType="phone-pad"
@@ -810,6 +818,7 @@ export default function AuthScreen() {
             .
           </Text>
         </ScrollView>
+        </KeyboardScrollProvider>
       </KeyboardAvoidingView>
 
       <Modal

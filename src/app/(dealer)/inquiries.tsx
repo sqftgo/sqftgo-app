@@ -550,10 +550,7 @@ export default function DealerInquiriesScreen() {
             </View>
             <ModalSheetCloseButton onClose={() => setActiveThread(null)} />
           </View>
-          <KeyboardAvoidingView
-            behavior={process.env.EXPO_OS === "ios" ? "padding" : undefined}
-            style={{ flex: 1 }}
-          >
+          <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
             <ChatThread
               messages={
                 activeThread ? (messagesByThread[activeThread.id] ?? []) : []

@@ -2,7 +2,6 @@ import React from "react";
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   StyleProp,
   StyleSheet,
@@ -132,10 +131,7 @@ export function ModalSheet({
       onRequestClose={onClose}
     >
       {avoidKeyboard ? (
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={styles.flex1}
-        >
+        <KeyboardAvoidingView behavior="padding" style={styles.flex1}>
           {sheetContent}
         </KeyboardAvoidingView>
       ) : (
