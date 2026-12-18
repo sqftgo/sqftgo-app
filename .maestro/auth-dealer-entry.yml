@@ -1,0 +1,26 @@
+# P0: Dealer portal chooser on auth
+appId: com.sqftgo.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "SqftGo"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Skip"
+    commands:
+      - tapOn: "Skip"
+- runFlow:
+    when:
+      visible: "Sign in"
+    commands:
+      - tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 20000
+- tapOn: "Dealer"
+- assertVisible:
+    anyOf:
+      - "Sign in as dealer"
+      - "Create dealer account"
+      - "Dealer"

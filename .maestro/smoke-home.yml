@@ -1,0 +1,20 @@
+# P0 smoke: onboarding skip → auth entry visible
+appId: com.sqftgo.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "SqftGo"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Skip"
+- extendedWaitUntil:
+    visible:
+      anyOf:
+        - "Welcome back"
+        - "Trusted workspace"
+        - "Sign in"
+        - "Home"
+    timeout: 20000
