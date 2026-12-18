@@ -1,0 +1,25 @@
+# P0: Customer portal sign-in form reachable (credentials filled manually / CI secrets)
+# Does not submit live credentials in CI by default — stop at form ready.
+appId: com.sqftgo.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "SqftGo"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Skip"
+    commands:
+      - tapOn: "Skip"
+- runFlow:
+    when:
+      visible: "Sign in"
+    commands:
+      - tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 20000
+- tapOn: "Customer"
+- assertVisible: "Email"
+- assertVisible: "Password"
+- assertVisible: "Sign in"
