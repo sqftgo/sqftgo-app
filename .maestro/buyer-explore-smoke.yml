@@ -1,0 +1,26 @@
+# P1: Explore tab reachable after authenticated session
+# Requires app already past auth (or use --test-account hooks in CI).
+appId: com.sqftgo.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      anyOf:
+        - "Explore"
+        - "Home"
+        - "SqftGo"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Explore"
+    commands:
+      - tapOn: "Explore"
+- extendedWaitUntil:
+    visible:
+      anyOf:
+        - "Search"
+        - "Filters"
+        - "Filter"
+        - "No matches"
+        - "properties"
+    timeout: 20000

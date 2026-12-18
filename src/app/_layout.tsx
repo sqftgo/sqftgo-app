@@ -7,7 +7,7 @@ import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { Platform, View } from "react-native";
+import { Platform } from "react-native";
 
 import { useFonts, Fredoka_600SemiBold } from "@expo-google-fonts/fredoka";
 import {
@@ -20,6 +20,7 @@ import {
 import { AuthGateProvider } from "@/components/ds/AuthGate";
 import { ToastProvider } from "@/components/ds/Toast";
 import { AppAlertProvider, appAlert } from "@/components/ui/app-alert";
+import { AppLoadingScreen } from "@/components/ui/app-loading-screen";
 import { AuthErrorScreen } from "@/components/ui/auth-error";
 import { AuthLoadingScreen } from "@/components/ui/auth-loading";
 import { MaintenanceScreen } from "@/components/ui/maintenance-screen";
@@ -28,7 +29,9 @@ import { ShortlistProvider } from "@/context/ShortlistContext";
 import { queryClient } from "@/lib/query-client";
 import { colors } from "@/theme/tokens";
 
+// Native splash stays up only until the first JS frame; the in-app loading screen takes over.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ duration: 280, fade: true });
 
 export const unstable_settings = {
   /**
@@ -79,11 +82,10 @@ function RootLayoutNav() {
   const isDealer = isLoggedIn && userRole === "broker";
   const isBuyer = isLoggedIn && userRole !== "broker";
 
+  // Hand off to the in-app loading screen as soon as React can paint.
   useEffect(() => {
-    if (!isHydrating && fontsLoaded) {
-      SplashScreen.hideAsync().catch(() => {});
-    }
-  }, [isHydrating, fontsLoaded]);
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
 
   // Explicit fallback: when the session ends, leave protected routes for sign-in.
   useEffect(() => {
@@ -107,7 +109,12 @@ function RootLayoutNav() {
   }, [sessionNotice, clearSessionNotice]);
 
   if (isHydrating || !fontsLoaded) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+    return (
+      <AppLoadingScreen
+        fontsReady={fontsLoaded}
+        message={fontsLoaded ? "Restoring your session…" : "Getting things ready…"}
+      />
+    );
   }
 
   if (authStatus === "error") {
