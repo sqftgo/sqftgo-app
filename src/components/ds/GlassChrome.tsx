@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   top: { top: 0 },
   bottom: { bottom: 0 },
   frostTint: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: Platform.OS === "ios" ? "rgba(255, 255, 255, 0.52)" : "rgba(255, 255, 255, 0.78)",
   },
   hairline: {
