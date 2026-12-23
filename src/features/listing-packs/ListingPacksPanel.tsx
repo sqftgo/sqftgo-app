@@ -9,6 +9,11 @@ import {
 } from "@/components/ui/razorpay-checkout-modal";
 import { isApiMode } from "@/lib/api/config";
 import {
+  clearPendingRazorpayCheckout,
+  pendingFromRazorpaySuccess,
+  savePendingRazorpayCheckout,
+} from "@/lib/payments/pending-razorpay-checkout";
+import {
   apiCreateListingPackOrder,
   apiGetListingQuota,
   apiListListingPlans,
@@ -74,11 +79,13 @@ export function ListingPacksPanel({ canBuy }: { canBuy: boolean }) {
   const onSuccess = async (response: RazorpayCheckoutSuccess) => {
     setCheckout(null);
     try {
+      await savePendingRazorpayCheckout(pendingFromRazorpaySuccess("listing", response));
       await apiVerifyListingPackPayment({
         razorpayOrderId: response.razorpay_order_id,
         razorpayPaymentId: response.razorpay_payment_id,
         razorpaySignature: response.razorpay_signature,
       });
+      await clearPendingRazorpayCheckout();
       await refresh();
       notifySuccess("Listing slots were added to your account.");
     } catch (err) {
