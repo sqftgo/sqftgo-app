@@ -14,18 +14,28 @@ export type PartnerPlan = {
   badge?: string;
 };
 
+const STARTER_FEATURES = [
+  "Unlimited active listings",
+  "Public dealer profile",
+  "RERA & verified badges",
+  "Advanced analytics",
+  "Featured listing slots",
+  "Priority support",
+  "Extra listing packs",
+] as const;
+
 /** Amounts in paise — keep in sync with web `features/billing/plans.ts`. */
 export const PARTNER_PLANS: PartnerPlan[] = [
   {
     id: "pilot",
-    name: "Live payment test",
-    tagline: "₹20/month — Razorpay live smoke test",
+    name: "Pilot",
+    tagline: "Full dealer access at intro pricing",
     amountPaise: 2_000,
     currency: "INR",
     periodLabel: "/month",
     billingDays: 30,
     listingLimit: null,
-    features: ["Live checkout test", "Same access as Starter while active"],
+    features: [...STARTER_FEATURES],
   },
   {
     id: "starter",
@@ -38,20 +48,22 @@ export const PARTNER_PLANS: PartnerPlan[] = [
     listingLimit: null,
     highlighted: true,
     badge: "All inclusive",
-    features: [
-      "Unlimited active listings",
-      "Public dealer profile",
-      "RERA & verified badges",
-      "Advanced analytics",
-      "Featured listing slots",
-      "Priority support",
-      "Extra listing packs",
-    ],
+    features: [...STARTER_FEATURES],
   },
 ];
 
+/** Plans shown on Plans & billing (monthly dealer subscriptions). */
+export const DEALER_SUBSCRIPTION_PLANS = PARTNER_PLANS.filter(
+  (p) => p.id === "pilot" || p.id === "starter",
+);
+
 export function getPartnerPlan(id: string): PartnerPlan | undefined {
-  return PARTNER_PLANS.find((p) => p.id === id);
+  const hit = PARTNER_PLANS.find((p) => p.id === id);
+  if (hit) return hit;
+  if (id === "professional" || id === "enterprise") {
+    return PARTNER_PLANS.find((p) => p.id === "starter");
+  }
+  return undefined;
 }
 
 export function formatPlanPrice(amountPaise: number): string {

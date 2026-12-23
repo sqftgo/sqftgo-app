@@ -17,7 +17,13 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { Check, CreditCard } from "@/components/ui/icons";
 import { RazorpayCheckoutModal, type RazorpayCheckoutSuccess } from "@/components/ui/razorpay-checkout-modal";
-import { formatPlanPrice, getPartnerPlan, PARTNER_PLANS, type PartnerPlanId } from "@/constants/partner-plans";
+import {
+  DEALER_SUBSCRIPTION_PLANS,
+  formatPlanPrice,
+  getPartnerPlan,
+  type PartnerPlanId,
+} from "@/constants/partner-plans";
+import type { DealerSubscriptionRecord } from "@/lib/api/services/billing";
 import { useApp } from "@/context/AppContext";
 import { ListingPacksPanel } from "@/features/listing-packs/ListingPacksPanel";
 import { isApiMode } from "@/lib/api/config";
@@ -69,6 +75,11 @@ function formatDate(iso: string | null | undefined): string {
   return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 }
 
+function resolveSubscriptionPlan(sub: DealerSubscriptionRecord | null | undefined) {
+  if (!sub) return undefined;
+  return getPartnerPlan(sub.planId) ?? getPartnerPlan(sub.amountPaise <= 2_000 ? "pilot" : "starter");
+}
+
 export default function DealerSubscriptionScreen() {
   const { userName, userEmail, canAccessDealerDashboard } = useApp();
   const [busyPlan, setBusyPlan] = useState<PartnerPlanId | null>(null);
@@ -100,8 +111,9 @@ export default function DealerSubscriptionScreen() {
 
   const sub = overview?.subscription;
   const active = sub?.status === "active";
-  const activePlan = active ? getPartnerPlan(sub.planId) : undefined;
+  const activePlan = active ? resolveSubscriptionPlan(sub) : undefined;
   const unlimited = Boolean(activePlan && activePlan.listingLimit == null);
+  const periodEndLabel = sub?.cancelAtPeriodEnd ? "Active until" : "Renews on";
   const payments = overview?.recentPayments ?? [];
   const visiblePayments = showAllHistory ? payments : payments.slice(0, HISTORY_PREVIEW);
 
@@ -159,19 +171,25 @@ export default function DealerSubscriptionScreen() {
         <>
           <View style={[styles.status, active && styles.statusActive]}>
             <View style={styles.statusTop}>
-              <Text style={styles.statusTitle}>{activePlan ? `${activePlan.name} plan` : "No active plan"}</Text>
+              <Text style={styles.statusTitle}>{activePlan ? activePlan.name : "No active plan"}</Text>
               <StatusBadge label={active ? "Active" : "Inactive"} tone={active ? "success" : "neutral"} />
             </View>
-            <Text style={styles.statusText}>
-              {active
-                ? `Renews on ${formatDate(sub?.currentPeriodEnd)}`
-                : overview?.billingEnabled
+            {active && activePlan ? (
+              <Text style={styles.statusText}>
+                {periodEndLabel} {formatDate(sub?.currentPeriodEnd)}
+              </Text>
+            ) : (
+              <Text style={styles.statusText}>
+                {overview?.billingEnabled
                   ? "Subscribe to unlock unlimited listings and dealer tools."
                   : "Online payments are paused right now."}
-            </Text>
+              </Text>
+            )}
           </View>
 
-          {PARTNER_PLANS.map((plan) => {
+          <Text style={styles.sectionHeading}>Available plans</Text>
+
+          {DEALER_SUBSCRIPTION_PLANS.map((plan) => {
             const isCurrent = activePlan?.id === plan.id;
             return (
               <View key={plan.id} style={[styles.plan, plan.highlighted && styles.planHighlighted]}>
@@ -277,6 +295,7 @@ const styles = StyleSheet.create({
   statusTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   statusTitle: { ...type.heading, color: colors.ink, flex: 1 },
   statusText: { ...type.body, color: colors.inkSecondary },
+  sectionHeading: { ...type.labelStrong, color: colors.inkSecondary, marginTop: spacing.xs },
   plan: {
     backgroundColor: colors.surface,
     borderWidth: 1,
