@@ -9,6 +9,7 @@ import { KeyboardScrollProvider } from "@/components/ds/keyboard-scroll";
 import { TextField } from "@/components/ds/TextField";
 import { useApp } from "@/context/AppContext";
 import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
+import type { ScrollViewInstance } from "@/lib/rn-instances";
 import { handleClientError, notifyInfo } from "@/lib/handle-client-error";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
@@ -24,7 +25,7 @@ export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState(typeof params.email === "string" ? params.email : "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
 
   const back = () => {

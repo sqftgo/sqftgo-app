@@ -1,4 +1,6 @@
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import type {
+  BottomTabBarProps,
+} from "expo-router/build/react-navigation/bottom-tabs/types";
 import * as Haptics from "expo-haptics";
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -17,33 +19,34 @@ export interface TabDef {
 /** Shared bottom tab bar for buyer and dealer tab sets. */
 export function AppTabBar({
   state,
-  navigation,
+  emitter,
+  navigateToTab,
   tabs,
-}: Pick<BottomTabBarProps, "state" | "navigation"> & { tabs: TabDef[] }) {
+}: Pick<BottomTabBarProps, "state" | "emitter" | "navigateToTab"> & { tabs: TabDef[] }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const activeName = state.routes[state.index]?.name;
   const tabWidth = (width - 16) / Math.max(tabs.length, 1);
 
-  const onPress = (name: string, key?: string) => {
+  const onPress = (routeKey: string | undefined, focused: boolean) => {
     if (Platform.OS === "ios") Haptics.selectionAsync().catch(() => {});
-    if (key) {
-      const event = navigation.emit({ type: "tabPress", target: key, canPreventDefault: true });
-      if (event.defaultPrevented) return;
+    if (!routeKey) return;
+    const event = emitter.emit({ type: "tabPress", target: routeKey, canPreventDefault: true });
+    if (!focused && !event.defaultPrevented) {
+      navigateToTab(routeKey);
     }
-    navigation.navigate(name as never);
   };
 
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]} accessibilityRole="tablist">
       {tabs.map((tab) => {
-        const route = state.routes.find((r) => r.name === tab.name);
+        const route = state.routes.find((r: { name: string; key: string }) => r.name === tab.name);
         const active = activeName === tab.name;
         const tint = active ? colors.accent : colors.inkMuted;
         return (
           <Pressable
             key={tab.name}
-            onPress={() => onPress(tab.name, route?.key)}
+            onPress={() => onPress(route?.key, active)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge} new` : tab.label}
