@@ -2,6 +2,7 @@ import * as Haptics from "expo-haptics";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { LayoutChangeEvent, PanResponder, StyleSheet, Text, View } from "react-native";
 
+import type { ViewInstance } from "@/lib/rn-instances";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
 const THUMB_SIZE = 28;
@@ -57,7 +58,7 @@ export function FilterRangeSlider({
   accessibilityLabel,
 }: FilterRangeSliderProps) {
   const [trackWidth, setTrackWidth] = useState(0);
-  const trackRef = useRef<View>(null);
+  const trackRef = useRef<ViewInstance | null>(null);
   const trackPageX = useRef(0);
   const stopsRef = useRef(stops);
   const minIdxRef = useRef(0);

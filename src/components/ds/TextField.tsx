@@ -10,6 +10,8 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import type { TextInputInstance } from "@/lib/rn-instances";
+
 import { useKeyboardScrollOnFocus } from "@/components/ds/keyboard-scroll";
 import { Eye, EyeOff } from "@/components/ui/icons";
 import { colors, radius, spacing, type } from "@/theme/tokens";
@@ -29,7 +31,7 @@ export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   containerStyle?: StyleProp<ViewStyle>;
 }
 
-export const TextField = forwardRef<TextInput, TextFieldProps>(function TextField(
+export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function TextField(
   {
     label,
     hint,

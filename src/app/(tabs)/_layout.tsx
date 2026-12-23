@@ -16,7 +16,6 @@ const BUYER_TABS: TabDef[] = [
 export default function TabLayout() {
   return (
     <Tabs
-      initialRouteName="index"
       tabBar={(props) => <AppTabBar {...props} tabs={BUYER_TABS} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
     >

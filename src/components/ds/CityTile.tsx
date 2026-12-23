@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image, type ImageProps } from "expo-image";
 import * as Haptics from "expo-haptics";
 import React, { useMemo } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
@@ -45,7 +45,7 @@ export function CityTile({
     >
       {source ? (
         <Image
-          source={source}
+          source={source as ImageProps["source"]}
           style={cropTop ? styles.cropTop : StyleSheet.absoluteFill}
           contentFit="cover"
           transition={150}
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     height: "181.82%",
   },
   selectedRing: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     pointerEvents: "none",
     borderRadius: radius.lg,
     borderCurve: "continuous",

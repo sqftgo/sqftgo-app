@@ -402,7 +402,7 @@ export default function DealerInquiriesScreen() {
           ListFooterComponent={
             messageThreads.length > 0 ? (
               <Button label="Compose message" size="lg" fullWidth onPress={() => setComposeOpen(true)} />
-            ) : null
+            ) : undefined
           }
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
