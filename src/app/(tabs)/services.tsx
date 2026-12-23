@@ -312,9 +312,9 @@ export default function ServicesTabScreen() {
             {loading ? <ListSkeleton rows={3} /> : null}
           </View>
         }
-        ListFooterComponent={partners.length > 0 ? listBusinessBanner : null}
+        ListFooterComponent={partners.length > 0 ? listBusinessBanner : undefined}
         ListEmptyComponent={
-          loading ? null : partnersQuery.isError ? (
+          loading ? undefined : partnersQuery.isError ? (
             <ErrorState onRetry={() => void partnersQuery.refetch()} />
           ) : (
             <View style={{ gap: spacing.xl }}>

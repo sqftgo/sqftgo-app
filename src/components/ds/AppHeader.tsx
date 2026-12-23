@@ -2,8 +2,8 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { NavArrowLeft } from "@/components/ui/icons";
-import { colors, fonts, radius, spacing, touchTarget, type } from "@/theme/tokens";
+import { GlassBackButton } from "@/components/ds/GlassBackButton";
+import { colors, fonts, spacing, type } from "@/theme/tokens";
 
 export type AppHeaderType = "brand" | "title" | "back" | "step" | "home";
 
@@ -21,38 +21,28 @@ export function AppHeader({
   actionLabel,
   onAction,
   right,
+  /** When true, no opaque bar — parent supplies GlassChrome / blur. */
+  chromeless = false,
 }: {
   type?: AppHeaderType;
   title?: string;
   subtitle?: string;
   onBack?: () => void;
-  /** Step progress bar shown in the center (type "step"). */
   progress?: { step: number; total: number };
-  /** Trailing text action, e.g. "Skip". */
   actionLabel?: string;
   onAction?: () => void;
-  /** Custom trailing content; overrides actionLabel. */
   right?: React.ReactNode;
+  chromeless?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const showBack = Boolean(onBack);
+  const wrapStyle = chromeless ? styles.wrapChromeless : [styles.wrap, { paddingTop: insets.top }];
 
   if (type === "back") {
-    // Figma App header / Back: 64 tall, back button then a left-aligned title.
     return (
-      <View style={[styles.wrap, { paddingTop: insets.top }]}>
+      <View style={wrapStyle}>
         <View style={styles.backRow}>
-          {onBack ? (
-            <Pressable
-              onPress={onBack}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-            >
-              <NavArrowLeft size={24} color={colors.ink} />
-            </Pressable>
-          ) : null}
+          {onBack ? <GlassBackButton onPress={onBack} /> : null}
           <View style={styles.backHeading}>
             {title ? (
               <Text style={styles.backTitle} numberOfLines={1} accessibilityRole="header">
@@ -73,19 +63,11 @@ export function AppHeader({
   }
 
   return (
-    <View style={[styles.wrap, { paddingTop: insets.top }]}>
+    <View style={wrapStyle}>
       <View style={styles.row}>
         <View style={styles.side}>
           {showBack ? (
-            <Pressable
-              onPress={onBack}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-            >
-              <NavArrowLeft size={24} color={colors.ink} />
-            </Pressable>
+            <GlassBackButton onPress={onBack!} />
           ) : type === "home" ? (
             <Text style={styles.brand}>SqftGo</Text>
           ) : null}
@@ -134,6 +116,8 @@ export function AppHeader({
   );
 }
 
+const BACK_SLOT = 34;
+
 const styles = StyleSheet.create({
   wrap: {
     backgroundColor: colors.surface,
@@ -147,20 +131,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
-  side: { width: 72, height: touchTarget, justifyContent: "center", alignItems: "flex-start" },
+  side: { width: 52, minHeight: BACK_SLOT, justifyContent: "center", alignItems: "flex-start" },
   sideEnd: { alignItems: "flex-end" },
-  backBtn: {
-    width: touchTarget,
-    height: touchTarget,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
+  wrapChromeless: {
+    backgroundColor: "transparent",
   },
-  pressed: { opacity: 0.85 },
   brand: { fontFamily: fonts.logo, fontSize: 22, fontWeight: "600", color: colors.primary },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   progress: { flexDirection: "row", gap: 4, height: 4, alignSelf: "stretch" },

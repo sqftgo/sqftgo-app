@@ -2189,20 +2189,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             message: "Reply to this buyer by phone or email from the inquiry details.",
           };
         }
+
+        const existingThread = messageThreads.find(
+          (t) =>
+            t.buyerEmail.toLowerCase() === target.buyerEmail.toLowerCase() &&
+            (t.propertyId === target.propertyId || !t.propertyId),
+        );
+
+        setInquiries((prev) =>
+          prev.map((inq) =>
+            inq.id === id
+              ? { ...inq, status: "read" as const, replyMessage: trimmed }
+              : inq,
+          ),
+        );
+
         try {
-          const thread = await apiCreateThread({
-            participantEmail: target.buyerEmail,
-            subject: `Re: ${target.propertyTitle || "Property inquiry"}`,
-            propertyId: target.propertyId,
-            body: trimmed,
-          });
-          setMessageThreads((prev) => [thread, ...prev.filter((t) => t.id !== thread.id)]);
-          await apiPatchInquiry(id, { status: "read" }).catch(() => {});
-          setInquiries((prev) =>
-            prev.map((inq) => (inq.id === id ? { ...inq, status: "read" as const } : inq)),
-          );
+          if (existingThread) {
+            const msg = await apiSendMessage(existingThread.id, trimmed);
+            setMessagesByThread((prev) => ({
+              ...prev,
+              [existingThread.id]: [...(prev[existingThread.id] ?? []), msg],
+            }));
+            setMessageThreads((prev) =>
+              prev.map((t) =>
+                t.id === existingThread.id
+                  ? { ...t, lastMessage: trimmed, lastMessageAt: msg.createdAt }
+                  : t,
+              ),
+            );
+          } else {
+            const thread = await apiCreateThread({
+              participantEmail: target.buyerEmail,
+              subject: `Re: ${target.propertyTitle || "Property inquiry"}`,
+              propertyId: target.propertyId,
+              body: trimmed,
+            });
+            setMessageThreads((prev) => [thread, ...prev.filter((t) => t.id !== thread.id)]);
+          }
+          void apiPatchInquiry(id, { status: "read" }).catch(() => {});
           return { ok: true };
         } catch (e) {
+          setInquiries((prev) =>
+            prev.map((inq) => (inq.id === id ? target : inq)),
+          );
           return failure(e, "Could not send your reply.");
         }
       }
@@ -2263,6 +2293,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       persistMessages,
       session.email,
       session.role,
+      failure,
     ],
   );
 

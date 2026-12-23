@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
-import { DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack, usePathname, useRouter, type Href } from "expo-router";
+import { DefaultTheme, Stack, ThemeProvider, usePathname, useRouter, type Href } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
