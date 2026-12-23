@@ -28,6 +28,7 @@ import { useApp } from "@/context/AppContext";
 import { useCities } from "@/hooks/use-cities";
 import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
 import { userFacingError } from "@/lib/errors";
+import type { ScrollViewInstance, TextInputInstance } from "@/lib/rn-instances";
 import { COUNTRY_CODES, formatMobile, nationalDigits, validateMobile } from "@/lib/phone";
 import type { AuthPortal } from "@/lib/service-access";
 import { colors, fonts, radius, spacing, touchTarget, type } from "@/theme/tokens";
@@ -92,8 +93,8 @@ export default function AuthScreen() {
   const [previewCode, setPreviewCode] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const otpInputRef = useRef<TextInput>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const otpInputRef = useRef<TextInputInstance | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
   /** Prevents double OTP verify from auto-submit + button press. */
   const otpVerifyLock = useRef(false);

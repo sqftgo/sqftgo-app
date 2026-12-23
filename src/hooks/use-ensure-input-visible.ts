@@ -1,12 +1,7 @@
 import { useCallback, useRef, type RefObject } from "react";
-import {
-  Platform,
-  View,
-  type FocusEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ScrollView,
-} from "react-native";
+import { Platform, type FocusEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+
+import type { ScrollViewInstance } from "@/lib/rn-instances";
 
 /** Breathing room so the focused field isn't flush against the IME. */
 const EXTRA_GAP = 48;
@@ -22,7 +17,7 @@ type Measurable = {
  * With KAV padding, the ScrollView's window height already excludes the keyboard, so we
  * only leave EXTRA_GAP — do not subtract Keyboard.metrics() again.
  */
-export function useEnsureInputVisible(scrollRef: RefObject<ScrollView | null>) {
+export function useEnsureInputVisible(scrollRef: RefObject<ScrollViewInstance | null>) {
   const scrollYRef = useRef(0);
 
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -37,8 +32,8 @@ export function useEnsureInputVisible(scrollRef: RefObject<ScrollView | null>) {
       // Wait for KAV padding / IME inset to settle before measuring.
       const delay = Platform.OS === "ios" ? 320 : 250;
       setTimeout(() => {
-        const scroll = scrollRef.current as (ScrollView & View) | null;
-        if (!scroll || typeof scroll.measureInWindow !== "function") return;
+        const scroll = scrollRef.current;
+        if (!scroll) return;
 
         target.measureInWindow((_x, y, _w, height) => {
           scroll.measureInWindow((_sx: number, scrollY: number, _sw: number, scrollH: number) => {

@@ -145,10 +145,10 @@ export default function CityListingsScreen() {
           </View>
         }
         ListFooterComponent={
-          search.isFetchingMore ? <ActivityIndicator color={colors.accent} style={styles.more} /> : null
+          search.isFetchingMore ? <ActivityIndicator color={colors.accent} style={styles.more} /> : undefined
         }
         ListEmptyComponent={
-          search.isLoading ? null : search.isError ? (
+          search.isLoading ? undefined : search.isError ? (
             <ErrorState onRetry={search.refresh} />
           ) : (
             <EmptyState
