@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api/client";
+import type { PartnerPlanId } from "@/constants/partner-plans";
 
-export type PartnerPlanId = "starter" | "professional" | "enterprise";
+export type { PartnerPlanId };
 
 export type SubscriptionStatus =
   | "inactive"
