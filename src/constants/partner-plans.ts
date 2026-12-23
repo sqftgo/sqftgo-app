@@ -1,4 +1,4 @@
-export type PartnerPlanId = "starter" | "professional" | "enterprise";
+export type PartnerPlanId = "pilot" | "starter" | "professional" | "enterprise";
 
 export type PartnerPlan = {
   id: PartnerPlanId;
@@ -16,6 +16,17 @@ export type PartnerPlan = {
 
 /** Amounts in paise — keep in sync with web `features/billing/plans.ts`. */
 export const PARTNER_PLANS: PartnerPlan[] = [
+  {
+    id: "pilot",
+    name: "Live payment test",
+    tagline: "₹20/month — Razorpay live smoke test",
+    amountPaise: 2_000,
+    currency: "INR",
+    periodLabel: "/month",
+    billingDays: 30,
+    listingLimit: null,
+    features: ["Live checkout test", "Same access as Starter while active"],
+  },
   {
     id: "starter",
     name: "Starter",
