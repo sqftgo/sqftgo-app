@@ -29,3 +29,5 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+        env:
+          EXPO_ROUTER_APP_ROOT: ${{ github.workspace }}/src/app
