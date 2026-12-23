@@ -12,9 +12,8 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { IconButton } from "@/components/ds/IconButton";
+import { GlassBackButton } from "@/components/ds/GlassBackButton";
 import { KeyboardScrollProvider } from "@/components/ds/keyboard-scroll";
-import { NavArrowLeft } from "@/components/ui/icons";
 import { ScreenNavbar, type HeaderAction } from "@/components/ui/screen-navbar";
 import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
 import { colors, spacing } from "@/theme/tokens";
@@ -79,7 +78,7 @@ export function Screen({
   const navyHeader = customHeader ?? (
     <View style={[styles.navy, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.navyNav}>
-        {root ? null : <IconButton icon={NavArrowLeft} onPress={back} accessibilityLabel="Go back" />}
+        {root ? null : <GlassBackButton onPress={back} tone="onNavy" />}
         <View style={styles.flex}>
           <Text style={styles.navyTitle} numberOfLines={1} accessibilityRole="header">
             {title}

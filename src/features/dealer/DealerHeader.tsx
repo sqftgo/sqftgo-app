@@ -1,10 +1,9 @@
-import { useRouter, type Href } from "expo-router";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconButton } from "@/components/ds/IconButton";
-import { Inbox, type IconComponent } from "@/components/ui/icons";
+import type { IconComponent } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import type { DirectoryProfile, Inquiry, Property, SiteVisit } from "@/data/types";
 import { initialsFromName } from "@/lib/format";
@@ -51,8 +50,8 @@ export function useDealerData(): DealerData {
 }
 
 /**
- * Figma dealer tab header: firm badge + "Dealer portal" with an inbox shortcut,
- * then a large title, subtitle and optional hero content, on navy with a rounded bottom.
+ * Figma dealer tab header: firm badge + "Dealer portal", title, subtitle and optional hero.
+ * Inbox lives on the dealer tab bar — only pass `action` for a screen-specific control (e.g. notifications).
  */
 export function DealerHeader({
   title,
@@ -65,19 +64,12 @@ export function DealerHeader({
   subtitle?: string;
   /** Replaces the firm row with a small label above the title (Overview). */
   eyebrow?: string;
-  /** Top-right control; defaults to the Inbox shortcut. */
+  /** Optional top-right control (omit on tab screens that duplicate tab bar actions). */
   action?: { icon: IconComponent; label: string; onPress: () => void; badge?: boolean };
   children?: React.ReactNode;
 }) {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { firmName, newLeads } = useDealerData();
-  const act = action ?? {
-    icon: Inbox,
-    label: "Inbox",
-    badge: newLeads > 0,
-    onPress: () => router.navigate("/(dealer)/inquiries" as Href),
-  };
+  const { firmName } = useDealerData();
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + spacing.md }]}>
@@ -102,10 +94,17 @@ export function DealerHeader({
             </View>
           </View>
         )}
-        <View>
-          <IconButton icon={act.icon} variant="glass" onPress={act.onPress} accessibilityLabel={act.label} />
-          {act.badge ? <View style={styles.dot} /> : null}
-        </View>
+        {action ? (
+          <View>
+            <IconButton
+              icon={action.icon}
+              variant="glass"
+              onPress={action.onPress}
+              accessibilityLabel={action.label}
+            />
+            {action.badge ? <View style={styles.dot} /> : null}
+          </View>
+        ) : null}
       </View>
       {eyebrow ? null : (
         <View>
