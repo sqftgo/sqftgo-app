@@ -28,6 +28,7 @@ import { useApp } from "@/context/AppContext";
 import { useCities } from "@/hooks/use-cities";
 import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
 import { userFacingError } from "@/lib/errors";
+import type { ScrollViewInstance, TextInputInstance } from "@/lib/rn-instances";
 import { COUNTRY_CODES, formatMobile, nationalDigits, validateMobile } from "@/lib/phone";
 import type { AuthPortal } from "@/lib/service-access";
 import { colors, fonts, radius, spacing, touchTarget, type } from "@/theme/tokens";
@@ -39,13 +40,19 @@ type SignInChannel = "email" | "mobile";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_LENGTH = 6;
 
-function modeFromParam(raw?: string): Mode {
-  return raw === "sign-up" ? "sign-up" : "sign-in";
+function modeFromParam(raw?: string | string[]): Mode {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value === "sign-up" ? "sign-up" : "sign-in";
+}
+
+function paramFlag(raw?: string | string[]): boolean {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value === "1" || value === "true";
 }
 
 export default function AuthScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ mode?: string }>();
+  const params = useLocalSearchParams<{ mode?: string | string[]; lockAuth?: string | string[] }>();
   const { cities } = useCities();
   const {
     isLoggedIn,
@@ -58,13 +65,17 @@ export default function AuthScreen() {
     signInWithMobile,
     preferredRole,
     setPreferredRole,
+    hasCompletedOnboarding,
     landingHref,
     selectedCity,
     setSelectedCity,
     isApiMode,
   } = useApp();
 
-  const [mode, setMode] = useState<Mode>(modeFromParam(params.mode));
+  const lockAuth = paramFlag(params.lockAuth);
+  const lockedMode = lockAuth ? modeFromParam(params.mode) : null;
+
+  const [mode, setMode] = useState<Mode>(() => lockedMode ?? modeFromParam(params.mode));
   const [loginType, setLoginType] = useState<LoginType>(
     preferredRole === "broker" ? "dealer" : "user",
   );
@@ -82,8 +93,8 @@ export default function AuthScreen() {
   const [previewCode, setPreviewCode] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const otpInputRef = useRef<TextInput>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const otpInputRef = useRef<TextInputInstance | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
   /** Prevents double OTP verify from auto-submit + button press. */
   const otpVerifyLock = useRef(false);
@@ -110,8 +121,23 @@ export default function AuthScreen() {
   const country = COUNTRY_CODES.find((item) => item.code === countryCode) ?? COUNTRY_CODES[0];
 
   useEffect(() => {
+    if (lockAuth && lockedMode) {
+      setMode(lockedMode);
+      return;
+    }
     setMode(modeFromParam(params.mode));
-  }, [params.mode]);
+  }, [params.mode, lockAuth, lockedMode]);
+
+  useEffect(() => {
+    if (lockAuth && hasCompletedOnboarding) {
+      setLoginType(preferredRole === "broker" ? "dealer" : "user");
+    }
+  }, [lockAuth, hasCompletedOnboarding, preferredRole]);
+
+  const hideModePicker = lockAuth && lockedMode !== null;
+  const hideRolePicker = lockAuth && hasCompletedOnboarding;
+  /** Onboarding→auth keeps back to edit slides; post–sign-out sign-in is a root screen (no back). */
+  const showAuthBack = lockAuth || !hasCompletedOnboarding;
 
   useEffect(() => {
     if (secondsLeft <= 0) return;
@@ -436,7 +462,7 @@ export default function AuthScreen() {
 
   return (
     <SafeAreaView edges={["bottom"]} style={styles.root}>
-      <AppHeader type="brand" onBack={close} />
+      <AppHeader type="brand" onBack={showAuthBack ? close : undefined} />
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <KeyboardScrollProvider ensureVisible={ensureVisible}>
         <ScrollView
@@ -463,14 +489,16 @@ export default function AuthScreen() {
             ) : null}
           </View>
 
-          <SegmentedControl
-            segments={[
-              { value: "sign-in", label: "Sign in" },
-              { value: "sign-up", label: "Create account" },
-            ]}
-            value={mode}
-            onChange={selectMode}
-          />
+          {hideModePicker ? null : (
+            <SegmentedControl
+              segments={[
+                { value: "sign-in", label: "Sign in" },
+                { value: "sign-up", label: "Create account" },
+              ]}
+              value={mode}
+              onChange={selectMode}
+            />
+          )}
 
           <View style={styles.headingBlock}>
             <Text style={styles.title}>{copy.title}</Text>
@@ -479,18 +507,20 @@ export default function AuthScreen() {
             </Text>
           </View>
 
-          <View style={styles.section}>
-            <Text style={styles.sectionLabel}>I am a</Text>
-            <SegmentedControl
-              segments={[
-                { value: "user", label: "Customer" },
-                { value: "dealer", label: "Dealer" },
-                { value: "provider", label: "Provider" },
-              ]}
-              value={loginType}
-              onChange={selectLoginType}
-            />
-          </View>
+          {hideRolePicker ? null : (
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>I am a</Text>
+              <SegmentedControl
+                segments={[
+                  { value: "user", label: "Customer" },
+                  { value: "dealer", label: "Dealer" },
+                  { value: "provider", label: "Provider" },
+                ]}
+                value={loginType}
+                onChange={selectLoginType}
+              />
+            </View>
+          )}
 
           {showSignInChannelToggle ? (
             <View style={styles.section}>

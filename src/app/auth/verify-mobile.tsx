@@ -19,6 +19,7 @@ import { PhoneIncome } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
 import { userFacingError } from "@/lib/errors";
+import type { ScrollViewInstance, TextInputInstance } from "@/lib/rn-instances";
 import { getLastPortal, postAuthDestination } from "@/lib/post-auth";
 import { COUNTRY_CODES, formatMobile, validateMobile } from "@/lib/phone";
 import { colors, fonts, radius, spacing, touchTarget, type } from "@/theme/tokens";
@@ -48,8 +49,8 @@ export default function VerifyMobileScreen() {
   const [busy, setBusy] = useState<"send" | "verify" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const inputRef = useRef<TextInput>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const inputRef = useRef<TextInputInstance | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
 
   useEffect(() => {

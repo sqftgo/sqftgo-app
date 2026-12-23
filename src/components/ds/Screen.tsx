@@ -12,9 +12,9 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { IconButton } from "@/components/ds/IconButton";
+import { GlassBackButton } from "@/components/ds/GlassBackButton";
+import type { ScrollViewInstance } from "@/lib/rn-instances";
 import { KeyboardScrollProvider } from "@/components/ds/keyboard-scroll";
-import { NavArrowLeft } from "@/components/ui/icons";
 import { ScreenNavbar, type HeaderAction } from "@/components/ui/screen-navbar";
 import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
 import { colors, spacing } from "@/theme/tokens";
@@ -72,14 +72,14 @@ export function Screen({
   const back = useBack(fallbackHref);
   const insets = useSafeAreaInsets();
   const navy = variant === "navy";
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
 
   // Figma account header: navy block, back + white titles, optional hero, 28 bottom radius.
   const navyHeader = customHeader ?? (
     <View style={[styles.navy, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.navyNav}>
-        {root ? null : <IconButton icon={NavArrowLeft} onPress={back} accessibilityLabel="Go back" />}
+        {root ? null : <GlassBackButton onPress={back} tone="onNavy" />}
         <View style={styles.flex}>
           <Text style={styles.navyTitle} numberOfLines={1} accessibilityRole="header">
             {title}

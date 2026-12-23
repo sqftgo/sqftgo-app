@@ -135,18 +135,22 @@ export default function DealerInquiriesScreen() {
 
   const handleReply = async () => {
     if (!replyTarget || !replyText.trim()) return;
+    const inquiry = replyTarget;
+    const text = replyText.trim();
+    setReplyTarget(null);
+    setReplyText("");
+    setMainTab("messages");
     setReplyBusy(true);
-    const result = await replyInquiry(replyTarget.id, replyText.trim());
+    const result = await replyInquiry(inquiry.id, text);
     setReplyBusy(false);
     if (!result.ok) {
       handleClientError(result.message ?? "Check your connection and try again.", {
         title: "Couldn't send reply",
       });
-      return;
+      setReplyTarget(inquiry);
+      setReplyText(text);
+      setMainTab("leads");
     }
-    setReplyTarget(null);
-    setReplyText("");
-    setMainTab("messages");
   };
 
   const composeEmailError =
@@ -333,46 +337,58 @@ export default function DealerInquiriesScreen() {
                 ) : null}
                 {filter === "inbox" ? (
                   <View style={styles.actions}>
-                    <Button
-                      label="Reply"
-                      icon={MessageSquare}
-                      size="sm"
-                      onPress={() => {
-                        setReplyTarget(item);
-                        setReplyText("");
-                      }}
-                    />
-                    {item.buyerPhone ? (
+                    <View style={styles.actionSlot}>
                       <Button
-                        label="Call"
-                        icon={Phone}
+                        label="Reply"
+                        icon={MessageSquare}
                         size="sm"
-                        variant="secondary"
-                        onPress={() =>
-                          void Linking.openURL(`tel:${item.buyerPhone}`)
-                        }
+                        fullWidth
+                        onPress={() => {
+                          setReplyTarget(item);
+                          setReplyText("");
+                        }}
                       />
+                    </View>
+                    {item.buyerPhone ? (
+                      <View style={styles.actionSlot}>
+                        <Button
+                          label="Call"
+                          icon={Phone}
+                          size="sm"
+                          variant="secondary"
+                          fullWidth
+                          onPress={() =>
+                            void Linking.openURL(`tel:${item.buyerPhone}`)
+                          }
+                        />
+                      </View>
                     ) : null}
                     {item.buyerEmail ? (
+                      <View style={styles.actionSlot}>
+                        <Button
+                          label="Email"
+                          icon={Mail}
+                          size="sm"
+                          variant="secondary"
+                          fullWidth
+                          onPress={() =>
+                            void Linking.openURL(
+                              `mailto:${item.buyerEmail}?subject=${encodeURIComponent(`Re: ${item.propertyTitle}`)}`,
+                            )
+                          }
+                        />
+                      </View>
+                    ) : null}
+                    <View style={styles.actionSlot}>
                       <Button
-                        label="Email"
-                        icon={Mail}
+                        label="Archive"
+                        icon={Archive}
                         size="sm"
                         variant="secondary"
-                        onPress={() =>
-                          void Linking.openURL(
-                            `mailto:${item.buyerEmail}?subject=${encodeURIComponent(`Re: ${item.propertyTitle}`)}`,
-                          )
-                        }
+                        fullWidth
+                        onPress={() => confirmArchive(item)}
                       />
-                    ) : null}
-                    <View style={{ flex: 1 }} />
-                    <Button
-                      label="Archive"
-                      size="sm"
-                      variant="tertiary"
-                      onPress={() => confirmArchive(item)}
-                    />
+                    </View>
                   </View>
                 ) : null}
               </Pressable>
@@ -386,7 +402,7 @@ export default function DealerInquiriesScreen() {
           ListFooterComponent={
             messageThreads.length > 0 ? (
               <Button label="Compose message" size="lg" fullWidth onPress={() => setComposeOpen(true)} />
-            ) : null
+            ) : undefined
           }
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
@@ -609,9 +625,15 @@ const styles = StyleSheet.create({
   reply: { ...type.caption, color: colors.success, marginTop: spacing.xs },
   actions: {
     flexDirection: "row",
-    alignItems: "center",
+    flexWrap: "wrap",
+    alignItems: "stretch",
     gap: spacing.sm,
     marginTop: spacing.md,
+  },
+  actionSlot: {
+    flexGrow: 1,
+    flexBasis: "47%",
+    minWidth: 120,
   },
   threadRow: {
     flexDirection: "row",

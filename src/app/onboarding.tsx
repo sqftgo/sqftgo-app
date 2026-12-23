@@ -24,6 +24,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppHeader } from "@/components/ds/AppHeader";
+import { GlassChrome } from "@/components/ds/GlassChrome";
 import { Button } from "@/components/ds/Button";
 import { CityTile } from "@/components/ds/CityTile";
 import { GoalCard } from "@/components/ds/GoalCard";
@@ -35,6 +36,7 @@ import { CITY_STATE, cityGroupLabel } from "@/constants/cities";
 import { figmaCityCropTop, figmaCityImage, figmaOnboarding } from "@/constants/figma-assets";
 import { useApp } from "@/context/AppContext";
 import { useCities } from "@/hooks/use-cities";
+import type { ScrollViewInstance } from "@/lib/rn-instances";
 import { colors, fonts, radius, spacing, type } from "@/theme/tokens";
 
 /** Figma intro canvas — deep navy behind the hero photo. */
@@ -98,7 +100,7 @@ export default function OnboardingScreen() {
   const [chosenCity, setChosenCity] = useState<string>(selectedCity || "Udaipur");
   const [cityQuery, setCityQuery] = useState("");
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   // Set when a button here opens auth, so the redirect below doesn't override its mode.
   const openingAuth = useRef(false);
 
@@ -213,7 +215,10 @@ export default function OnboardingScreen() {
     setSelectedCity(chosenCity);
     openingAuth.current = true;
     setHasCompletedOnboarding(true);
-    router.push({ pathname: "/auth", params: { mode } } as unknown as Href);
+    router.replace({
+      pathname: "/auth",
+      params: { mode, lockAuth: "1" },
+    } as unknown as Href);
   };
 
   const handleFinish = () => {
@@ -222,18 +227,12 @@ export default function OnboardingScreen() {
 
   const showChrome = currentSlide > 0;
 
+  const chromeTopInset = insets.top + 56;
+  const chromeBottomInset =
+    Math.max(insets.bottom, spacing.md) + spacing.md + 56 + spacing.md + (currentSlide === 3 ? 36 : 0);
+
   return (
     <View style={styles.root}>
-      {showChrome ? (
-        <AppHeader
-          type="step"
-          progress={{ step: currentSlide + 1, total: 4 }}
-          onBack={handlePrev}
-          actionLabel={currentSlide < 3 ? "Skip" : "Sign in"}
-          onAction={currentSlide < 3 ? handleSkip : () => goToAuth("sign-in")}
-        />
-      ) : null}
-
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -295,7 +294,10 @@ export default function OnboardingScreen() {
         {/* SLIDE 2: City selection grouped by state (Figma Onboarding 2 - City) */}
         <ScrollView
           style={{ width }}
-          contentContainerStyle={styles.slideContent}
+          contentContainerStyle={[
+            styles.slideContent,
+            showChrome && { paddingTop: chromeTopInset, paddingBottom: chromeBottomInset },
+          ]}
           showsVerticalScrollIndicator={false}
           nestedScrollEnabled
           keyboardShouldPersistTaps="handled"
@@ -359,7 +361,10 @@ export default function OnboardingScreen() {
         {/* SLIDE 3: Role & primary goal (Figma Onboarding 3 - Goal) */}
         <ScrollView
           style={{ width }}
-          contentContainerStyle={styles.slideContent}
+          contentContainerStyle={[
+            styles.slideContent,
+            showChrome && { paddingTop: chromeTopInset, paddingBottom: chromeBottomInset },
+          ]}
           showsVerticalScrollIndicator={false}
           nestedScrollEnabled
         >
@@ -398,7 +403,11 @@ export default function OnboardingScreen() {
         {/* SLIDE 4: Ready state (Figma Onboarding 4 - Summary) */}
         <ScrollView
           style={{ width }}
-          contentContainerStyle={[styles.slideContent, styles.summaryContent]}
+          contentContainerStyle={[
+            styles.slideContent,
+            styles.summaryContent,
+            showChrome && { paddingTop: chromeTopInset, paddingBottom: chromeBottomInset },
+          ]}
           showsVerticalScrollIndicator={false}
           nestedScrollEnabled
         >
@@ -452,35 +461,49 @@ export default function OnboardingScreen() {
       </ScrollView>
 
       {showChrome ? (
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.md }]}>
-          {currentSlide === 3 ? (
-            <>
-              <Button
-                label={selectedRole === "broker" ? "Create dealer account" : `Continue with ${chosenCity}`}
-                onPress={handleFinish}
-                size="lg"
-                fullWidth
-              />
-              <Pressable
-                onPress={() => goToAuth("sign-in")}
-                hitSlop={8}
-                accessibilityRole="button"
-                style={styles.signInRow}
-              >
-                <Text style={styles.signInPrompt}>Already have an account? </Text>
-                <Text style={styles.signInLink}>Sign in</Text>
-              </Pressable>
-            </>
-          ) : (
-            <Button
-              label={currentSlide === 1 ? `Continue with ${chosenCity}` : "Continue"}
-              onPress={handleNext}
-              size="lg"
-              fullWidth
-              disabled={currentSlide === 1 && citySearchMiss}
+        <>
+          <GlassChrome edge="top">
+            <AppHeader
+              chromeless
+              type="step"
+              progress={{ step: currentSlide + 1, total: 4 }}
+              onBack={handlePrev}
+              actionLabel={currentSlide < 3 ? "Skip" : undefined}
+              onAction={currentSlide < 3 ? handleSkip : undefined}
             />
-          )}
-        </View>
+          </GlassChrome>
+          <GlassChrome edge="bottom">
+            <View style={styles.glassFooter}>
+              {currentSlide === 3 ? (
+                <>
+                  <Button
+                    label={selectedRole === "broker" ? "Create dealer account" : `Continue with ${chosenCity}`}
+                    onPress={handleFinish}
+                    size="lg"
+                    fullWidth
+                  />
+                  <Pressable
+                    onPress={() => goToAuth("sign-in")}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    style={styles.signInRow}
+                  >
+                    <Text style={styles.signInPrompt}>Already have an account? </Text>
+                    <Text style={styles.signInLink}>Sign in</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <Button
+                  label={currentSlide === 1 ? `Continue with ${chosenCity}` : "Continue"}
+                  onPress={handleNext}
+                  size="lg"
+                  fullWidth
+                  disabled={currentSlide === 1 && citySearchMiss}
+                />
+              )}
+            </View>
+          </GlassChrome>
+        </>
       ) : null}
     </View>
   );
@@ -648,15 +671,12 @@ const styles = StyleSheet.create({
   dividerWrap: { paddingHorizontal: spacing.lg },
   divider: { height: 1, backgroundColor: colors.border },
 
-  // Footer
-  footer: {
+  glassFooter: {
     paddingTop: spacing.md,
     paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.md,
     gap: spacing.md,
     alignItems: "center",
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
   signInRow: { flexDirection: "row", justifyContent: "center", alignItems: "center" },
   signInPrompt: { ...type.label, color: colors.inkMuted },

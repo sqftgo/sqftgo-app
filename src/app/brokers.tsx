@@ -186,10 +186,10 @@ export default function DealersDirectoryScreen() {
               </View>
               <NavArrowRight size={20} color={colors.onPrimary} />
             </Pressable>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
-          loading ? null : dealersQuery.isError ? (
+          loading ? undefined : dealersQuery.isError ? (
             <ErrorState onRetry={() => void dealersQuery.refetch()} />
           ) : (
             <EmptyState
