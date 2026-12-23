@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ds/Button";
+import { GlassIconButton } from "@/components/ds/GlassBackButton";
 import { ListRow, ListSection } from "@/components/ds/ListRow";
 import { Screen } from "@/components/ds/Screen";
 import { useRequireAuth } from "@/components/ds/AuthGate";
@@ -27,7 +28,6 @@ import {
   LogOut,
   Maps,
   MessageSquare,
-  Pencil,
   Plus,
   Settings,
   Shield,
@@ -193,7 +193,6 @@ export default function ProfileScreen() {
                   </Text>
                 </View>
               </View>
-              <Button label="Edit business profile" icon={Pencil} onPress={() => go("/dealer-settings")} fullWidth />
               {myDirectory?.id ? (
                 <Button
                   label="View public profile"
@@ -295,14 +294,12 @@ export default function ProfileScreen() {
           <Text style={styles.heroTitle} accessibilityRole="header">
             Profile
           </Text>
-          <Pressable
-            onPress={() => go("/settings")}
-            accessibilityRole="button"
+          <GlassIconButton
+            icon={Settings}
+            tone="onNavy"
             accessibilityLabel="Settings"
-            style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.85 }]}
-          >
-            <Settings size={20} color={colors.primary} />
-          </Pressable>
+            onPress={() => go("/settings")}
+          />
         </View>
 
         <Pressable
@@ -541,15 +538,6 @@ const styles = StyleSheet.create({
   },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroTitle: { ...type.hero, fontSize: 26, flex: 1, color: colors.onPrimary },
-  settingsBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   user: { flexDirection: "row", alignItems: "center", gap: 14 },
   heroAvatar: {
     width: 64,

@@ -1,7 +1,8 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { ChevronDown, ChevronLeft, type IconComponent } from "@/components/ui/icons";
+import { GlassBackButton } from "@/components/ds/GlassBackButton";
+import { ChevronDown, type IconComponent } from "@/components/ui/icons";
 import { colors, radius, shadow, spacing, type } from "@/theme/tokens";
 
 export interface HeaderAction {
@@ -213,9 +214,7 @@ export function ScreenNavbar({
         paddingVertical: spacing.xs,
       }}
     >
-      {onBack ? (
-        <HeaderIconButton icon={ChevronLeft} label="Go back" onPress={onBack} />
-      ) : null}
+      {onBack ? <GlassBackButton onPress={onBack} /> : null}
       {onPressTitle ? (
         <Pressable
           onPress={onPressTitle}

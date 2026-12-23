@@ -20,8 +20,12 @@ if (!fs.existsSync(appRoot)) {
 process.env.EXPO_ROUTER_APP_ROOT = appRoot;
 fs.mkdirSync(outputDir, { recursive: true });
 
-const require = createRequire(import.meta.url);
-const { regenerateDeclarations } = require("expo-router/build/typed-routes");
+// SDK 58: route type codegen ships with @expo/router-server (pulled in by @expo/cli).
+const expoRoot = path.dirname(createRequire(import.meta.url).resolve("expo/package.json"));
+const requireFromExpoCli = createRequire(
+  path.join(expoRoot, "node_modules", "@expo", "cli", "package.json"),
+);
+const { regenerateDeclarations } = requireFromExpoCli("@expo/router-server/build/typed-routes");
 
 await new Promise((resolve, reject) => {
   try {
