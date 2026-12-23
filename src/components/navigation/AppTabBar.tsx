@@ -1,4 +1,6 @@
-import type { BottomTabBarProps } from "expo-router";
+import type {
+  BottomTabBarProps,
+} from "expo-router/build/react-navigation/bottom-tabs/types";
 import * as Haptics from "expo-haptics";
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -38,7 +40,7 @@ export function AppTabBar({
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]} accessibilityRole="tablist">
       {tabs.map((tab) => {
-        const route = state.routes.find((r) => r.name === tab.name);
+        const route = state.routes.find((r: { name: string; key: string }) => r.name === tab.name);
         const active = activeName === tab.name;
         const tint = active ? colors.accent : colors.inkMuted;
         return (

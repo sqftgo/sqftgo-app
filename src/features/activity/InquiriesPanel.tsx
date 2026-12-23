@@ -59,7 +59,7 @@ export function InquiriesPanel({ footer }: { footer?: React.ReactElement } = {})
                 .
               </Text>
             </View>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           <EmptyState

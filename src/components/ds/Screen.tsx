@@ -13,6 +13,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlassBackButton } from "@/components/ds/GlassBackButton";
+import type { ScrollViewInstance } from "@/lib/rn-instances";
 import { KeyboardScrollProvider } from "@/components/ds/keyboard-scroll";
 import { ScreenNavbar, type HeaderAction } from "@/components/ui/screen-navbar";
 import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
@@ -71,7 +72,7 @@ export function Screen({
   const back = useBack(fallbackHref);
   const insets = useSafeAreaInsets();
   const navy = variant === "navy";
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
 
   // Figma account header: navy block, back + white titles, optional hero, 28 bottom radius.

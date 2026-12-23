@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
   firmPreview: { ...type.heading, color: colors.ink },
   ownerPreview: { ...type.caption, color: colors.inkMuted },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.overlay,
     alignItems: "center",
     justifyContent: "center",

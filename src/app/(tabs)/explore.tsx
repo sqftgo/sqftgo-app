@@ -391,7 +391,7 @@ export default function ExploreScreen() {
         ListFooterComponent={
           search.isFetchingMore ? (
             <ActivityIndicator color={colors.accent} style={{ paddingVertical: spacing.lg }} />
-          ) : null
+          ) : undefined
         }
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

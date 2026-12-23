@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   overlayScrim: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(28, 37, 48, 0.32)",
   },
   badges: {
