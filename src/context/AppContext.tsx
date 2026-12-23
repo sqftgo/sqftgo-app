@@ -10,6 +10,7 @@
 import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, type Href } from "expo-router";
+import { AppState } from "react-native";
 
 import { seedDirectoryProfiles } from "@/data/directory";
 import { seedProperties } from "@/data/properties";
@@ -94,6 +95,7 @@ import {
 } from "@/lib/api/services/platform";
 import { apiCreateVisit, apiListVisits, apiPatchVisit } from "@/lib/api/services/visits";
 import { ownsProperty } from "@/lib/ownership";
+import { retryPendingRazorpayCheckout } from "@/lib/payments/retry-pending-razorpay";
 
 export type { Property, DirectoryProfile, Inquiry, SiteVisit, UserProfile } from "@/data/types";
 export type { PublicPlatformSettings } from "@/lib/api/services/platform";
@@ -1096,6 +1098,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const retryAuthCheck = useCallback(async () => {
     await loadInitialState();
   }, [loadInitialState]);
+
+  useEffect(() => {
+    if (!isApiMode || isHydrating || !session.isLoggedIn) return;
+    void retryPendingRazorpayCheckout();
+  }, [isApiMode, isHydrating, session.isLoggedIn]);
+
+  useEffect(() => {
+    if (!isApiMode) return;
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "active") void retryPendingRazorpayCheckout();
+    });
+    return () => sub.remove();
+  }, [isApiMode]);
 
   const setOnboardingStep = useCallback((step: number) => {
     setOnboardingStepState(step);

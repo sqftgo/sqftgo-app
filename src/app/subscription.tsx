@@ -22,6 +22,11 @@ import { useApp } from "@/context/AppContext";
 import { ListingPacksPanel } from "@/features/listing-packs/ListingPacksPanel";
 import { isApiMode } from "@/lib/api/config";
 import {
+  clearPendingRazorpayCheckout,
+  pendingFromRazorpaySuccess,
+  savePendingRazorpayCheckout,
+} from "@/lib/payments/pending-razorpay-checkout";
+import {
   apiCreateSubscriptionOrder,
   apiGetSubscriptionOverview,
   apiVerifySubscriptionPayment,
@@ -119,11 +124,13 @@ export default function DealerSubscriptionScreen() {
   const onCheckoutSuccess = async (response: RazorpayCheckoutSuccess) => {
     setCheckout(null);
     try {
+      await savePendingRazorpayCheckout(pendingFromRazorpaySuccess("subscription", response));
       await apiVerifySubscriptionPayment({
         razorpayOrderId: response.razorpay_order_id,
         razorpayPaymentId: response.razorpay_payment_id,
         razorpaySignature: response.razorpay_signature,
       });
+      await clearPendingRazorpayCheckout();
       toast("Plan active");
       await query.refetch();
     } catch (e) {
