@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Home, X } from "@/components/ui/icons";
+import type { ScrollViewInstance } from "@/lib/rn-instances";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
 /** Visible part of the gallery below the content sheet's rounded overlap. */
@@ -52,7 +53,7 @@ export function PropertyGallery({ images, onOpenPhoto }: PropertyGalleryProps) {
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
   const [viewer, setViewer] = useState(false);
-  const viewerRef = useRef<ScrollView>(null);
+  const viewerRef = useRef<ScrollViewInstance | null>(null);
 
   const pageFrom = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
     Math.round(e.nativeEvent.contentOffset.x / width);

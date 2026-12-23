@@ -36,6 +36,7 @@ import { CITY_STATE, cityGroupLabel } from "@/constants/cities";
 import { figmaCityCropTop, figmaCityImage, figmaOnboarding } from "@/constants/figma-assets";
 import { useApp } from "@/context/AppContext";
 import { useCities } from "@/hooks/use-cities";
+import type { ScrollViewInstance } from "@/lib/rn-instances";
 import { colors, fonts, radius, spacing, type } from "@/theme/tokens";
 
 /** Figma intro canvas — deep navy behind the hero photo. */
@@ -99,7 +100,7 @@ export default function OnboardingScreen() {
   const [chosenCity, setChosenCity] = useState<string>(selectedCity || "Udaipur");
   const [cityQuery, setCityQuery] = useState("");
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   // Set when a button here opens auth, so the redirect below doesn't override its mode.
   const openingAuth = useRef(false);
 

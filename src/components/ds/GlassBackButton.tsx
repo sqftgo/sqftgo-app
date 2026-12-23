@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.22)",
   },
   tint: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   tintLight: {
     backgroundColor: Platform.OS === "ios" ? "rgba(255, 255, 255, 0.28)" : "rgba(248, 250, 252, 0.65)",

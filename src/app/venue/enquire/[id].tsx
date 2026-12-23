@@ -10,6 +10,7 @@ import { X } from "@/components/ui/icons";
 import { useApp } from "@/context/AppContext";
 import { findWeddingVenue, venueTariffLabel } from "@/data/wedding-venues";
 import { useEnsureInputVisible } from "@/hooks/use-ensure-input-visible";
+import type { ScrollViewInstance } from "@/lib/rn-instances";
 import { isApiMode } from "@/lib/api/config";
 import { apiCreateEnquiry } from "@/lib/api/services/enquiries";
 import { userFacingError } from "@/lib/errors";
@@ -38,7 +39,7 @@ export default function VenueEnquireSheet() {
   const [guests, setGuests] = useState("");
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const { ensureVisible, onScroll, scrollEventThrottle } = useEnsureInputVisible(scrollRef);
 
   const send = useMutation({

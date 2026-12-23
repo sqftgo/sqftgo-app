@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
-  avatarOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay, alignItems: "center", justifyContent: "center" },
+  avatarOverlay: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay, alignItems: "center", justifyContent: "center" },
   initials: { fontSize: 22, fontWeight: "700", color: colors.primary },
   name: { fontSize: 18, fontWeight: "700", color: colors.onPrimary },
   photoActions: { flexDirection: "row", alignItems: "center", gap: spacing.lg },

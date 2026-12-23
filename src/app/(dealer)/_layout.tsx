@@ -30,7 +30,6 @@ export default function DealerLayout() {
 
   return (
     <Tabs
-      initialRouteName="index"
       tabBar={(props) => <AppTabBar {...props} tabs={tabs} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
     >

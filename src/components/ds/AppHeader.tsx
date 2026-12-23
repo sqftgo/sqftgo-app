@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlassBackButton } from "@/components/ds/GlassBackButton";
-import { colors, fonts, radius, spacing, type } from "@/theme/tokens";
+import { colors, fonts, spacing, type } from "@/theme/tokens";
 
 export type AppHeaderType = "brand" | "title" | "back" | "step" | "home";
 
