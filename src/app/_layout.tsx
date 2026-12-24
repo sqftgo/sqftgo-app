@@ -3,6 +3,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { DefaultTheme, Stack, ThemeProvider, usePathname, useRouter, type Href } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { NavigationBar } from "expo-navigation-bar";
+import * as SystemUI from "expo-system-ui";
 import "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -28,6 +30,7 @@ import { queryClient } from "@/lib/query-client";
 import { colors } from "@/theme/tokens";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+SystemUI.setBackgroundColorAsync(colors.surface).catch(() => {});
 
 export const unstable_settings = {
   /**
@@ -52,6 +55,7 @@ const navTheme = {
 function RootLayoutNav() {
   const router = useRouter();
   const wasLoggedInRef = useRef(false);
+  const didBootstrapRoute = useRef(false);
   const [fontsLoaded] = useFonts({
     Fredoka_600SemiBold,
     Inter_400Regular,
@@ -65,6 +69,7 @@ function RootLayoutNav() {
     userRole,
     needsMobileVerification,
     isHydrating,
+    hasCompletedOnboarding,
     authStatus,
     authError,
     retryAuthCheck,
@@ -78,11 +83,20 @@ function RootLayoutNav() {
   const isDealer = isLoggedIn && userRole === "broker";
   const isBuyer = isLoggedIn && userRole !== "broker";
 
+  // Stack's `anchor` is onboarding. Send returning users away before that slide paints,
+  // and keep the splash up until this first route is chosen.
   useEffect(() => {
-    if (!isHydrating && fontsLoaded) {
-      SplashScreen.hideAsync().catch(() => {});
+    if (isHydrating || !fontsLoaded) return;
+    if (didBootstrapRoute.current) return;
+    didBootstrapRoute.current = true;
+
+    if (isLoggedIn) {
+      router.replace((userRole === "broker" ? "/(dealer)" : "/(tabs)") as Href);
+    } else if (hasCompletedOnboarding) {
+      router.replace({ pathname: "/auth", params: { mode: "sign-in" } } as unknown as Href);
     }
-  }, [isHydrating, fontsLoaded]);
+    SplashScreen.hideAsync().catch(() => {});
+  }, [isHydrating, fontsLoaded, isLoggedIn, hasCompletedOnboarding, userRole, router]);
 
   // Explicit fallback: when the session ends, leave protected routes for sign-in.
   useEffect(() => {
@@ -212,13 +226,14 @@ function RootLayoutNav() {
         </Stack>
       </AuthGateProvider>
       <StatusBar style="dark" />
+      {Platform.OS === "android" ? <NavigationBar style="dark" /> : null}
     </ThemeProvider>
   );
 }
 
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.surface }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <AppAlertProvider>

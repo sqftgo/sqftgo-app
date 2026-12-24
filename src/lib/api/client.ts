@@ -114,6 +114,13 @@ async function resolveAccessToken(): Promise<string | null> {
 
 const DEFAULT_TIMEOUT_MS = 25_000;
 
+/** RN `FormData` is not always `instanceof FormData` (Hermes / Expo Go). */
+function isFormDataBody(body: unknown): body is FormData {
+  if (body == null || typeof body !== "object") return false;
+  if (typeof FormData !== "undefined" && body instanceof FormData) return true;
+  return typeof (body as FormData).append === "function" && "_parts" in body;
+}
+
 function isTransientStatus(status: number): boolean {
   // Do not retry 429 — that worsens rate limits. Callers surface Retry-After instead.
   return status === 0 || status === 408 || status === 502 || status === 503 || status === 504;
@@ -157,7 +164,7 @@ export async function apiFetch<T = unknown>(
       Accept: "application/json",
       ...(initHeaders as Record<string, string> | undefined),
     };
-    if (body !== undefined && !(body instanceof FormData)) {
+    if (body !== undefined && !isFormDataBody(body)) {
       headers["Content-Type"] = "application/json";
     }
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
@@ -175,10 +182,15 @@ export async function apiFetch<T = unknown>(
         body:
           body === undefined
             ? undefined
-            : body instanceof FormData
+            : isFormDataBody(body)
               ? body
               : JSON.stringify(body),
       });
+    } catch (e) {
+      if (__DEV__) {
+        console.error(`[API fetch] ${rest.method ?? "GET"} ${url}`, e);
+      }
+      throw e;
     } finally {
       if (timer) clearTimeout(timer);
     }

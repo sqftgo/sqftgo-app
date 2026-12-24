@@ -6,7 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/images/appicon.png",
     "scheme": "sqftgo",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFFFF",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
@@ -14,6 +15,7 @@
     },
     "android": {
       "package": "com.sqftgo.app",
+      "userInterfaceStyle": "light",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/appicon.png"
@@ -27,6 +29,14 @@
     },
     "plugins": [
       "expo-router",
+      "expo-system-ui",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false,
+          "style": "dark"
+        }
+      ],
       [
         "expo-splash-screen",
         {
