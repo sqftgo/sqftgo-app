@@ -23,9 +23,7 @@ export function handleClientError(
 
   if (!options.silent) {
     const text =
-      options.title && options.title !== message
-        ? `${options.title}\n${message}`
-        : options.title || message;
+      options.title && options.title !== message ? `${options.title}: ${message}` : options.title || message;
     toast(text, "error");
   }
 

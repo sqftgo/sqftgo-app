@@ -10,8 +10,17 @@ import {
   detectAllowedImageMime,
   detectAllowedKycMime,
   extForMime,
+  magicBytesFromBase64,
+  materializePickerUri,
+  mimeFromPickerClaim,
   readUriMagicBytes,
 } from "@/lib/file-magic";
+
+const PICKER_OPTS = {
+  mediaTypes: ["images"] as ImagePicker.MediaType[],
+  quality: 0.85,
+  base64: true,
+};
 
 async function ensureLibraryPermission(): Promise<boolean> {
   const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -28,22 +37,29 @@ async function verifiedImageAsset(asset: ImagePicker.ImagePickerAsset): Promise<
   mimeType: string;
 } | null> {
   try {
-    const bytes = await readUriMagicBytes(asset.uri);
-    const mime = detectAllowedImageMime(bytes);
-    if (!mime) {
-      handleClientError("Choose a JPEG, PNG, WebP, or GIF image.", {
-        title: "Unsupported file",
-      });
-      return null;
+    let mime: ReturnType<typeof detectAllowedImageMime> = null;
+    if (asset.base64) {
+      mime = detectAllowedImageMime(magicBytesFromBase64(asset.base64));
     }
+    if (!mime) {
+      try {
+        mime = detectAllowedImageMime(await readUriMagicBytes(asset.uri));
+      } catch {
+        mime = null;
+      }
+    }
+    // Picker with `quality` re-encodes photos; gallery MIME/URI reads are often wrong on Android.
+    // Server still verifies magic bytes. Don't block a camera JPEG on a bad local probe.
+    if (!mime) mime = mimeFromPickerClaim(asset.mimeType) ?? "image/jpeg";
+
     const base =
       asset.fileName?.replace(/\.[^.]+$/, "")?.replace(/[^a-zA-Z0-9._-]/g, "_") ||
       `upload-${Date.now()}`;
-    return {
-      uri: asset.uri,
-      fileName: `${base}.${extForMime(mime)}`,
-      mimeType: mime,
-    };
+    const fileName = `${base}.${extForMime(mime)}`;
+    const uri = asset.uri.startsWith("file://")
+      ? asset.uri
+      : await materializePickerUri(asset.uri, fileName);
+    return { uri, fileName, mimeType: mime };
   } catch (e) {
     handleClientError(e, { title: "Couldn't read file", fallback: "Try another photo." });
     return null;
@@ -85,10 +101,7 @@ export async function pickAndUploadPropertyImage(): Promise<string | null> {
   }
   if (!(await ensureLibraryPermission())) return null;
 
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images"],
-    quality: 0.85,
-  });
+  const result = await ImagePicker.launchImageLibraryAsync(PICKER_OPTS);
   if (result.canceled || !result.assets[0]) return null;
 
   const verified = await verifiedImageAsset(result.assets[0]);
@@ -116,8 +129,7 @@ export async function pickAndUploadPropertyImages(
   if (!(await ensureLibraryPermission())) return [];
 
   const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images"],
-    quality: 0.85,
+    ...PICKER_OPTS,
     allowsMultipleSelection: true,
     selectionLimit: limit,
     orderedSelection: true,
@@ -161,8 +173,7 @@ export async function pickAndUploadAvatar(): Promise<string | null> {
   if (!(await ensureLibraryPermission())) return null;
 
   const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images"],
-    quality: 0.85,
+    ...PICKER_OPTS,
     allowsEditing: true,
     aspect: [1, 1],
   });
@@ -190,7 +201,7 @@ export async function pickAndUploadKycDocument(
   if (!(await ensureLibraryPermission())) return false;
 
   const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images"],
+    ...PICKER_OPTS,
     quality: 0.9,
   });
   if (result.canceled || !result.assets[0]) return false;

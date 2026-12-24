@@ -168,7 +168,9 @@ export async function apiUpdateMe(body: {
   cityId?: string | null;
   avatarUrl?: string | null;
 }): Promise<AuthMeResponse> {
-  return apiFetch<AuthMeResponse>("/api/auth/me", { method: "PATCH", body });
+  return normalizeAuthUser(
+    await apiFetch<AuthMeResponse>("/api/auth/me", { method: "PATCH", body }),
+  );
 }
 
 export type GoogleSignInResult =

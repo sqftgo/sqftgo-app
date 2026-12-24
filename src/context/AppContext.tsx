@@ -398,6 +398,7 @@ interface AppContextType {
     message: string;
   }) => Promise<Inquiry | null> | Inquiry | null;
   markInquiryRead: (id: string) => Promise<ActionResult>;
+  markAllInquiriesRead: () => Promise<ActionResult>;
   archiveInquiry: (id: string) => Promise<ActionResult>;
   replyInquiry: (id: string, replyMessage: string) => Promise<ActionResult>;
   createMessageThread: (input: {
@@ -2148,6 +2149,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [inquiries, persistInquiries],
   );
 
+  const markAllInquiriesRead = useCallback(async (): Promise<ActionResult> => {
+    const unreadIds = inquiries.filter((inq) => inq.status === "new").map((inq) => inq.id);
+    if (!unreadIds.length) return { ok: true };
+
+    if (isApiMode) {
+      const failures: string[] = [];
+      for (const id of unreadIds) {
+        try {
+          await apiPatchInquiry(id, { status: "read" });
+        } catch (e) {
+          failures.push(userFacingError(e, id));
+        }
+      }
+      if (failures.length === unreadIds.length) {
+        return { ok: false, message: failures[0] ?? "Couldn't update inquiries." };
+      }
+    }
+
+    setInquiries((prev) => {
+      const next = prev.map((inq) =>
+        inq.status === "new" ? { ...inq, status: "read" as const } : inq,
+      );
+      persistInquiries(next);
+      return next;
+    });
+    return { ok: true };
+  }, [inquiries, persistInquiries]);
+
   const archiveInquiry = useCallback(
     async (id: string): Promise<ActionResult> => {
       const target = inquiries.find((inq) => inq.id === id);
@@ -2408,11 +2437,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         try {
           const msgs = await apiListThreadMessages(threadId);
           setMessagesByThread((prev) => ({ ...prev, [threadId]: msgs }));
+          setMessageThreads((prev) =>
+            prev.map((t) => (t.id === threadId ? { ...t, unreadCount: 0 } : t)),
+          );
           return msgs;
         } catch {
           return messagesByThread[threadId] ?? [];
         }
       }
+      setMessageThreads((prev) =>
+        prev.map((t) => (t.id === threadId ? { ...t, unreadCount: 0 } : t)),
+      );
       return messagesByThread[threadId] ?? [];
     },
     [messagesByThread],
@@ -2695,6 +2730,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       messagesByThread,
       submitInquiry,
       markInquiryRead,
+      markAllInquiriesRead,
       archiveInquiry,
       replyInquiry,
       createMessageThread,
@@ -2796,6 +2832,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       messagesByThread,
       submitInquiry,
       markInquiryRead,
+      markAllInquiriesRead,
       archiveInquiry,
       replyInquiry,
       createMessageThread,
