@@ -52,6 +52,7 @@ const LEAD_KEYS = [
   "inquiries",
   "submitInquiry",
   "markInquiryRead",
+  "markAllInquiriesRead",
   "archiveInquiry",
   "replyInquiry",
   "refreshInquiries",

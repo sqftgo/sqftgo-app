@@ -133,6 +133,8 @@ export default function OnboardingScreen() {
   const activeIntentLabel =
     INTENT_OPTIONS[selectedRole].find((item) => item.id === activeIntent)?.label ?? "";
 
+  const skipSlides = isHydrating || isLoggedIn || hasCompletedOnboarding === true;
+
   useEffect(() => {
     if (isHydrating) return;
     if (isLoggedIn) {
@@ -224,6 +226,10 @@ export default function OnboardingScreen() {
   const handleFinish = () => {
     goToAuth("sign-up");
   };
+
+  if (skipSlides) {
+    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  }
 
   const showChrome = currentSlide > 0;
 
