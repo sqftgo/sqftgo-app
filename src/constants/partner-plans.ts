@@ -35,6 +35,7 @@ export const PARTNER_PLANS: PartnerPlan[] = [
     periodLabel: "/month",
     billingDays: 30,
     listingLimit: null,
+    badge: "₹20",
     features: [...STARTER_FEATURES],
   },
   {
@@ -52,9 +53,9 @@ export const PARTNER_PLANS: PartnerPlan[] = [
   },
 ];
 
-/** Plans shown on Plans & billing (monthly dealer subscriptions). */
+/** Plans shown on Plans & billing: Pilot ₹20 and Starter ₹99. */
 export const DEALER_SUBSCRIPTION_PLANS = PARTNER_PLANS.filter(
-  (p) => p.id === "pilot" || p.id === "starter",
+  (p) => p.id === "pilot" || p.id === "starter"
 );
 
 export function getPartnerPlan(id: string): PartnerPlan | undefined {
