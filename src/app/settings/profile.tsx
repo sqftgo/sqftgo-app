@@ -36,7 +36,14 @@ export default function EditProfileScreen() {
     setUploading(true);
     try {
       const url = await pickAndUploadAvatar();
-      if (url) setAvatar(url);
+      if (!url) return;
+      setAvatar(url);
+      const result = await updateProfile({ avatarUrl: url });
+      if (!result.ok) {
+        handleClientError(result.message, { title: "Couldn't save photo" });
+        return;
+      }
+      toast("Profile photo saved");
     } finally {
       setUploading(false);
     }
