@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       ).catch(() => {});
     }
     setCurrent({ ...o, id: Date.now() });
-    timer.current = setTimeout(() => setCurrent(null), 2600);
+    timer.current = setTimeout(() => setCurrent(null), o.kind === "error" ? 5200 : 2600);
   }, []);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           accessibilityRole="alert"
         >
           <Icon size={20} color={tint} />
-          <Text style={styles.text} numberOfLines={2}>
+          <Text style={styles.text} numberOfLines={6}>
             {current.message}
           </Text>
         </Animated.View>
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     left: spacing.lg,
     right: spacing.lg,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,

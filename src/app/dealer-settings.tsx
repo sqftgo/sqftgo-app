@@ -124,7 +124,20 @@ export default function BusinessProfileScreen() {
     setUploading(which);
     try {
       const url = await pickAndUploadPropertyImage();
-      if (url) set(which === "logo" ? "logoUrl" : "coverImageUrl", url);
+      if (!url) return;
+      if (which === "logo") set("logoUrl", url);
+      else set("coverImageUrl", url);
+      const result = await updateDirectoryProfile(
+        mine.id,
+        which === "logo" ? { logoUrl: url } : { coverImageUrl: url },
+      );
+      if (!result.ok) {
+        handleClientError(result.message ?? "Please try again.", {
+          title: which === "logo" ? "Couldn't save logo" : "Couldn't save cover photo",
+        });
+        return;
+      }
+      toast(which === "logo" ? "Logo saved" : "Cover photo saved");
     } finally {
       setUploading(null);
     }
