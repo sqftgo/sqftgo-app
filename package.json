@@ -9,11 +9,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "generate:router-types": "node scripts/generate-expo-router-types.mjs",
-    "typecheck": "node scripts/generate-expo-router-types.mjs && tsc --noEmit",
-    "eas:build:preview": "eas build --platform all --profile preview",
-    "eas:build:e2e": "eas build --platform all --profile e2e-test",
-    "eas:workflow:e2e": "eas workflow:run .eas/workflows/e2e-tests.yml",
-    "eas:workflow:build": "eas workflow:run .eas/workflows/build.yml"
+    "typecheck": "node scripts/generate-expo-router-types.mjs && tsc --noEmit"
   },
   "dependencies": {
     "@expo-google-fonts/fredoka": "^0.4.1",
