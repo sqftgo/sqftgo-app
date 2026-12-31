@@ -4,6 +4,7 @@ import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { DealerOverviewSkeleton } from "@/components/ds/Skeleton";
 import { StatusBadge, toneForStatus } from "@/components/ds/StatusBadge";
 import { toast } from "@/components/ds/Toast";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -120,6 +121,8 @@ export default function DealerOverviewScreen() {
     }
   };
 
+  const bootLoading = isApiMode && quotaQuery.isPending && listings.length === 0 && inquiries.length === 0;
+
   const confirmVisit = async (id: string) => {
     const result = await updateVisitStatus(id, "confirmed");
     if (!result.ok) {
@@ -128,6 +131,14 @@ export default function DealerOverviewScreen() {
     }
     toast("Visit confirmed");
   };
+
+  if (bootLoading) {
+    return (
+      <View style={styles.root}>
+        <DealerOverviewSkeleton />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>

@@ -8,7 +8,7 @@ import {
   ChipGroup,
   DonutChart,
   ErrorState,
-  ListSkeleton,
+  DealerAnalyticsSkeleton,
   OptionSelect,
   Screen,
 } from "@/components/ds";
@@ -165,7 +165,7 @@ export default function DealerAnalyticsScreen() {
       }
     >
       {query.isPending ? (
-        <ListSkeleton rows={4} />
+        <DealerAnalyticsSkeleton />
       ) : query.isError || !data ? (
         <ErrorState
           message="Couldn't load analytics. Check your connection and try again."

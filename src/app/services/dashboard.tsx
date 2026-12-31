@@ -4,7 +4,7 @@ import React from "react";
 import { View } from "react-native";
 
 import { useProviderBlock } from "@/components/provider-block";
-import { ErrorState, ListRow, ListSection, ListSkeleton, Screen, StatTile, StatTileRow } from "@/components/ds";
+import { ErrorState, ListRow, ListSection, Screen, StatTile, StatTileRow, StatTilesSkeleton } from "@/components/ds";
 import { Bell, Briefcase, Calendar, Settings, Store, User, Users } from "@/components/ui/icons";
 import { providerBookingMetrics } from "@/lib/api/services/provider";
 import { formatInr } from "@/lib/booking-status";
@@ -23,7 +23,7 @@ export default function ServiceDashboardScreen() {
   if (metrics.isLoading) {
     return (
       <Screen title="Service dashboard" fallbackHref="/(tabs)/services">
-        <ListSkeleton rows={6} />
+        <StatTilesSkeleton count={4} />
       </Screen>
     );
   }

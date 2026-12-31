@@ -1699,6 +1699,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             avatarUrl: patch.avatarUrl,
           });
           persistSession(sessionFromApiUser(me, session));
+          const dirId = session.directoryProfileId;
+          if (patch.avatarUrl && dirId) {
+            try {
+              const updated = await apiUpdateDealer(dirId, { logoUrl: patch.avatarUrl });
+              setDirectoryProfiles((prev) => prev.map((d) => (d.id === dirId ? { ...d, ...updated } : d)));
+            } catch {
+              // Account photo is saved; directory logo copy is best-effort.
+            }
+          }
           return { ok: true };
         } catch (e) {
           return failure(e, "Could not save your profile.");

@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-nati
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, ErrorState, Sheet, SheetHeader, Skeleton, useRequireAuth } from "@/components/ds";
+import { Button, ErrorState, PropertyDetailSkeleton, Sheet, SheetHeader, useRequireAuth } from "@/components/ds";
 import { AgentRow } from "@/components/property/AgentRow";
 import { callOwner, ContactSheet, whatsappOwner } from "@/components/property/ContactSheet";
 import { formatIndianCurrency, isRentalPurpose } from "@/components/property/format";
@@ -14,7 +14,7 @@ import { KeyFacts, type KeyFact } from "@/components/property/KeyFacts";
 import { LocationSection } from "@/components/property/LocationSection";
 import { OverviewList } from "@/components/property/OverviewList";
 import { PriceBreakdownSection } from "@/components/property/PriceBreakdownSection";
-import { GALLERY_HEIGHT, PropertyGallery, SHEET_OVERLAP } from "@/components/property/PropertyGallery";
+import { PropertyGallery, SHEET_OVERLAP } from "@/components/property/PropertyGallery";
 import { PropertySection } from "@/components/property/PropertySection";
 import { PropertySummary } from "@/components/property/PropertySummary";
 import { PropertyTopBar } from "@/components/property/PropertyTopBar";
@@ -33,20 +33,6 @@ import { colors, radius, spacing, type } from "@/theme/tokens";
 const FOOTER_HEIGHT = 76;
 const AMENITY_PREVIEW = 6;
 
-function DetailSkeleton() {
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <Skeleton height={GALLERY_HEIGHT} rounded={0} />
-      <View style={{ padding: spacing.xl, gap: spacing.md }}>
-        <Skeleton width={120} height={22} />
-        <Skeleton width="70%" height={30} />
-        <Skeleton width="90%" height={20} />
-        <Skeleton height={72} style={{ marginTop: spacing.md }} />
-        <Skeleton height={140} />
-      </View>
-    </View>
-  );
-}
 
 export default function PropertyDetailsScreen() {
   const router = useRouter();
@@ -107,7 +93,7 @@ export default function PropertyDetailsScreen() {
       return (
         <>
           <Stack.Screen options={{ headerShown: false }} />
-          <DetailSkeleton />
+          <PropertyDetailSkeleton />
         </>
       );
     }

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,
@@ -390,7 +389,9 @@ export default function ExploreScreen() {
         }
         ListFooterComponent={
           search.isFetchingMore ? (
-            <ActivityIndicator color={colors.accent} style={{ paddingVertical: spacing.lg }} />
+            <View style={{ paddingVertical: spacing.lg }}>
+              <PropertyCardSkeleton />
+            </View>
           ) : undefined
         }
         showsVerticalScrollIndicator={false}
@@ -420,6 +421,7 @@ export default function ExploreScreen() {
             <View style={{ gap: spacing.md }}>
               <PropertyCardSkeleton />
               <PropertyCardSkeleton />
+              <PropertyCardSkeleton />
             </View>
           ) : search.isError ? (
             <ErrorState
@@ -428,7 +430,9 @@ export default function ExploreScreen() {
               onRetry={search.refresh}
             />
           ) : search.hasMore && results.length === 0 ? (
-            <ActivityIndicator color={colors.accent} style={{ paddingVertical: spacing.xl }} />
+            <View style={{ gap: spacing.md, paddingVertical: spacing.md }}>
+              <PropertyCardSkeleton />
+            </View>
           ) : (
             <EmptyState
               icon={SearchX}

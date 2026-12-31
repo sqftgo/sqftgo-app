@@ -10,7 +10,7 @@ import {
   ChipGroup,
   ErrorState,
   IconButton,
-  ListSkeleton,
+  ListingRowSkeleton,
   Screen,
   StatusBadge,
   SwipeRow,
@@ -107,7 +107,11 @@ export default function DealerProjectsScreen() {
       {!isApiMode ? (
         <EmptyState icon={Building2} title="Needs a connection" message="Projects are saved on SqftGo servers. Connect the app to manage them." />
       ) : query.isPending ? (
-        <ListSkeleton rows={3} />
+        <View style={{ gap: spacing.md }}>
+          <ListingRowSkeleton />
+          <ListingRowSkeleton />
+          <ListingRowSkeleton />
+        </View>
       ) : query.isError ? (
         <ErrorState message="Check your connection and try again." onRetry={() => void query.refetch()} />
       ) : (

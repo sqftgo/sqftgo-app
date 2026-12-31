@@ -15,6 +15,7 @@ import {
 
 import { useRequireAuth } from "@/components/ds/AuthGate";
 import { ErrorState } from "@/components/ds/ErrorState";
+import { DealerCardSkeleton, PropertyCardSkeleton } from "@/components/ds/Skeleton";
 import { HomeCityCard, HomeDealerCard, HomeProjectCard } from "@/components/home/HomeCards";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HomePropertyPick } from "@/components/home/HomePropertyPick";
@@ -165,6 +166,10 @@ export default function HomeScreen() {
               decelerationRate="fast"
               contentContainerStyle={styles.rail}
             />
+          ) : isApiMode && !catalogLoadFailed && topPicks.length === 0 && properties.length === 0 ? (
+            <View style={styles.pad}>
+              <PropertyCardSkeleton />
+            </View>
           ) : catalogLoadFailed ? (
             <View style={styles.pad} accessibilityLiveRegion="polite">
               <ErrorState
@@ -211,7 +216,13 @@ export default function HomeScreen() {
           />
         </View>
 
-        {newProjects.length > 0 ? (
+        {isApiMode && projects.isPending ? (
+          <View style={styles.section}>
+            <View style={styles.pad}>
+              <PropertyCardSkeleton />
+            </View>
+          </View>
+        ) : newProjects.length > 0 ? (
           <View style={styles.section}>
             <View style={styles.pad}>
               <SectionHeader
@@ -233,7 +244,11 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        {cityExperts.length > 0 ? (
+        {isApiMode && cityExperts.length === 0 && directoryProfiles.length === 0 ? (
+          <View style={[styles.pad, styles.section]}>
+            <DealerCardSkeleton />
+          </View>
+        ) : cityExperts.length > 0 ? (
           <View style={[styles.pad, styles.section]}>
             <SectionHeader title="Trusted dealers" actionLabel="View all" onAction={() => router.push("/brokers" as Href)} />
             <View style={{ gap: spacing.md }}>
