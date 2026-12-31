@@ -1,0 +1,30 @@
+rules:
+  - id: sqftgo-eval-atob
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Encoded payload executed via eval/atob — typical malware dropper.
+    pattern-either:
+      - pattern: eval(atob($X))
+      - pattern: eval(Buffer.from($X, "base64").toString())
+    paths:
+      exclude:
+        - "**/node_modules/**"
+        - "**/.next/**"
+
+  - id: sqftgo-shell-download
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: child_process runs a download or encoded shell command.
+    patterns:
+      - pattern-either:
+          - pattern: child_process.exec($CMD)
+          - pattern: child_process.execSync($CMD)
+          - pattern: require("child_process").exec($CMD)
+          - pattern: require("child_process").execSync($CMD)
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: (?i).*(curl|wget|powershell|base64|invoke-webrequest).*
+    paths:
+      exclude:
+        - "**/node_modules/**"
+        - "**/.next/**"
