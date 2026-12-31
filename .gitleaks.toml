@@ -1,0 +1,14 @@
+title = "sqftgo-app"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Lockfiles and generated vendor trees"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)android/''',
+  '''(^|/)ios/''',
+]
