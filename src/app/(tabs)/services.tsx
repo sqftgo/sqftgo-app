@@ -5,7 +5,7 @@ import React, { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, ErrorState, IconButton, ListSkeleton, SearchField, useRequireAuth } from "@/components/ds";
+import { Button, DealerCardSkeleton, ErrorState, IconButton, SearchField, useRequireAuth } from "@/components/ds";
 import {
   ServiceCategorySheet,
   type ServiceCategorySheetTarget,
@@ -309,7 +309,12 @@ export default function ServicesTabScreen() {
                 </Text>
               ) : null}
             </View>
-            {loading ? <ListSkeleton rows={3} /> : null}
+            {loading ? (
+              <View style={{ gap: spacing.md }}>
+                <DealerCardSkeleton />
+                <DealerCardSkeleton />
+              </View>
+            ) : null}
           </View>
         }
         ListFooterComponent={partners.length > 0 ? listBusinessBanner : undefined}

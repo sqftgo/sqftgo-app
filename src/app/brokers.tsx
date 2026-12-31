@@ -4,7 +4,7 @@ import { useRouter, type Href } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { Chip, ErrorState, ListSkeleton, Screen, SearchField, useRequireAuth } from "@/components/ds";
+import { Chip, DealerCardSkeleton, ErrorState, Screen, SearchField, useRequireAuth } from "@/components/ds";
 import { HomeDealerCard } from "@/components/home/HomeCards";
 import CitySelectionModal from "@/components/ui/CitySelectionModal";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -169,7 +169,12 @@ export default function DealersDirectoryScreen() {
                 {categoryLabel ?? "All dealers"} · verified partners shown first
               </Text>
             ) : null}
-            {loading ? <ListSkeleton rows={3} /> : null}
+            {loading ? (
+              <View style={{ gap: spacing.md }}>
+                <DealerCardSkeleton />
+                <DealerCardSkeleton />
+              </View>
+            ) : null}
           </View>
         }
         ListFooterComponent={

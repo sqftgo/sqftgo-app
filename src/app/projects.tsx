@@ -3,7 +3,7 @@ import { useRouter, type Href } from "expo-router";
 import React from "react";
 import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 
-import { Button, ErrorState, ListSkeleton, Screen } from "@/components/ds";
+import { Button, ErrorState, PropertyCardSkeleton, Screen } from "@/components/ds";
 import { HomeProjectCard } from "@/components/home/HomeCards";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Building2, Calendar } from "@/components/ui/icons";
@@ -25,7 +25,10 @@ export default function ProjectsBrowseScreen() {
   return (
     <Screen title="Projects" subtitle={city ? `Projects from our partners in ${city}` : "Projects from our partners"} scroll={false} contentStyle={{ paddingHorizontal: spacing.xl }} fallbackHref={"/" as Href}>
       {query.isPending && isApiMode ? (
-        <ListSkeleton rows={3} />
+        <View style={{ gap: spacing.md }}>
+          <PropertyCardSkeleton />
+          <PropertyCardSkeleton />
+        </View>
       ) : query.isError ? (
         <ErrorState message="Check your connection and try again." onRetry={() => void query.refetch()} />
       ) : (

@@ -9,7 +9,7 @@ import {
   ErrorState,
   ListRow,
   ListSection,
-  ListSkeleton,
+  BillingSkeleton,
   Screen,
   StatusBadge,
   toast,
@@ -164,7 +164,7 @@ export default function DealerSubscriptionScreen() {
       contentStyle={{ gap: spacing.xl }}
     >
       {query.isPending ? (
-        <ListSkeleton rows={3} />
+        <BillingSkeleton />
       ) : query.isError ? (
         <ErrorState message="Check your connection and try again." onRetry={() => void query.refetch()} />
       ) : (

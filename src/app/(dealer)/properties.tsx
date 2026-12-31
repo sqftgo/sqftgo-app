@@ -9,7 +9,7 @@ import {
   Button,
   ChipGroup,
   HeroStats,
-  ListSkeleton,
+  ListingRowSkeleton,
   OptionSelect,
   SegmentedControl,
   StatusBadge,
@@ -224,7 +224,11 @@ export default function DealerPropertiesScreen() {
         ListEmptyComponent={
           <View style={styles.pad}>
             {isApiMode && mineQuery.isPending ? (
-              <ListSkeleton rows={3} />
+              <View style={{ gap: spacing.md }}>
+                <ListingRowSkeleton />
+                <ListingRowSkeleton />
+                <ListingRowSkeleton />
+              </View>
             ) : (
               <EmptyState
                 icon={ClipboardList}

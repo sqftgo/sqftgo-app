@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { handleClientError } from "@/lib/handle-client-error";
 import { useRouter, type Href } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Toggle } from "@/components/ds/Toggle";
@@ -86,7 +86,7 @@ export default function BusinessProfileScreen() {
     teamSize: mine?.teamSize != null ? String(mine.teamSize) : "",
     description: mine?.description ?? "",
     specialties: mine?.specialties ?? [],
-    logoUrl: mine?.logoUrl ?? mine?.avatarUrl ?? "",
+    logoUrl: mine?.logoUrl ?? mine?.avatarUrl ?? profile?.avatar ?? "",
     coverImageUrl: mine?.coverImageUrl ?? mine?.coverUrl ?? "",
     hoursWeekdays: mine?.businessHours?.weekdays ?? "",
     hoursSaturday: mine?.businessHours?.saturday ?? "",
@@ -101,6 +101,30 @@ export default function BusinessProfileScreen() {
     setForm((f) => ({ ...f, [key]: value }));
     if (key in errors) setErrors((e) => ({ ...e, [key]: undefined }));
   };
+
+  // Account photo lives on profiles.avatar_url; the public card uses directory logo/cover.
+  useEffect(() => {
+    if (!mine) return;
+    const logo = mine.logoUrl || mine.avatarUrl || profile?.avatar || "";
+    const cover = mine.coverImageUrl || mine.coverUrl || "";
+    setForm((f) => ({
+      ...f,
+      logoUrl: f.logoUrl || logo,
+      coverImageUrl: f.coverImageUrl || cover,
+    }));
+    if (isApiMode && !mine.logoUrl && profile?.avatar) {
+      void updateDirectoryProfile(mine.id, { logoUrl: profile.avatar });
+    }
+  }, [
+    mine?.id,
+    mine?.logoUrl,
+    mine?.avatarUrl,
+    mine?.coverImageUrl,
+    mine?.coverUrl,
+    isApiMode,
+    profile?.avatar,
+    updateDirectoryProfile,
+  ]);
 
   if (!mine) {
     return (

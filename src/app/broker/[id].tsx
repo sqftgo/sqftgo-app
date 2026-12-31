@@ -9,7 +9,7 @@ import { Button } from "@/components/ds/Button";
 import { ErrorState } from "@/components/ds/ErrorState";
 import { ListRow, ListSection } from "@/components/ds/ListRow";
 import { ProfileHero } from "@/components/ds/ProfileHero";
-import { Skeleton } from "@/components/ds/Skeleton";
+import { BrokerProfileSkeleton } from "@/components/ds/Skeleton";
 import { HomePropertyPick } from "@/components/home/HomePropertyPick";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -32,7 +32,7 @@ import { isApiMode } from "@/lib/api/config";
 import { apiGetDealer } from "@/lib/api/services/dealers";
 import { dealerHighlightStats } from "@/lib/dealer-highlight-stats";
 import { isDirectoryVerified } from "@/lib/is-dealer-category";
-import { filterDealerListings } from "@/lib/ownership";
+import { filterDealerListings, ownsDirectory } from "@/lib/ownership";
 import { colors, radius, spacing, type } from "@/theme/tokens";
 
 const HOURS_LABEL: Record<string, string> = {
@@ -60,7 +60,7 @@ function formatPlace(address?: string | null, city?: string | null): string {
 export default function BrokerDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { directoryProfiles, properties } = useApp();
+  const { directoryProfiles, properties, profile, userEmail } = useApp();
 
   const cached = useMemo(() => directoryProfiles.find((d) => d.id === id), [directoryProfiles, id]);
   const remote = useQuery({
@@ -73,6 +73,9 @@ export default function BrokerDetailScreen() {
   const listings = useMemo(
     () => (broker ? filterDealerListings(properties, broker) : []),
     [properties, broker],
+  );
+  const isSelf = Boolean(
+    broker && ownsDirectory(broker, { userId: profile?.id, email: userEmail }),
   );
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/brokers" as Href));
@@ -91,11 +94,8 @@ export default function BrokerDetailScreen() {
           <ChevronLeft size={22} color={colors.ink} />
         </Pressable>
         {isApiMode && remote.isLoading ? (
-          <View style={{ alignSelf: "stretch", padding: spacing.xl, gap: spacing.md }}>
-            <Skeleton height={140} />
-            <Skeleton width="60%" height={26} />
-            <Skeleton width="40%" height={18} />
-            <Skeleton height={120} />
+          <View style={{ alignSelf: "stretch", flex: 1 }}>
+            <BrokerProfileSkeleton />
           </View>
         ) : remote.isError && (remote.error as { status?: number })?.status !== 404 ? (
           <ErrorState
@@ -160,8 +160,8 @@ export default function BrokerDetailScreen() {
 
   const officeRows = [
     place ? { icon: MapPin, title: place, onPress: undefined as undefined | (() => void) } : null,
-    phone ? { icon: Phone, title: phone, onPress: call } : null,
-    email ? { icon: Mail, title: email, onPress: mail } : null,
+    phone ? { icon: Phone, title: phone, onPress: isSelf ? undefined : call } : null,
+    email ? { icon: Mail, title: email, onPress: isSelf ? undefined : mail } : null,
     ...hours.map(([k, v]) => ({
       icon: Clock,
       title: HOURS_LABEL[k] ?? k,
@@ -298,7 +298,7 @@ export default function BrokerDetailScreen() {
         </View>
       </ScrollView>
 
-      {phone || email ? (
+      {!isSelf && (phone || email) ? (
         <SafeAreaView edges={["bottom"]} style={styles.footer}>
           {phone ? (
             <Pressable onPress={call} accessibilityRole="button" style={styles.callBtn}>

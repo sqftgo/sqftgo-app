@@ -7,7 +7,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { CtaCard, FormCard, HeroStats } from "@/components/ds";
 import { Button } from "@/components/ds/Button";
 import { Screen } from "@/components/ds/Screen";
-import { ListSkeleton } from "@/components/ds/Skeleton";
+import { ListingRowSkeleton } from "@/components/ds/Skeleton";
 import { StatusBadge } from "@/components/ds/StatusBadge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Home, Lock, MessageSquare } from "@/components/ui/icons";
@@ -176,7 +176,10 @@ export default function MyListingsScreen() {
       <View style={{ gap: spacing.md }}>
         <Text style={styles.sectionTitle}>Your properties</Text>
         {loading ? (
-          <ListSkeleton rows={2} />
+          <>
+            <ListingRowSkeleton />
+            <ListingRowSkeleton />
+          </>
         ) : mine.length === 0 ? (
           <CtaCard
             icon={Home}
@@ -234,7 +237,10 @@ export default function MyListingsScreen() {
       <View style={{ gap: spacing.md }}>
         <Text style={styles.sectionTitle}>Inquiries on your listings</Text>
         {isApiMode && leadsQuery.isPending ? (
-          <ListSkeleton rows={2} />
+          <>
+            <ListingRowSkeleton />
+            <ListingRowSkeleton />
+          </>
         ) : leads.length === 0 ? (
           <CtaCard
             icon={MessageSquare}
