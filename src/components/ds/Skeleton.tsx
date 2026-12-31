@@ -218,7 +218,7 @@ export function HomeFeedSkeleton() {
 export function DealerOverviewSkeleton() {
   return (
     <View accessibilityLabel="Loading dashboard">
-      <View style={{ backgroundColor: colors.primary, padding: spacing.xl, gap: spacing.md, paddingBottom: spacing["2xl"] }}>
+      <View style={{ backgroundColor: colors.primary, padding: spacing.xl, gap: spacing.md, paddingBottom: spacing.xxl }}>
         <Skeleton width="30%" height={12} style={{ backgroundColor: colors.onPrimaryFill }} />
         <Skeleton width="50%" height={28} style={{ backgroundColor: colors.onPrimaryFill }} />
         <Skeleton width="40%" height={36} style={{ backgroundColor: colors.onPrimaryFill }} />

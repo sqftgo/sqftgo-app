@@ -50,7 +50,7 @@ export function AppTabBar({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge} new` : tab.label}
-            android_ripple={null}
+            android_ripple={{ color: "transparent" }}
             style={[styles.tab, { width: tabWidth }]}
           >
             <View style={[styles.pill, active && styles.pillActive]} collapsable={false}>
