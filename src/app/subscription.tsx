@@ -98,10 +98,10 @@ export default function DealerSubscriptionScreen() {
       <Screen title="Plans & billing">
         <EmptyState
           icon={CreditCard}
-          title={canAccessDealerDashboard ? "Needs a connection" : "For approved dealers"}
+          title={canAccessDealerDashboard ? "Needs a live API" : "For approved dealers"}
           message={
             canAccessDealerDashboard
-              ? "Billing runs on SqftGo servers. Connect the app to manage your plan."
+              ? "This session is offline preview, so live plans can't load. Set EXPO_PUBLIC_API_URL, restart Expo, and sign in as this dealer."
               : "Plans and listing packs are available once your dealer account is approved."
           }
         />

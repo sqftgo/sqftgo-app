@@ -1543,15 +1543,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { ok: false, code: "exists", message: "An account with this email already exists." };
       }
       const asDealer = input.intent === "dealer";
-      const hasMobileClaim = Boolean(input.mobileClaimToken);
       const account: StoredAccount = {
         id: `acc-${Date.now()}`,
         email,
         password: input.password,
         name: input.name.trim() || email.split("@")[0],
-        phone: hasMobileClaim ? input.mobileNumber : undefined,
-        countryCode: hasMobileClaim ? input.countryCode : undefined,
-        mobileVerified: hasMobileClaim,
+        phone: input.mobileNumber,
+        countryCode: input.countryCode,
+        mobileVerified: Boolean(input.mobileClaimToken),
         authProvider: "email",
         serviceAccess: "none",
         role: asDealer ? "broker" : "user",

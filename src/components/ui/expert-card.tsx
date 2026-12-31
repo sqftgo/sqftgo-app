@@ -8,6 +8,7 @@ import { appAlert } from "@/components/ui/app-alert";
 import { ArrowRight, Building2, MapPin, MessageSquare, Phone, ShieldCheck, Star } from "@/components/ui/icons";
 import { serviceIconFor } from "@/components/ui/service-card";
 import type { DirectoryProfile } from "@/data/types";
+import { dealerHighlightStats } from "@/lib/dealer-highlight-stats";
 import { initialsFromName } from "@/lib/format";
 import { isDirectoryVerified, isServiceDirectoryCategory } from "@/lib/is-dealer-category";
 import { colors, radius, shadow, spacing, touchTarget, type } from "@/theme/tokens";
@@ -55,11 +56,7 @@ export function ExpertCard({ profile }: { profile: DirectoryProfile }) {
 
   // Only real values are shown: a missing rating or count is left out, never zero.
   const rating = profile.rating && profile.reviewsCount ? profile.rating : null;
-  const stats = [
-    profile.experience?.trim() ? { label: "Experience", value: profile.experience.trim() } : null,
-    profile.listingsCount ? { label: "Listings", value: String(profile.listingsCount) } : null,
-    profile.teamSize ? { label: "Team", value: String(profile.teamSize) } : null,
-  ].filter((s): s is { label: string; value: string } => s !== null);
+  const stats = dealerHighlightStats(profile);
 
   const openProfile = () => {
     if (process.env.EXPO_OS === "ios") Haptics.selectionAsync();
@@ -160,7 +157,11 @@ export function ExpertCard({ profile }: { profile: DirectoryProfile }) {
                 </View>
               ))}
             </View>
-          ) : null}
+          ) : isService ? null : (
+            <View style={styles.newDealer}>
+              <Text style={styles.newDealerText}>New dealer</Text>
+            </View>
+          )}
 
           {tags.length > 0 ? (
             <View style={styles.tags}>
@@ -283,6 +284,14 @@ const styles = StyleSheet.create({
   statDivider: { borderLeftWidth: 1, borderLeftColor: colors.borderStrong },
   statValue: { ...type.emphasis, color: colors.primary },
   statLabel: { ...type.caption, color: colors.inkMuted },
+  newDealer: {
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    backgroundColor: colors.accentSoft,
+    alignItems: "center",
+  },
+  newDealerText: { ...type.labelStrong, color: colors.accent },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs + 2 },
   tag: {
     paddingHorizontal: spacing.sm + 2,

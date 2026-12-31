@@ -9,6 +9,7 @@ import { ArrowRight, Building2, ChatBubble, MapPin, NavArrowRight, Phone, Shield
 import type { DestinationHub } from "@/data/destinations";
 import type { Project } from "@/data/project";
 import type { DirectoryProfile } from "@/data/types";
+import { dealerHighlightStats } from "@/lib/dealer-highlight-stats";
 import { initialsFromName } from "@/lib/format";
 import { isDirectoryVerified } from "@/lib/is-dealer-category";
 import { formatProjectPriceRange } from "@/components/ui/project-card";
@@ -223,18 +224,7 @@ export const HomeDealerCard = memo(function HomeDealerCard({
   const avatar = profile.avatarUrl || profile.logoUrl;
   const tags = profile.specialties ?? [];
   const extra = tags.length - TAG_LIMIT;
-  const reviews = profile.reviewsCount ?? 0;
-
-  const stats: { label: string; value: string; star?: boolean }[] = [
-    {
-      label: `${reviews} review${reviews === 1 ? "" : "s"}`,
-      value: profile.rating && reviews ? profile.rating.toFixed(1) : "—",
-      star: true,
-    },
-    { label: "Years", value: profile.experience?.replace(/\s*(years?|yrs?)\s*/i, "").trim() || "—" },
-    { label: "Listings", value: profile.listingsCount ? String(profile.listingsCount) : "—" },
-    { label: "Team", value: profile.teamSize ? String(profile.teamSize) : "—" },
-  ];
+  const stats = dealerHighlightStats(profile);
 
   const phone = profile.mobile?.trim() ?? "";
   const openProfile = () => router.push({ pathname: "/broker/[id]", params: { id: profile.id } });
@@ -290,17 +280,23 @@ export const HomeDealerCard = memo(function HomeDealerCard({
           </View>
         </PhotoPanel>
 
-        <View style={styles.stats}>
-          {stats.map((s) => (
-            <View key={s.label} style={styles.stat}>
-              <View style={styles.row4}>
-                {s.star ? <Star size={16} color={colors.gold} /> : null}
-                <Text style={styles.statValue}>{s.value}</Text>
+        {stats.length > 0 ? (
+          <View style={styles.stats}>
+            {stats.map((s) => (
+              <View key={s.label} style={styles.stat}>
+                <View style={styles.row4}>
+                  {s.star ? <Star size={16} color={colors.gold} /> : null}
+                  <Text style={styles.statValue}>{s.value}</Text>
+                </View>
+                <Text style={styles.statLabel}>{s.label}</Text>
               </View>
-              <Text style={styles.statLabel}>{s.label}</Text>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.newDealer}>
+            <Text style={styles.newDealerText}>New dealer</Text>
+          </View>
+        )}
 
         {tags.length > 0 ? (
           <View style={styles.tags}>
@@ -440,6 +436,14 @@ const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: "center", gap: 2 },
   statValue: { ...type.headingL, color: colors.primary },
   statLabel: { ...type.captionXS, color: colors.inkMuted },
+  newDealer: {
+    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    alignItems: "center",
+  },
+  newDealerText: { ...type.labelStrong, color: colors.accent },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, padding: 14 },
   tag: {
     paddingHorizontal: 10,
