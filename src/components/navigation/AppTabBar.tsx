@@ -50,9 +50,10 @@ export function AppTabBar({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge} new` : tab.label}
+            android_ripple={null}
             style={[styles.tab, { width: tabWidth }]}
           >
-            <View style={[styles.pill, active && styles.pillActive]}>
+            <View style={[styles.pill, active && styles.pillActive]} collapsable={false}>
               <tab.Icon size={20} color={tint} />
               {tab.badge && tab.badge > 0 ? (
                 <View style={styles.badge}>
@@ -84,7 +85,7 @@ const styles = StyleSheet.create({
   pill: {
     width: 48,
     height: 28,
-    borderRadius: radius.full,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
