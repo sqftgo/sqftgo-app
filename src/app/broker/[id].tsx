@@ -23,12 +23,14 @@ import {
   MessageSquare,
   NavArrowRight,
   Phone,
+  Star,
   Users,
 } from "@/components/ui/icons";
 import { appAlert } from "@/components/ui/app-alert";
 import { useApp } from "@/context/AppContext";
 import { isApiMode } from "@/lib/api/config";
 import { apiGetDealer } from "@/lib/api/services/dealers";
+import { dealerHighlightStats } from "@/lib/dealer-highlight-stats";
 import { isDirectoryVerified } from "@/lib/is-dealer-category";
 import { filterDealerListings } from "@/lib/ownership";
 import { colors, radius, spacing, type } from "@/theme/tokens";
@@ -173,12 +175,20 @@ export default function BrokerDetailScreen() {
     onPress?: () => void;
   }[];
 
+  const highlight = dealerHighlightStats({
+    ...broker,
+    listingsCount: listings.length || broker.listingsCount,
+  });
   const glance = [
-    { icon: Briefcase, label: "Experience", value: broker.experience?.trim() || "—" },
-    { icon: Users, label: "Team size", value: broker.teamSize ? String(broker.teamSize) : "—" },
-    { icon: Building2, label: "Active listings", value: String(listings.length) },
-    { icon: FileText, label: "RERA ID", value: broker.reraId?.trim() || "—" },
-  ];
+    ...highlight.map((s) => ({
+      icon: s.star ? Star : s.label === "Team" ? Users : s.label === "Listings" ? Building2 : Briefcase,
+      label: s.label === "Years" ? "Experience" : s.label === "Team" ? "Team size" : s.label === "Listings" ? "Active listings" : s.label,
+      value: s.label === "Years" ? (broker.experience?.trim() || s.value) : s.value,
+    })),
+    broker.reraId?.trim()
+      ? { icon: FileText, label: "RERA ID", value: broker.reraId.trim() }
+      : null,
+  ].filter(Boolean) as { icon: typeof Briefcase; label: string; value: string }[];
   const preview = listings.slice(0, 2);
   const openAll = () => router.push(`/broker-listings/${broker.id}` as Href);
 
@@ -212,17 +222,23 @@ export default function BrokerDetailScreen() {
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>At a glance</Text>
-            <View style={styles.grid}>
-              {glance.map((g) => (
-                <View key={g.label} style={styles.tile}>
-                  <g.icon size={20} color={colors.accent} />
-                  <Text style={styles.tileValue} numberOfLines={1}>
-                    {g.value}
-                  </Text>
-                  <Text style={styles.tileLabel}>{g.label}</Text>
-                </View>
-              ))}
-            </View>
+            {glance.length > 0 ? (
+              <View style={styles.grid}>
+                {glance.map((g) => (
+                  <View key={g.label} style={styles.tile}>
+                    <g.icon size={20} color={colors.accent} />
+                    <Text style={styles.tileValue} numberOfLines={1}>
+                      {g.value}
+                    </Text>
+                    <Text style={styles.tileLabel}>{g.label}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <View style={styles.newDealer}>
+                <Text style={styles.newDealerText}>New dealer</Text>
+              </View>
+            )}
           </View>
 
           {specialties.length > 0 ? (
@@ -337,6 +353,15 @@ const styles = StyleSheet.create({
   section: { gap: spacing.md },
   sectionTitle: { ...type.headingL, color: colors.ink },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  newDealer: {
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    backgroundColor: colors.accentSoft,
+    alignItems: "center",
+  },
+  newDealerText: { ...type.labelStrong, color: colors.accent },
   tile: {
     flexBasis: "48%",
     flexGrow: 1,

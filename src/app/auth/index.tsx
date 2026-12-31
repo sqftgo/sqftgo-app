@@ -61,7 +61,6 @@ export default function AuthScreen() {
     signUp,
     signInWithGoogle,
     sendAuthMobileOtp,
-    verifyRegisterMobileOtp,
     signInWithMobile,
     preferredRole,
     setPreferredRole,
@@ -87,9 +86,7 @@ export default function AuthScreen() {
   const [countryCode, setCountryCode] = useState("91");
   const [mobile, setMobile] = useState("");
   const [code, setCode] = useState("");
-  const [registerOtpStep, setRegisterOtpStep] = useState(false);
   const [mobileOtpSent, setMobileOtpSent] = useState(false);
-  const [claimToken, setClaimToken] = useState<string | null>(null);
   const [previewCode, setPreviewCode] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -186,12 +183,10 @@ export default function AuthScreen() {
 
   const resetOtpState = () => {
     otpVerifyLock.current = false;
-    setRegisterOtpStep(false);
     setMobileOtpSent(false);
     setCode("");
     setPreviewCode(null);
     setSecondsLeft(0);
-    setClaimToken(null);
     setFormError(null);
   };
 
@@ -228,34 +223,6 @@ export default function AuthScreen() {
     return Object.keys(next).length === 0;
   };
 
-  const sendRegisterOtp = async () => {
-    const mobileProblem = validateMobile(countryCode, mobile);
-    if (mobileProblem) {
-      setErrors((e) => ({ ...e, mobile: mobileProblem }));
-      return;
-    }
-    setBusy("otp-send");
-    setFormError(null);
-    try {
-      const result = await sendAuthMobileOtp({
-        purpose: "register",
-        countryCode,
-        mobileNumber: mobile,
-      });
-      if (!result.ok) {
-        if (result.resendAfterSeconds) setSecondsLeft(result.resendAfterSeconds);
-        setFormError(userFacingError(result.message, "Couldn't send the code. Please try again."));
-        return;
-      }
-      setRegisterOtpStep(true);
-      setPreviewCode(result.previewCode ?? null);
-      setSecondsLeft(result.resendAfterSeconds);
-      requestAnimationFrame(() => otpInputRef.current?.focus());
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const sendLoginOtp = async () => {
     const mobileProblem = validateMobile(countryCode, mobile);
     if (mobileProblem) {
@@ -285,57 +252,22 @@ export default function AuthScreen() {
     }
   };
 
-  const completeSignUp = async (token: string) => {
-    setBusy("form");
-    try {
-      const result = await signUp({
-        email: email.trim(),
-        password,
-        name: name.trim(),
-        intent: isDealer ? "dealer" : "user",
-        countryCode,
-        mobileNumber: nationalDigits(countryCode, mobile),
-        mobileClaimToken: token,
-        cityId,
-      });
-      if (!result.ok) {
-        handleClientError(result.message, { title: "Couldn't create account" });
-        return;
-      }
-      if (isDealer) {
-        router.replace("/dealer-register" as Href);
-      }
-    } catch (error) {
-      handleClientError(error, { title: "Couldn't create account", fallback: "Please try again." });
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const verifyRegisterOtp = async (nextCode = code) => {
-    if (nextCode.length !== CODE_LENGTH) {
-      setFormError("Enter the 6-digit code.");
+  const completeSignUp = async () => {
+    const result = await signUp({
+      email: email.trim(),
+      password,
+      name: name.trim(),
+      intent: isDealer ? "dealer" : "user",
+      countryCode,
+      mobileNumber: nationalDigits(countryCode, mobile),
+      cityId,
+    });
+    if (!result.ok) {
+      handleClientError(result.message, { title: "Couldn't create account" });
       return;
     }
-    if (otpVerifyLock.current || busy) return;
-    otpVerifyLock.current = true;
-    setBusy("otp-verify");
-    setFormError(null);
-    try {
-      const result = await verifyRegisterMobileOtp({
-        countryCode,
-        mobileNumber: mobile,
-        code: nextCode,
-      });
-      if (!result.ok) {
-        setFormError(userFacingError(result.message, "Couldn't verify the code. Please try again."));
-        return;
-      }
-      setClaimToken(result.claimToken);
-      await completeSignUp(result.claimToken);
-    } finally {
-      otpVerifyLock.current = false;
-      setBusy(null);
+    if (isDealer) {
+      router.replace("/dealer-register" as Href);
     }
   };
 
@@ -376,28 +308,13 @@ export default function AuthScreen() {
       return;
     }
 
-    if (isSignUp && registerOtpStep) {
-      await verifyRegisterOtp();
-      return;
-    }
-
     if (!validateEmailForm()) return;
-
-    if (isSignUp && !claimToken) {
-      await sendRegisterOtp();
-      return;
-    }
 
     setBusy("form");
     setFormError(null);
     try {
       if (isSignUp) {
-        const token = claimToken;
-        if (!token) {
-          await sendRegisterOtp();
-          return;
-        }
-        await completeSignUp(token);
+        await completeSignUp();
         return;
       }
 
@@ -447,7 +364,7 @@ export default function AuthScreen() {
 
   const showGoogle = isApiMode && !(isSignUp && (isDealer || loginType === "provider"));
   const providerSignup = isSignUp && loginType === "provider";
-  const showOtpCells = (isSignUp && registerOtpStep) || (useMobileSignIn && mobileOtpSent);
+  const showOtpCells = useMobileSignIn && mobileOtpSent;
   const busyAny = busy !== null;
 
   if (isLoggedIn) {
@@ -578,7 +495,7 @@ export default function AuthScreen() {
                     setCode(next);
                     if (formError) setFormError(null);
                     if (next.length === CODE_LENGTH) {
-                      void (isSignUp ? verifyRegisterOtp(next) : verifyLoginOtp(next));
+                      void verifyLoginOtp(next);
                     }
                   }}
                   onFocus={ensureVisible}
@@ -594,11 +511,7 @@ export default function AuthScreen() {
                 <Text style={styles.preview}>Offline preview code {previewCode}</Text>
               ) : null}
               <Pressable
-                onPress={() =>
-                  void (isSignUp
-                    ? sendRegisterOtp()
-                    : sendLoginOtp())
-                }
+                onPress={() => void sendLoginOtp()}
                 disabled={secondsLeft > 0 || busyAny}
                 accessibilityRole="button"
                 style={styles.resend}
@@ -614,11 +527,7 @@ export default function AuthScreen() {
               </Pressable>
               <Pressable
                 onPress={() => {
-                  if (isSignUp) {
-                    setRegisterOtpStep(false);
-                  } else {
-                    setMobileOtpSent(false);
-                  }
+                  setMobileOtpSent(false);
                   setCode("");
                   setPreviewCode(null);
                   setFormError(null);
@@ -665,7 +574,7 @@ export default function AuthScreen() {
             </View>
           ) : (
             <View style={styles.form}>
-              {isSignUp && !registerOtpStep ? (
+              {isSignUp ? (
                 <TextField
                   label="Full name"
                   value={name}
@@ -682,9 +591,8 @@ export default function AuthScreen() {
                   required
                 />
               ) : null}
-              {!registerOtpStep ? (
-                <>
-                  <TextField
+              <>
+                <TextField
                     label="Email"
                     value={email}
                     onChangeText={(v) => {
@@ -736,7 +644,7 @@ export default function AuthScreen() {
                           <Text style={styles.fieldError}>{errors.mobile}</Text>
                         ) : (
                           <Text style={styles.fieldHint}>
-                            We&apos;ll send a WhatsApp code to verify this number.
+                            Used for visits and dealer contact. We don&apos;t verify it by SMS yet.
                           </Text>
                         )}
                       </View>
@@ -799,8 +707,7 @@ export default function AuthScreen() {
                       <Text style={styles.link}>Forgot password?</Text>
                     </Pressable>
                   )}
-                </>
-              ) : null}
+              </>
             </View>
           )}
 
@@ -818,7 +725,7 @@ export default function AuthScreen() {
             />
           )}
 
-          {showGoogle && !useMobileSignIn && !registerOtpStep ? (
+          {showGoogle && !useMobileSignIn ? (
             <Button
               label="Continue with Google"
               variant="secondary"
